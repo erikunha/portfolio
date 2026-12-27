@@ -128,10 +128,10 @@ describe('closing the menu', () => {
 
   it('takes the reader to the chosen section while the menu is still leaving', async () => {
     const finish = deferredZoom();
-    await openMenu();
+    const view = await openMenu();
     const target = document.getElementById('sec-projects') as HTMLElement;
 
-    act(() => panel().querySelector<HTMLAnchorElement>('a[data-sec="sec-projects"]')?.click());
+    act(() => view.getByRole('link', { name: 'Projects' }).click());
 
     expect(target.scrollIntoView).toHaveBeenCalled();
     expect(document.activeElement).toBe(target);

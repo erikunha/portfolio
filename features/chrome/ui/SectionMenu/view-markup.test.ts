@@ -26,3 +26,19 @@ describe('menu view markup', () => {
     }
   });
 });
+
+describe('the sentence about the measured section', () => {
+  it.each([
+    ['en', '95%', '100%', '95% eval pass rate. 100% of prompt injections refused.'],
+    ['pt', '95%', '100%', '95% de acerto nas evals. 100% das injeções recusadas.'],
+    ['en', '83%', '50%', '83% eval pass rate. 50% of prompt injections refused.'],
+  ] as const)('states the live %s values %s and %s', (locale, passRate, refusalRate, sentence) => {
+    expect(menuViewMarkup(locale, { passRate, refusalRate })).toContain(sentence);
+  });
+
+  it.each(SITE_LOCALES)('states no number without evaluation data in %s', (locale) => {
+    const fallback = SECTION_MENU_LINES['sec-live-metrics']?.[locale] ?? '';
+    expect(fallback).not.toMatch(/\d/);
+    expect(menuViewMarkup(locale, null)).toContain(fallback);
+  });
+});

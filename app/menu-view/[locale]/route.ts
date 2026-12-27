@@ -1,3 +1,7 @@
+import {
+  measuredRates,
+  readAskMetrics,
+} from '@/app/_composition/AiMetricsSection/ask-metrics-reading';
 import { SITE_LOCALES } from '@/content/site-locale';
 import { menuViewMarkup } from '@/features/chrome/ui/SectionMenu/view-markup';
 
@@ -11,7 +15,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   const requested = (await params).locale;
   const locale = SITE_LOCALES.find((known) => known === requested);
   if (!locale) return new Response(null, { status: HTTP_NOT_FOUND });
-  return new Response(menuViewMarkup(locale), {
+  const { metrics } = await readAskMetrics();
+  return new Response(menuViewMarkup(locale, measuredRates(locale, metrics)), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 }

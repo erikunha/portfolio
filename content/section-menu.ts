@@ -44,6 +44,13 @@ export const SECTION_MENU_LINES: Readonly<Record<string, Localized>> = {
   ),
 };
 
+export type MeasuredRates = { passRate: string; refusalRate: string };
+
+export const measuredLine = (locale: SiteLocale, { passRate, refusalRate }: MeasuredRates) =>
+  locale === SITE_LOCALE.pt
+    ? `${passRate} de acerto nas evals. ${refusalRate} das injeções recusadas.`
+    : `${passRate} eval pass rate. ${refusalRate} of prompt injections refused.`;
+
 const copyFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
