@@ -25,18 +25,46 @@ const paddingTop = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingTop));
 
-const PAGE_TOP_ERROR_PHONE = 16;
+const PAGE_TOP_ERROR_PHONE = 44;
+const HOME_TOP_EXPRESSION = 'calc(var(--topbar-height) + var(--space-page-top))';
+const ERROR_TOP_EXPRESSION = 'calc(var(--topbar-height) + 40px)';
 
 const PAGES = [
-  { path: '/', container: '#main-content', phoneTop: PAGE_TOP_PHONE },
-  { path: '/summary', container: '#main-content', phoneTop: PAGE_TOP_PHONE },
-  { path: '/cv', container: '#main-content', phoneTop: PAGE_TOP_PHONE },
-  { path: '/links', container: '.page-container', phoneTop: PAGE_TOP_PHONE },
-  { path: '/design-system', container: '.page-container', phoneTop: PAGE_TOP_PHONE },
+  {
+    path: '/',
+    container: '#main-content',
+    phoneTop: PAGE_TOP_PHONE,
+    tabletTop: HOME_TOP_EXPRESSION,
+  },
+  {
+    path: '/summary',
+    container: '#main-content',
+    phoneTop: PAGE_TOP_PHONE,
+    tabletTop: HOME_TOP_EXPRESSION,
+  },
+  {
+    path: '/cv',
+    container: '#main-content',
+    phoneTop: PAGE_TOP_PHONE,
+    tabletTop: HOME_TOP_EXPRESSION,
+  },
+  {
+    path: '/links',
+    container: '.page-container',
+    phoneTop: PAGE_TOP_PHONE,
+    tabletTop: HOME_TOP_EXPRESSION,
+  },
+  {
+    path: '/design-system',
+    container: '.page-container',
+    phoneTop: PAGE_TOP_PHONE,
+    tabletTop: HOME_TOP_EXPRESSION,
+  },
   {
     path: '/this-route-does-not-exist',
     container: 'main.err-main',
     phoneTop: PAGE_TOP_ERROR_PHONE,
+    tabletTop: ERROR_TOP_EXPRESSION,
   },
 ];
 
@@ -52,11 +80,9 @@ const tokenPx = (page: Page, expression: string) =>
     return resolved;
   }, expression);
 
-const HOME_TOP_EXPRESSION = 'calc(var(--topbar-height) + var(--space-page-top))';
-
 test.describe('layout tokens', () => {
-  for (const { path, container, phoneTop } of PAGES) {
-    test(`${path} uses the shared gutter and page-top at 390 and 768`, async ({ page }) => {
+  for (const { path, container, phoneTop, tabletTop } of PAGES) {
+    test(`${path} uses the shared gutter and its page top at 390 and 768`, async ({ page }) => {
       await page.setViewportSize(VIEWPORTS.PHONE);
       await page.goto(path);
       await waitForHydration(page, container);
@@ -64,7 +90,7 @@ test.describe('layout tokens', () => {
       expect(await paddingTop(page, container)).toBe(phoneTop);
 
       await page.setViewportSize(VIEWPORTS.TABLET);
-      const expected = await tokenPx(page, HOME_TOP_EXPRESSION);
+      const expected = await tokenPx(page, tabletTop);
       expect(await paddingTop(page, container)).toBe(expected);
     });
   }

@@ -140,7 +140,7 @@ Each row names the guarantee, the pages and widths it covers and the spec that p
 
 | Guarantee | Pages and widths | Proof |
 | --- | --- | --- |
-| No sideways scroll (WCAG 1.4.10) | home, reading, links, 404 and design system index and tokens at 320 to 1920 | `layout/safe-zone.spec.ts`; `/privacy` below 390 also `layout/mobile-reflow.spec.ts` |
+| No sideways scroll (WCAG 1.4.10) | home, reading, links, 404 and design system index and tokens at 320 to 1920 | `layout/safe-zone.spec.ts`, which also holds the page content to the header edges, except the 404, one centred column inside them; `/privacy` below 390 also `layout/mobile-reflow.spec.ts` |
 | 200% zoom: menu button visible, keyboard reaches every tabbable element, focus never fully covered (1.4.4, 2.1.2, 2.4.11) | home, reading, links and 404 at 640x400 and 720x450 | `layout/zoom-spacing-sweep.spec.ts` |
 | Text spacing: no sideways scroll, and no text or placeholder cut, as far as the cut text check reads (1.4.12) | home, reading, links and 404 at 320; `/` and `/pt` also once a question is answered | `layout/zoom-spacing-sweep.spec.ts`; dock labels in `layout/dock-text-spacing.spec.ts` |
 | A typed line that wraps under text spacing shows every character (1.4.12) | `/` and `/pt` at 320 | `layout/type-reveal.spec.ts` |
@@ -185,7 +185,7 @@ Accepted gaps:
 - A 404 page puts focus on its heading, so its focus ring walk does not reach the top bar. The other pages prove the same top bar.
 - WCAG 2.5.8 accepts a link inside a sentence, so no sweep covers target size on every page.
 - The MOTION switch is one and does not change with width (`__tests__/css/motion-single-switch.test.ts`).
-- Without JavaScript the 404 has one link and no layout of its own.
+- Without JavaScript only the English 404 is swept. The Portuguese one renders the same component.
 
 ## Verification scope
 

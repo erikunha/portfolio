@@ -1,3 +1,4 @@
+import { errorsContent } from '@/content/errors';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SectionId } from '@/content/section-registry';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -51,14 +52,14 @@ test('the server-sent document carries the locale lang before any script runs', 
 test('an unknown URL sends the 404 page itself, not an empty shell the browser fills in later', async ({
   request,
 }) => {
-  for (const { path } of ROUTES.filter((route) => route.status === NOT_FOUND_STATUS)) {
+  for (const { path, locale } of ROUTES.filter((route) => route.status === NOT_FOUND_STATUS)) {
     const response = await request.get(path);
     const html = await response.text();
     expect(response.status()).toBe(NOT_FOUND_STATUS);
     expect(
       html,
       `${path} must carry its 404 heading in the first bytes, or a visitor without scripts, a link preview and a screen reader before hydration meet a blank page`,
-    ).toMatch(/<h1[^>]*>404<\/h1>/);
+    ).toContain(`>${errorsContent[locale].notFound.title}</h1>`);
     expect(html, `${path} must not ship Next's empty error shell`).not.toContain(
       '<html id="__next_error__"',
     );

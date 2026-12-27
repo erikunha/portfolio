@@ -1,39 +1,36 @@
 import { z } from 'zod';
-import { NOT_FOUND_PATH_TOKEN } from './errors.constants';
 
-const NotFoundTemplateSchema = z
-  .string()
-  .min(1)
-  .refine((value) => value.includes(NOT_FOUND_PATH_TOKEN));
-
-const ErrorHrefSchema = z.string().regex(/^\/(?!\/)[\w/#-]*$/);
+const ErrorHrefSchema = z.string().regex(/^\/(?!\/)[\w/#-]*(\.pdf)?$/);
 const ErrorLinkSchema = z.object({ label: z.string().min(1), href: ErrorHrefSchema });
+const ErrorSentencePartSchema = ErrorLinkSchema.partial({ href: true }).extend({
+  mark: z.enum([',', '.']).optional(),
+  gap: z.string().min(1).optional(),
+  breakAfter: z.boolean().optional(),
+});
+const ErrorSentenceSchema = z.array(ErrorSentencePartSchema).min(1);
+export type ErrorSentencePart = z.infer<typeof ErrorSentencePartSchema>;
 
 export const ErrorsContentSchema = z.object({
   notFound: z.object({
     metaTitle: z.string().min(1),
     code: z.literal('404'),
-    panelHeader: z.string().min(1),
-    prompt: z.string().min(1),
-    command: NotFoundTemplateSchema,
-    output: NotFoundTemplateSchema,
+    codeLabel: z.string().min(1),
+    title: z.string().min(1),
+    sentence: ErrorSentenceSchema,
+    askedLabel: z.string().min(1),
+    askedFallback: z.string().min(1),
     pathFallback: z.string().min(1),
-    suggestionsLabel: z.string().min(1),
-    suggestionsNavLabel: z.string().min(1),
-    suggestions: z.array(ErrorLinkSchema).min(1),
-    home: ErrorLinkSchema,
   }),
   serverError: z.object({
     code: z.literal('500'),
+    codeLabel: z.string().min(1),
     metaTitle: z.string().min(1),
-    message: z.string().min(1),
-    bootRender: z.string().min(1),
-    bootReport: z.string().min(1),
-    retryLabel: z.string().min(1),
-    home: ErrorLinkSchema,
+    title: z.string().min(1),
+    sentence: ErrorSentenceSchema,
+    warning: z.string().min(1),
+    mailLabel: z.string().min(1),
     refLabel: z.string().min(1),
     copyLabel: z.string().min(1),
-    copyAriaLabel: z.string().min(1),
     copiedAnnouncement: z.string().min(1),
   }),
   noscript: z.object({ text: z.string().min(1), contact: ErrorLinkSchema }),

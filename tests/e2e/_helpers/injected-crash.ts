@@ -18,9 +18,9 @@ const INJECTED_CRASH_MESSAGE = 'e2e injected crash';
  * recovers. Nothing here ships: the hook exists only in the page the test
  * opens.
  */
-export async function crashOnce(page: Page, surface: CrashSurface): Promise<void> {
+export async function crashOnce(page: Page, surface: CrashSurface, digest?: string): Promise<void> {
   await page.addInitScript(
-    ([kind, route, message]) => {
+    ([kind, route, message, errorDigest]) => {
       const observer = kind === route ? ResizeObserver : MutationObserver;
       const original = observer.prototype.observe as (
         target: Node,
@@ -36,11 +36,11 @@ export async function crashOnce(page: Page, surface: CrashSurface): Promise<void
           kind === route ? target === document.body : options?.childList && options?.subtree;
         if (armed && watchesPage) {
           armed = false;
-          throw new Error(message);
+          throw Object.assign(new Error(message), errorDigest ? { digest: errorDigest } : {});
         }
         return original.call(this, target, options);
       } as typeof observer.prototype.observe;
     },
-    [surface, CRASH_SURFACE.route, INJECTED_CRASH_MESSAGE] as const,
+    [surface, CRASH_SURFACE.route, INJECTED_CRASH_MESSAGE, digest] as const,
   );
 }

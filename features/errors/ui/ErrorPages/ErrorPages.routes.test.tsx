@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
 import NotFound, { metadata } from '@/app/(en)/[...missing]/not-found';
 import { errorsContent } from '@/content/errors';
@@ -13,6 +14,7 @@ import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage
 import { setupUser } from '@/tests/support/user';
 
 const ERROR_BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
+const RETRY = 'Try again';
 const SECRET_STACK = 'at secretInternalFrame (/srv/app/internal.ts:1:1)';
 
 function makeError(digest?: string): Error & { digest?: string } {
@@ -23,9 +25,9 @@ function makeError(digest?: string): Error & { digest?: string } {
 }
 
 describe('errors content', () => {
-  it('rejects a protocol-relative suggestion href', () => {
+  it('rejects a protocol-relative link href', () => {
     const bad = structuredClone(errorsContent[SITE_LOCALE.en]);
-    bad.notFound.suggestions[0] = { label: 'x', href: '//evil.example' };
+    bad.notFound.sentence[0] = { label: 'x', href: '//evil.example' };
     expect(ErrorsContentSchema.safeParse(bad).success).toBe(false);
   });
 });
@@ -49,25 +51,22 @@ describe('NotFound', () => {
     expect(screen.getAllByRole('link', { name: 'Skip to main content' })).toHaveLength(1);
   });
 
-  it('renders the 404 heading, the command line and every suggestion as a link', () => {
+  it('renders the 404 title, the requested address and every way out as a link', () => {
     render(<NotFound />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404');
-    const { pathFallback } = errorsContent[SITE_LOCALE.en].notFound;
+    const { notFound } = errorsContent[SITE_LOCALE.en];
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(notFound.title);
+    expect(screen.getByText(notFound.pathFallback).parentElement?.textContent).toBe(
+      `${notFound.askedLabel} ${notFound.pathFallback}`,
+    );
+    const main = within(screen.getByRole('main'));
     expect(
-      screen.getByText(`bash: ${pathFallback}: no such file or directory`, { exact: false }),
-    ).not.toBeNull();
-    for (const item of errorsContent[SITE_LOCALE.en].notFound.suggestions) {
-      expect(
-        within(screen.getByRole('main'))
-          .getByRole('link', { name: item.label })
-          .getAttribute('href'),
-      ).toBe(item.href);
-    }
-    expect(
-      within(screen.getByRole('main'))
-        .getByRole('link', { name: errorsContent[SITE_LOCALE.en].notFound.home.label })
-        .getAttribute('href'),
-    ).toBe('/');
+      main.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Open my CV,', '/cv'],
+      ['see my projects,', '/#sec-projects'],
+      ['write to me', '/#sec-contact'],
+      ['go home.', '/'],
+    ]);
   });
 
   it('moves focus to the heading so the new page is announced', async () => {
@@ -109,9 +108,7 @@ describe('RouteErrorPage', () => {
     const user = setupUser();
     const retry = vi.fn();
     render(<RouteErrorPage error={makeError()} retry={retry} />);
-    await user.click(
-      screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.retryLabel }),
-    );
+    await user.click(screen.getByRole('button', { name: RETRY }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
@@ -132,14 +129,14 @@ describe('RouteErrorPage', () => {
     const { unmount } = render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
     expect(
       screen.queryByRole('button', {
-        name: errorsContent[SITE_LOCALE.en].serverError.copyAriaLabel,
+        name: errorsContent[SITE_LOCALE.en].serverError.copyLabel,
       }),
     ).toBeNull();
     unmount();
 
     render(<RouteErrorPage error={makeError('7F3A9C')} retry={vi.fn()} />);
     await user.click(
-      screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyAriaLabel }),
+      screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyLabel }),
     );
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('7F3A9C'));
     await waitFor(() =>
@@ -152,7 +149,7 @@ describe('RouteErrorPage', () => {
   const copyContent = errorsContent[SITE_LOCALE.en].serverError;
   const region = () => within(screen.getByRole('main')).getByRole('status');
   const pressCopy = (user: ReturnType<typeof setupUser>) =>
-    user.click(screen.getByRole('button', { name: copyContent.copyAriaLabel }));
+    user.click(screen.getByRole('button', { name: copyContent.copyLabel }));
 
   it('shows the copy confirmation on screen', async () => {
     const user = setupUser();
@@ -201,9 +198,7 @@ describe('RouteErrorPage', () => {
   });
 });
 
-const ELAPSED_MS = 12004.6;
-
-describe('RouteErrorPage panic layout', () => {
+describe('RouteErrorPage reference line', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
@@ -212,22 +207,12 @@ describe('RouteErrorPage panic layout', () => {
     vi.restoreAllMocks();
   });
 
-  it('stamps the boot lines with the real elapsed seconds, rounded to milliseconds', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(ELAPSED_MS);
+  it('says the lost text warning with the focused heading, after the title', () => {
     render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
     const copy = errorsContent[SITE_LOCALE.en].serverError;
-    expect(screen.getByText(`[ 12.005 ] ${copy.bootRender}`)).not.toBeNull();
-    expect(screen.getByText(`[ 12.005 ] ${copy.bootReport}`)).not.toBeNull();
-  });
-
-  it('keeps the announced alert to the message, not the log lines', () => {
-    render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
-    const copy = errorsContent[SITE_LOCALE.en].serverError;
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain(copy.message);
-    expect(
-      screen.getByText(copy.bootRender, { exact: false }).closest('[aria-hidden]'),
-    ).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(
+      expect.stringContaining(copy.warning),
+    );
   });
 
   it('ellipsizes a long reference, keeps the full id in the title and copies the full id', async () => {
@@ -238,7 +223,7 @@ describe('RouteErrorPage panic layout', () => {
     const code = screen.getByText('4d2c...e8aa');
     expect(code.getAttribute('title')).toBe(LONG_DIGEST);
     await user.click(
-      screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyAriaLabel }),
+      screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyLabel }),
     );
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(LONG_DIGEST));
   });
@@ -273,8 +258,7 @@ describe('GlobalErrorPage', () => {
     render(<GlobalErrorPage error={thrown as unknown as Error} retry={vi.fn()} />, {
       container: document,
     });
-    const copy = errorsContent[SITE_LOCALE.en].serverError;
-    expect(screen.getByRole('button', { name: copy.retryLabel })).toBeTruthy();
+    expect(screen.getByRole('button', { name: RETRY })).toBeTruthy();
   });
 
   it('shows the whole digest as text in the reference block', () => {
@@ -286,12 +270,12 @@ describe('GlobalErrorPage', () => {
     expect(code.parentElement?.getAttribute('class')).toBe('err-ref');
   });
 
-  it('ends the page at the ways out when there is no digest', async () => {
+  it('ends the page at the email line when there is no digest', async () => {
     render(<GlobalErrorPage error={makeError()} retry={vi.fn()} />, { container: document });
     await act(() => vi.dynamicImportSettled());
-    const copy = errorsContent[SITE_LOCALE.en].serverError;
-    expect(screen.getByRole('main').textContent).toBe(
-      `${copy.code}${copy.message}${copy.retryLabel}${copy.home.label}email ${EMAIL_ADDRESS}`,
+    const { mailLabel } = errorsContent[SITE_LOCALE.en].serverError;
+    expect(screen.getByRole('main').lastElementChild?.textContent).toBe(
+      `${mailLabel} ${EMAIL_ADDRESS}`,
     );
   });
 
@@ -319,8 +303,9 @@ describe('GlobalErrorPage', () => {
     const markup = renderToStaticMarkup(<GlobalErrorPage error={makeError()} retry={vi.fn()} />);
     expect(markup.startsWith('<html')).toBe(true);
     expect(markup).toContain('<body');
-    expect(markup).toContain(errorsContent[SITE_LOCALE.en].serverError.retryLabel);
-    expect(markup).toContain(`href="${errorsContent[SITE_LOCALE.en].serverError.home.href}"`);
+    expect(markup).toContain(RETRY);
+    expect(markup).toContain('href="/erik-cunha-cv.pdf"');
+    expect(markup).toContain('href="/"');
     expect(markup).not.toContain('secretInternalFrame');
   });
 });
@@ -333,7 +318,9 @@ describe.each([
     const { default: RouteError } = await load();
     render(<RouteError error={makeError()} retry={() => undefined} />);
     expect(
-      await screen.findByText(errorsContent[SITE_LOCALE.en].serverError.message),
+      await screen.findByRole('heading', {
+        name: errorsContent[SITE_LOCALE.en].serverError.title,
+      }),
       'the lazy route error page must resolve to the full 500 page',
     ).toBeTruthy();
   });

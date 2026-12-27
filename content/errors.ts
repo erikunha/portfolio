@@ -1,7 +1,6 @@
-import { NOT_FOUND_PATH_TOKEN } from './errors.constants';
 import type { ErrorsContent } from './errors.schema';
 import { errorsClientContent } from './errors-client';
-import { LINKS_PATH } from './links.constants';
+import { READING_PATHS } from './reading-paths';
 import { localizedSectionLabel, SECTION_ID, sectionPath } from './section-registry';
 import { serverErrorContent } from './server-error-detail';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
@@ -14,27 +13,38 @@ const errorsContentFor = (locale: SiteLocale): ErrorsContent => {
     notFound: {
       metaTitle: '404 · erikunha.dev',
       code: '404',
-      panelHeader: pt ? '[ NÃO ENCONTRADO ]' : '[ NOT FOUND ]',
-      prompt: '$',
-      command: `cd ${NOT_FOUND_PATH_TOKEN}`,
-      output: pt
-        ? `bash: ${NOT_FOUND_PATH_TOKEN}: arquivo ou diretório inexistente`
-        : `bash: ${NOT_FOUND_PATH_TOKEN}: no such file or directory`,
-      pathFallback: pt ? '<endereço pedido>' : '<requested address>',
-      suggestionsLabel: pt ? 'TENTE ISTO' : 'TRY INSTEAD',
-      suggestionsNavLabel: pt ? 'Páginas sugeridas' : 'Suggested pages',
-      suggestions: [
+      codeLabel: pt ? 'Erro 404' : 'Error 404',
+      title: pt ? 'Não há página aqui' : 'There is no page here',
+      sentence: [
         {
-          label: localizedSectionLabel(locale, SECTION_ID.projects),
+          label: pt ? 'Abra meu CV' : 'Open my CV',
+          href: localizedPath(locale, READING_PATHS.cv),
+          mark: ',',
+          gap: ' ',
+        },
+        {
+          label: pt ? 'veja meus projetos' : 'see my projects',
           href: sectionPath(locale, SECTION_ID.projects),
+          mark: ',',
+          gap: ' ',
+          breakAfter: true,
         },
         {
-          label: localizedSectionLabel(locale, SECTION_ID.contact),
+          label: pt ? 'escreva para mim' : 'write to me',
           href: sectionPath(locale, SECTION_ID.contact),
+          gap: pt ? ' ou ' : ' or ',
         },
-        { label: 'Links', href: LINKS_PATH[locale] },
+        {
+          label: pt ? 'vá para o início' : 'go home',
+          href: localizedPath(locale, '/'),
+          mark: '.',
+        },
       ],
-      home: { label: pt ? 'Ir para o início' : 'Go home', href: localizedPath(locale, '/') },
+      askedLabel: pt ? 'Você pediu:' : 'You asked for:',
+      askedFallback: pt
+        ? 'Esse endereço não é uma página daqui.'
+        : 'That address is not a page here.',
+      pathFallback: pt ? '<endereço pedido>' : '<requested address>',
     },
     noscript: {
       text: pt

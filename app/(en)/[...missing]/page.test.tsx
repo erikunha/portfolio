@@ -19,10 +19,11 @@ describe('unknown route', () => {
       expect(
         html,
         'notFound() thrown outside a Suspense boundary makes Next prerender an empty html shell, so a visitor without scripts, a link preview and a screen reader before hydration get a blank page',
-      ).toContain(`>${notFound.code}</h1>`);
-      expect(html).toContain(notFound.home.label);
-      for (const item of notFound.suggestions) {
-        expect(html).toContain(`href="${item.href}"`);
+      ).toContain(`>${notFound.title}</h1>`);
+      for (const part of notFound.sentence) {
+        if (typeof part === 'object' && 'href' in part) {
+          expect(html).toContain(`href="${part.href}"`);
+        }
       }
     });
   }
