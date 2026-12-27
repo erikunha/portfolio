@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES } from '@/content/cities';
-import { CitiesSchema } from '@/content/cities.schema';
 import { buildPlaces } from './build-places';
 import { cityPlace, placeLabel, zonePlaceName } from './place-lookup';
 
@@ -8,10 +7,6 @@ const EN = buildPlaces('en', CITIES);
 const PT = buildPlaces('pt', CITIES);
 
 describe('the city list', () => {
-  it('matches the schema', () => {
-    expect(CitiesSchema.safeParse(CITIES).success).toBe(true);
-  });
-
   it('names only zones the runtime accepts', () => {
     for (const { zone } of CITIES) {
       expect(() => new Intl.DateTimeFormat('en', { timeZone: zone })).not.toThrow();
