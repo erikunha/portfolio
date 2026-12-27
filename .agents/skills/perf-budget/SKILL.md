@@ -20,7 +20,8 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 - `pnpm bundle-check` sums the exact gzip bytes of every client chunk against 220KB. A module
   that two chunks both carry counts twice, and an empty chunk directory fails with exit 2. It cannot
   see one route growing while another shrinks, so a green `bundle-check` says nothing about a
-  per-route regression.
+  per-route regression. It also fails when the global error page does not ship in exactly one chunk:
+  several usually mean `instrumentation-client.ts` lost its import, none that the check's marker is stale.
 - `pnpm bundle-check` also holds the server function size: the largest route trace
   (`.next/server/**/*.nft.json`) stays under `MAX_SERVER_TRACE_BYTES` in
   `scripts/gates/check-bundle-size.ts`. A path computed at run time makes Next trace whole folders.
