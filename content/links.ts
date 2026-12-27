@@ -112,8 +112,18 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     profilesHeading: { pt: 'perfis', en: 'profiles' },
     contactHeading: { pt: 'contato', en: 'contact' },
     emailHint: { pt: 'falar comigo', en: 'say hello' },
-    videosWord: { pt: 'vídeos', en: 'videos' },
-    viewsWord: { pt: 'visualizações', en: 'views' },
+    subscriberWords: {
+      one: { pt: 'inscrito', en: 'subscriber' },
+      other: { pt: 'inscritos', en: 'subscribers' },
+    },
+    videoWords: {
+      one: { pt: 'vídeo', en: 'video' },
+      other: { pt: 'vídeos', en: 'videos' },
+    },
+    viewWords: {
+      one: { pt: 'visualização', en: 'view' },
+      other: { pt: 'visualizações', en: 'views' },
+    },
     portugueseVideoNote: { pt: 'Vídeo em português.', en: 'Video in Portuguese.' },
     latestHeading: { pt: 'últimos vídeos', en: 'latest videos' },
     historyCommand: 'history -5',

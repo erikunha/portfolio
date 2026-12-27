@@ -18,6 +18,7 @@ import { VitalsReporter } from '@/features/measured/ui/VitalsReporter';
 import { GlobalMotion } from '@/features/motion/ui/GlobalMotion';
 import { serializeJsonLd } from '@/lib/discovery/json-ld';
 import { AfterActivation } from '@/lib/dom/prerender.client';
+import { UNMARK_FAILED_ADDRESS_SCRIPT } from '@/lib/errors/failed-address';
 import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
 
 const SURFACE_TOKEN = 'surface';
@@ -117,7 +118,7 @@ const rootJsonLdText: Record<SiteLocale, string> = {
   [SITE_LOCALE.pt]: serializeJsonLd(rootJsonLdFor(SITE_LOCALE.pt)),
 };
 
-const initScript = `history.scrollRestoration="manual";window.scrollTo(0,0);${MOTION_BOOTSTRAP_SCRIPT}`;
+const initScript = `history.scrollRestoration="manual";window.scrollTo(0,0);${UNMARK_FAILED_ADDRESS_SCRIPT}${MOTION_BOOTSTRAP_SCRIPT}`;
 
 export const ROOT_HTML_CLASS_NAME = `${mono.variable} ${display.variable}`;
 

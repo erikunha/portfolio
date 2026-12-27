@@ -2,7 +2,7 @@ import { render, within } from '@testing-library/react';
 import { parse } from 'postcss';
 import { describe, expect, it } from 'vitest';
 import { readComponentsCss } from '@/__tests__/helpers/components-css';
-import { declValue, rulesInMedia, rulesWithSelector } from '@/__tests__/helpers/css-rules';
+import { declValue, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { SITE_LOCALE } from '@/content/site-locale';
 
 async function renderSection(): Promise<HTMLElement> {
@@ -60,17 +60,38 @@ describe('PerfReceiptsSection receipts anchor', () => {
 });
 
 describe('PerfReceiptsSection: receipt value layout', () => {
-  it('keeps a receipt value on one line from 768 up, where the row has room for it', () => {
+  it('keeps a receipt value on one line once the list is wide enough for columns', () => {
     // behavioral-test-allow: the receipt row contract lives in the shipped stylesheet; jsdom has no layout engine
     const stylesheet = parse(readComponentsCss());
-    const desktopValue = rulesInMedia(stylesheet, /min-width: 768px/, '.receipt-value');
-    expect(desktopValue).toHaveLength(1);
-    expect(declValue(desktopValue[0], 'white-space')).toBe('nowrap');
-    const desktopRow = rulesInMedia(stylesheet, /min-width: 768px/, '.project-receipts li');
-    expect(desktopRow).toHaveLength(1);
-    expect(declValue(desktopRow[0], 'grid-template-columns')).toContain(
-      'var(--receipt-value-width)',
-    );
+    const columnRules: string[] = [];
+    stylesheet.walkAtRules('container', (atRule) => {
+      if (!atRule.params.startsWith('receipts (min-width')) return;
+      atRule.walkRules('.receipt-value', (rule) => {
+        columnRules.push(declValue(rule, 'white-space') ?? '');
+      });
+    });
+    expect(columnRules).toEqual(['nowrap']);
+  });
+
+  it('lays the rows out by the width of the list, with the value column in both wide layouts', () => {
+    // behavioral-test-allow: the receipt row contract lives in the shipped stylesheet; jsdom has no layout engine
+    const stylesheet = parse(readComponentsCss());
+    const containers = rulesWithSelector(stylesheet, '.project-receipts')
+      .map((rule) => declValue(rule, 'container'))
+      .filter((value) => value !== undefined);
+    expect(containers).toEqual(['receipts / inline-size']);
+
+    const templates: string[] = [];
+    stylesheet.walkAtRules('container', (atRule) => {
+      if (!atRule.params.startsWith('receipts (min-width')) return;
+      atRule.walkRules('.project-receipts li', (rule) => {
+        templates.push((declValue(rule, 'grid-template-columns') ?? '').replace(/\s+/g, ' '));
+      });
+    });
+    expect(templates).toEqual([
+      'var(--receipt-metric-width) var(--receipt-value-width) minmax(0, 1fr)',
+      'var(--receipt-metric-width) var(--receipt-value-width) var(--receipt-company-width) minmax(0, 1fr)',
+    ]);
   });
 
   it('still wraps a receipt value in the narrow two-column row', () => {
