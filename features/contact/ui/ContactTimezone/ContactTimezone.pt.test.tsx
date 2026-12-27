@@ -54,7 +54,9 @@ describe('ContactTimezone place names in pt', () => {
   it('names the city of the time zone and its country in Portuguese', () => {
     setup();
 
-    expect(screen.getByTestId('ctz-youare').textContent).toBe('Seu fuso: Berlim / Alemanha');
+    expect(screen.getByText('Berlim / Alemanha').parentElement?.textContent).toBe(
+      'Seu fuso: Berlim / Alemanha',
+    );
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
       'você: Berlim / Alemanha,',
     );
@@ -79,6 +81,8 @@ describe('ContactTimezone place names in pt', () => {
     });
 
     expect(screen.getByText(/Fuso definido: Tóquio \/ Japão\./)).toBeInTheDocument();
-    expect(screen.getByTestId('ctz-youare').textContent).toBe('Sua cidade: Tóquio / Japão');
+    expect(
+      screen.getByText('Tóquio / Japão', { selector: 'strong' }).parentElement?.textContent,
+    ).toBe('Sua cidade: Tóquio / Japão');
   });
 });
