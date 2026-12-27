@@ -72,10 +72,13 @@ describe('ContactForm accessibility', () => {
 
   it('states how long a message is kept, where the email copy lives, and that the IP becomes a code', async () => {
     const container = await renderForm();
-    const link = within(container).getByRole('link', { name: 'Privacy' });
+    const { privacy } = contactCopy[SITE_LOCALE.en].form;
+    const link = within(container).getByRole('link', {
+      name: contactCopy[SITE_LOCALE.en].form.privacy.linkLabel,
+    });
     expect(link.getAttribute('href')).toBe('/privacy');
     expect(link.closest('p')?.textContent).toBe(
-      'Your message is stored for up to 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
+      `${privacy.text}${privacy.linkLabel}${privacy.end}`,
     );
   });
 
@@ -113,7 +116,7 @@ describe('ContactForm accessibility', () => {
     );
 
     const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain('could not confirm your message was sent');
+    expect(alert.textContent).toContain(contactCopy[SITE_LOCALE.en].errors.requestFailed);
   });
 });
 
@@ -149,7 +152,7 @@ describe('contact form error region', () => {
     await flushMicrotasks();
 
     const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain('could not confirm your message was sent');
+    expect(alert.textContent).toContain(contactCopy[SITE_LOCALE.en].errors.requestFailed);
   });
 });
 

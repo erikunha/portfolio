@@ -1,0 +1,10 @@
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › tests/e2e/journeys/contact-autofill.spec.ts:25:1 › the browser address autofill leaves the honeypot empty (9.3s)
+
+
+  1) [chromium] › tests/e2e/journeys/contact-autofill.spec.ts:25:1 › the browser address autofill leaves the honeypot empty 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+  1 failed
