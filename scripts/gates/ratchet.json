@@ -11,7 +11,7 @@
     "biome/noMagicNumbers": 0,
     "biome/noExcessiveCognitiveComplexity": 0,
     "biome/useMaxParams": 0,
-    "biome/noExcessiveLinesPerFunction": 4,
+    "biome/noExcessiveLinesPerFunction": 3,
     "biome/noVoid": 4,
     "unit/owned-mocks": 126,
     "unit/redis-mocks-without-fake": 0,
