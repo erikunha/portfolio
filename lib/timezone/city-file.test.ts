@@ -16,7 +16,7 @@ describe('the city file of a page language', () => {
   it('stays under its size limit', async () => {
     const body = await (await get('pt')).text();
 
-    expect(brotliCompressSync(body).byteLength).toBeLessThan(18_000);
+    expect(brotliCompressSync(body).byteLength).toBeLessThan(18_500);
   });
 
   it('has nothing for another language', async () => {

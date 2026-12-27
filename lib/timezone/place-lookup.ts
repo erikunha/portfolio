@@ -50,5 +50,8 @@ export function zonePlaceName(file: PlaceFile, zone: string): Place | null {
   return id ? cityPlace(file, id) : null;
 }
 
-export const placeLabel = (place: Place | null) =>
-  place ? `${place.city}${LABEL_SEPARATOR}${place.country}` : '';
+export function placeLabel(place: Place | null): string {
+  if (!place) return '';
+  const once = !place.country || place.country === place.city;
+  return once ? place.city : `${place.city}${LABEL_SEPARATOR}${place.country}`;
+}

@@ -20,6 +20,7 @@ export const CitiesSchema = z
       size: z.number().int().min(1).max(SMALLEST_SIZE),
       also: z.array(z.string().min(1)).optional(),
       zoneDefault: z.literal(true).optional(),
+      aloneFor: z.array(z.string().min(1)).min(1).optional(),
     }),
   )
   .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length, {

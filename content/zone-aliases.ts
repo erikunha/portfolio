@@ -118,4 +118,8 @@ export const ZONE_ALIASES: Readonly<Record<string, string>> = {
   Singapore: 'Asia/Singapore',
   Turkey: 'Europe/Istanbul',
   'W-SU': 'Europe/Moscow',
+  Navajo: 'America/Denver',
+  Kwajalein: 'Pacific/Kwajalein',
+  'Pacific/Johnston': 'Pacific/Honolulu',
+  'Atlantic/Jan_Mayen': 'Arctic/Longyearbyen',
 };

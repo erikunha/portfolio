@@ -17,7 +17,7 @@ function countryNames(language: PlaceLanguage, codes: readonly string[]): Record
 
 function otherNames(row: City, language: PlaceLanguage): string {
   const other = row[language === 'en' ? 'pt' : 'en'];
-  return [other === row[language] ? '' : other, ...(row.also ?? [])]
+  return [other === row[language] ? '' : other, ...(row.also ?? []), ...(row.aloneFor ?? [])]
     .filter(Boolean)
     .join(NAME_SEPARATOR);
 }
@@ -41,7 +41,7 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
     const cell = projectToMap(row.lat, row.lon);
     cities[row.id] = [
       city,
-      row.country,
+      row.aloneFor ? '' : row.country,
       row.zone,
       region ?? '',
       otherName,
@@ -56,7 +56,9 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
   }
   return {
     cities,
-    countries: countryNames(language, [...new Set(rows.map((row) => row.country))]),
+    countries: countryNames(language, [
+      ...new Set(rows.filter((row) => !row.aloneFor).map((row) => row.country)),
+    ]),
     zones,
   };
 }

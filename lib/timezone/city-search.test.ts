@@ -24,6 +24,20 @@ describe('searching the city list', () => {
     expect(first).toBe('pt-porto');
   });
 
+  it.each([
+    ['wroclaw', 'Wrocław'],
+    ['diyarbakir', 'Diyarbakır'],
+    ['tromso', 'Tromsø'],
+    ['bodo', 'Bodø'],
+  ])('finds %s however its letters are written', (plain, written) => {
+    expect(found(plain)).not.toEqual([]);
+    expect(found(written)).toEqual(found(plain));
+  });
+
+  it.each(['israel', 'palestina', 'palestine'])('finds Jerusalem from %s', (query) => {
+    expect(searchCities(PT, query, CITIES.length).ids).toContain('il-jerusalem');
+  });
+
   it('counts every match and returns only the first ones', () => {
     expect(searchCities(PT, '', 3)).toMatchObject({ total: CITIES.length });
     expect(searchCities(PT, '', 3).ids).toHaveLength(3);

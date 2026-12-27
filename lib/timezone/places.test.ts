@@ -34,6 +34,15 @@ describe('a place in the page language', () => {
     expect(zonePlaceName(EN, 'America/New_York')?.city).toBe('New York');
   });
 
+  it.each([
+    ['sg-singapore', 'Singapore', 'Singapura'],
+    ['hk-hong-kong', 'Hong Kong', 'Hong Kong'],
+    ['il-jerusalem', 'Jerusalem', 'Jerusalém'],
+  ])('shows %s once, with no country beside it', (id, english, portuguese) => {
+    expect(placeLabel(cityPlace(EN, id))).toBe(english);
+    expect(placeLabel(cityPlace(PT, id))).toBe(portuguese);
+  });
+
   it('gives each city its own cell on the map', () => {
     const miami = cityPlace(EN, 'us-miami')?.point;
     const newYork = cityPlace(EN, 'us-new-york')?.point;
