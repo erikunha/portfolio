@@ -1,9 +1,10 @@
 import { ExternalLink } from '@/components/ExternalLink';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { linksContent } from '@/content/links';
+import type { CountWords } from '@/content/links.schema';
 import { linksUi } from '@/content/links-ui';
 import type { SiteLocale } from '@/content/site-locale';
-import { formatCompact } from '@/features/links/model/format';
+import { formatCount } from '@/features/links/model/format';
 import { formatRelative } from '@/features/links/model/relative-time';
 import { withUtm } from '@/features/links/model/utm';
 import type { ChannelFeed } from '@/features/links/server/feed';
@@ -18,7 +19,7 @@ const INDEX_PAD = 2;
 function meta(
   video: ChannelFeed['history'][number],
   locale: SiteLocale,
-  viewsWord: string,
+  viewWords: CountWords,
   fetchedAt: ChannelFeed['fetchedAt'],
 ): string {
   const relative =
@@ -27,9 +28,7 @@ function meta(
       : formatRelative(new Date(video.publishedAt), locale, new Date(fetchedAt));
   const parts = [
     video.duration,
-    video.viewCount === undefined
-      ? undefined
-      : `${formatCompact(video.viewCount, locale)} ${viewsWord}`,
+    video.viewCount === undefined ? undefined : formatCount(video.viewCount, locale, viewWords),
     relative ?? undefined,
   ];
   return parts.filter((part): part is string => part !== undefined).join(' · ');
@@ -81,7 +80,7 @@ export function VideoHistory({ locale, feed }: { locale: SiteLocale; feed: Chann
                 <span>
                   <span className="links-history-title">{video.title}</span>
                   <span className="links-history-meta">
-                    {meta(video, locale, copy.viewsWord[locale], feed.fetchedAt)}
+                    {meta(video, locale, copy.viewWords, feed.fetchedAt)}
                   </span>
                 </span>
                 <span aria-hidden="true" className="links-history-arrow">
