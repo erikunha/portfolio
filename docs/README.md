@@ -43,7 +43,7 @@ Jump by topic after that.
 ### Canonical docs at the repo root
 
 - `ARCHITECTURE.md`: the system design (requirements, rendering model, the ask and contact flows, observability, security and CI).
-- `STANDARDS.md`: 12 chapters of engineering rules, each naming its enforcement mechanism.
+- `STANDARDS.md`: engineering rules by chapter, each saying how it is held.
 - `DECISIONS.md`: the generated index of the decision log (`docs/decisions/`, with reversibility notes) and of the numbered records in `docs/adr/`.
 - `AGENTS.md` (imported by `CLAUDE.md`), `.claude/rules/*.md` and `.agents/skills/`: the AI-agent instructions (see [06](./06-ai-development.md)).
 - `REVIEW.md`: what a review reports and what it skips.
