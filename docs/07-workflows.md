@@ -192,7 +192,8 @@ A passing run of failed files only reads `partial`, never `passed`; one that ran
 The six build gates and every stage that serves the build need `.next` built by the `build` stage from the current tree. A plain `pnpm build` is refused too, and the failure prints the command that builds and runs the stage.
 When one of them failed before, the `build` stage runs first.
 If they still fail, the run stops and every other stage shows as not-run, unless `--keep-going` is set.
-A helper process ends every process a stage started, when the runner is stopped or killed.
+When a stage ends, the runner ends what it left in its process group.
+A helper process ends the stage processes when the runner is stopped or killed; if it cannot start, the run says so and goes on.
 Once they pass, every other stage runs, and a stage that ran only its failed files runs again whole. No stage pass is reused, so exit 0 means every stage passed in that run.
 Inside the `ci:local` stage, `pnpm verify` still reuses a static check that passed on the same content; `--fresh` reaches it and runs everything.
 Failed unit test files are narrowed inside the `ci:local` stage, by `pnpm verify`.

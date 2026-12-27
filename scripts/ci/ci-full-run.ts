@@ -127,6 +127,8 @@ const DURATION_MINUTE_PAD = 2;
 const CAPTURED_TAIL_CHARS = 4_000_000;
 const RECORD_OWNER = 'ci:full';
 const REAPER_FILE = 'ci-full-reaper.ts';
+const REAPER_LOST =
+  '[ci-full] the process helper is not running, so a killed run may leave processes behind\n';
 const SPEC_ARGUMENT_PREFIX = 'tests/';
 const FAILED_FILES_NOTE = 'failed files only: ';
 const EXECUTED_TEST_LINE = /^\s+[1-9]\d* (?:passed|flaky)\b/m;
@@ -260,6 +262,7 @@ async function terminateGroup(
   graceMs: number = KILL_GRACE_MS,
 ): Promise<void> {
   if (child === null) return;
+  terminating.add(child);
   killGroup(child, 'SIGTERM');
   const deadline = Date.now() + graceMs;
   while (groupAlive(child) && Date.now() < deadline) await sleep(STOP_POLL_MS);
@@ -268,6 +271,7 @@ async function terminateGroup(
     killGroup(child, 'SIGKILL');
     await sleep(STOP_POLL_MS);
   }
+  if (child.pid !== undefined && !groupAlive(child)) unwatch(child.pid);
 }
 
 export function killAllChildren(): void {
@@ -286,6 +290,20 @@ function exitCleanup(): void {
 }
 
 let reaper: ChildProcess | undefined;
+let reaperLossReported = false;
+const watched = new Set<number>();
+const terminating = new WeakSet<ChildProcess>();
+
+const tellReaper = (line: string): void => {
+  reaper?.stdin?.write(`${line}\n`);
+};
+
+function loseReaper(lost: ChildProcess): void {
+  if (reaper === lost) reaper = undefined;
+  if (reaperLossReported) return;
+  reaperLossReported = true;
+  process.stderr.write(REAPER_LOST);
+}
 
 function startReaper(): ChildProcess {
   const child = spawn(process.execPath, [join(import.meta.dirname, REAPER_FILE)], {
@@ -293,19 +311,32 @@ function startReaper(): ChildProcess {
     stdio: ['pipe', 'ignore', 'ignore'],
   });
   child.unref();
-  (child.stdin as unknown as Socket).unref();
-  child.stdin?.on('error', () => {
-    reaper = undefined;
-  });
+  (child.stdin as Socket | null)?.unref();
+  child.on('error', () => loseReaper(child));
+  child.on('exit', () => loseReaper(child));
+  child.stdin?.on('error', () => loseReaper(child));
   return child;
+}
+
+function unwatch(pid: number): void {
+  if (watched.delete(pid)) tellReaper(`-${pid}`);
 }
 
 function watch(child: ChildProcess): void {
   const { pid } = child;
   if (pid === undefined) return;
-  reaper ??= startReaper();
-  reaper.stdin?.write(`+${pid}\n`);
-  child.on('close', () => reaper?.stdin?.write(`-${pid}\n`));
+  watched.add(pid);
+  if (reaper === undefined) {
+    reaper = startReaper();
+    for (const id of watched) tellReaper(`+${id}`);
+  } else {
+    tellReaper(`+${pid}`);
+  }
+  child.on('exit', () => {
+    if (terminating.has(child)) return;
+    killGroup(child, 'SIGKILL');
+    unwatch(pid);
+  });
 }
 
 function installCleanup(): void {
