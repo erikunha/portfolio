@@ -137,6 +137,7 @@
 
   .project-receipts {
     margin-top: var(--spacing-6);
+    container: receipts / inline-size;
   }
 
   .project-receipts h3 {
@@ -462,6 +463,38 @@
     }
   }
 
+  @container receipts (min-width: 34rem) {
+    .project-receipts li {
+      grid-template-columns:
+        var(--receipt-metric-width) var(--receipt-value-width)
+        minmax(0, 1fr);
+      gap: var(--spacing-1) var(--spacing-4);
+      align-items: baseline;
+    }
+
+    .receipt-company {
+      grid-column: auto;
+    }
+
+    .receipt-value {
+      text-align: left;
+      white-space: nowrap;
+    }
+  }
+
+  @container receipts (min-width: 48rem) {
+    .project-receipts li {
+      grid-template-columns:
+        var(--receipt-metric-width) var(--receipt-value-width) var(--receipt-company-width)
+        minmax(0, 1fr);
+      gap: var(--spacing-4);
+    }
+
+    .receipt-context {
+      grid-column: auto;
+    }
+  }
+
   @media (min-width: theme(--viewport-md)) {
     #sec-projects > .module-body-content,
     #sec-live-metrics > .module-body-content {
@@ -488,35 +521,6 @@
 
     .project-receipts h3 {
       font-size: var(--text-base);
-    }
-
-    .project-receipts li {
-      display: grid;
-      grid-template-columns:
-        var(--receipt-metric-width) var(--receipt-value-width) var(--receipt-company-width)
-        minmax(0, 1fr);
-      gap: var(--spacing-4);
-      align-items: baseline;
-      padding: calc(var(--spacing-1) / 2) var(--spacing-3);
-    }
-
-    .receipt-metric {
-      padding: 0;
-    }
-
-    .receipt-company,
-    .receipt-context {
-      grid-column: auto;
-    }
-
-    .receipt-value {
-      text-align: left;
-      font-size: var(--text-sm);
-      white-space: nowrap;
-    }
-
-    .receipt-value[data-featured] {
-      font-size: var(--text-xl);
     }
 
     .measured-source {

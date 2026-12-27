@@ -81,7 +81,15 @@
         --mixer-col-db
       );
     gap: var(--spacing-panel);
+    row-gap: var(--spacing-2);
     align-items: center;
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .daw-channel-desc {
+      grid-column: 2 / -1;
+      grid-row: 2;
+    }
   }
 
   @media (width < theme(--viewport-xl)) {
@@ -91,9 +99,9 @@
         ) 1fr 0.9fr var(--mixer-col-db);
     }
 
-    .daw-channel-row > :nth-child(5) {
+    .daw-channel-chain {
       grid-column: 2 / -1;
-      grid-row: 2;
+      grid-row: 3;
     }
 
     .daw-mixer-labels > :nth-child(5) {
@@ -126,21 +134,21 @@
       grid-row: 1;
     }
 
-    .daw-channel-row > :nth-child(8) {
+    .daw-channel-row > :last-child {
       grid-column: 2;
       grid-row: 1;
       justify-self: end;
     }
 
-    .daw-channel-row > :nth-child(3) {
+    .daw-channel-row > .daw-channel-knobs {
       grid-column: 1;
     }
 
-    .daw-channel-row > :nth-child(4) {
+    .daw-channel-row > .daw-channel-toggles {
       grid-column: 2;
     }
 
-    .daw-channel-row > :nth-child(5) {
+    .daw-channel-row > .daw-channel-chain {
       grid-column: 1 / -1;
       grid-row: auto;
     }

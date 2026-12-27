@@ -200,12 +200,12 @@
   .hero-context-fact {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     column-gap: var(--hero-context-gap);
   }
 
   .hero-context-item {
     position: relative;
-    white-space: nowrap;
   }
 
   .hero-context-fact:not(:first-child)::before,
@@ -242,7 +242,7 @@
   }
 
   .hero-stats .stat-tile-label {
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
   }
 
   @media (width < theme(--viewport-narrow)) {
@@ -266,7 +266,7 @@
 
   /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.hero-actions > a:first-child` rule sets `grid-column`, which this rule does not set, so the order cannot change the cascade */
   .hero-actions > a {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .hero-mobile-content {
@@ -287,14 +287,6 @@
 
     .hero-actions {
       margin-top: var(--spacing-1);
-    }
-
-    .hero-context-fact {
-      flex-wrap: wrap;
-    }
-
-    .hero-context-item {
-      white-space: normal;
     }
   }
 
