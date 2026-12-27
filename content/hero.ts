@@ -67,7 +67,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     actions: [
       ...profile.actions,
       { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv'), hiddenOnWide: true },
-      { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
+      { label: NAV_VOCABULARY[locale].summary, href: localizedPath(locale, '/summary') },
     ].map((action) => ({
       ...action,
       accessibleLabel: action.href.startsWith(EXTERNAL_PROTOCOL)

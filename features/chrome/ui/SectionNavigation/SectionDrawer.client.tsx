@@ -198,9 +198,16 @@ function MenuLinks() {
   const { chrome, copy } = useSectionNavigation();
   return (
     <nav className="wm-links" aria-label={copy.otherPagesLabel}>
-      {chrome.navigation.siteLinks.map(({ label, href, external, accessibleName }) => (
+      {chrome.navigation.siteLinks.map(({ label, shortLabel, href, external, accessibleName }) => (
         <a key={href} href={href} aria-label={accessibleName} {...externalLinkProps(external)}>
-          {label}
+          {shortLabel ? (
+            <>
+              <span className="wm-long">{label}</span>
+              <span className="wm-short">{shortLabel}</span>
+            </>
+          ) : (
+            label
+          )}
         </a>
       ))}
     </nav>

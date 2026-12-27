@@ -27,6 +27,7 @@ const DockControlSchema = z
 
 const SiteLinkSchema = z.object({
   label: NavTextSchema,
+  shortLabel: NavTextSchema.optional(),
   href: z.string().regex(/^(\/(?!\/)\S*|https:\/\/\S+)$/),
   external: z.boolean(),
   accessibleName: NavTextSchema.optional(),

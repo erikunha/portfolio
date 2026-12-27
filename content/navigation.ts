@@ -3,6 +3,7 @@ import {
   DOCK_HIRE_LABEL,
   HIRE_ACCESSIBLE_NAME,
   NAV_VOCABULARY,
+  SUMMARY_SHORT_LABEL,
   TOPBAR_HIRE_LINK,
   TOPBAR_NAV,
   TOPBAR_READING_LINK,
@@ -35,6 +36,7 @@ export type DockControl = {
 
 export type SiteLink = {
   label: string;
+  shortLabel?: string;
   href: string;
   external: boolean;
   accessibleName?: string;
@@ -121,6 +123,7 @@ const siteLinksFor = (locale: SiteLocale): Navigation['siteLinks'] => {
     },
     {
       label: pt ? 'Resumo de 30 segundos' : '30-second summary',
+      shortLabel: SUMMARY_SHORT_LABEL[locale],
       href: localizedPath(locale, READING_PATHS.summary),
       external: false,
     },
