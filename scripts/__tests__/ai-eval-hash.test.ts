@@ -4,18 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
-import {
-  AI_EVAL_PAY_ENTRY,
-  AI_EVAL_PAY_UNIMPORTED,
-  aiEvalHash,
-  aiEvalInputFiles,
-} from '../ci/ai-eval-hash.ts';
-import { trackedFiles } from '../lib/git.ts';
-import { importClosure } from '../lib/import-closure.ts';
+import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
+import { AI_EVAL_PAY_UNIMPORTED, AI_EVAL_PROMPT_BASELINE } from '../ci/ai-eval-inputs.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-const TEST_FILE = /(?:^|\/)(?:__tests__|testing)\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 function lock(entries: Record<string, string>): string {
   const packages = Object.entries(entries)
@@ -25,23 +18,18 @@ function lock(entries: Record<string, string>): string {
 }
 
 describe('the eval hash inputs on the real repository', () => {
-  it('are exactly the modules the runner imports and the unimported settings of the run, with no other test file', () => {
+  it('are the shaping modules the runner imports and the module the run substitutes', () => {
     const files = aiEvalInputFiles({ root: process.cwd() });
-    const imported = importClosure([AI_EVAL_PAY_ENTRY], process.cwd());
-    const settings = trackedFiles([...AI_EVAL_PAY_UNIMPORTED]).filter(
-      (file) => !TEST_FILE.test(file),
-    );
-    expect(files).toEqual([...new Set([...trackedFiles(imported), ...settings])].sort());
     expect(files).toEqual(
       expect.arrayContaining([
         'evals/ask/runner.ts',
         'evals/ask/corpus.ts',
         'features/ask/server/model.ts',
-        '.github/workflows/ai-eval.yml',
+        ...AI_EVAL_PAY_UNIMPORTED,
       ]),
     );
     expect(files).not.toContain('app/page.tsx');
-    expect(files).not.toContain('.github/workflows/ci.yml');
+    expect(files).not.toContain('.github/workflows/ai-eval.yml');
   });
 });
 
@@ -71,6 +59,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     'features/ask/server/model.ts': 'export const MODEL = "a";\n',
     'evals/ask/runner.ts': "import '@/features/ask/server/model';\n",
     'app/page.tsx': 'export default null;\n',
+    [AI_EVAL_PROMPT_BASELINE]: 'You answer about Erik.\n',
     'pnpm-lock.yaml': lock({ ai: '7.0.164', react: '19.2.0' }),
   };
 
@@ -95,10 +84,18 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     });
   });
 
-  it('changes when a new file appears in a settings directory of the run', () => {
+  it('changes when the prompt baseline changes', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
-      change(dir, 'scripts/eval/extra.ts', 'export {};\n');
+      change(dir, AI_EVAL_PROMPT_BASELINE, 'You answer about Erik and his work.\n');
+      expect(hash()).not.toBe(before);
+    });
+  });
+
+  it('changes when the module the run substitutes changes', () => {
+    inRepository(base, (dir, hash) => {
+      const before = hash();
+      change(dir, 'scripts/eval/empty-module.ts', 'export {};\n');
       expect(hash()).not.toBe(before);
     });
   });

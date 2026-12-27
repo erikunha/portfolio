@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import ts from '@typescript/typescript6';
 import { describe, expect, it } from 'vitest';
-import { AI_EVAL_PAY_ENTRY, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
+import { AI_EVAL_PAY_ENTRY } from '../ci/ai-eval-inputs.ts';
 import { importClosure, resolveSpecifier } from '../lib/import-closure.ts';
 
 const REPOSITORY = process.cwd();
@@ -23,10 +23,10 @@ const PACKAGES_THE_EVAL_LOADS: Readonly<Record<string, string>> = {
   '@upstash/ratelimit': 'the run deletes the Redis credentials before the first request',
   '@upstash/redis': 'the run deletes the Redis credentials before the first request',
   'server-only': 'the run maps it to scripts/eval/empty-module.ts',
-  'node:crypto': 'part of Node, whose version is hashed through .nvmrc',
+  'node:crypto': 'part of Node, which shapes no answer text',
   'node:fs': 'part of Node, allowed for writing only',
-  'node:net': 'part of Node, whose version is hashed through .nvmrc',
-  'node:path': 'part of Node, whose version is hashed through .nvmrc',
+  'node:net': 'part of Node, which shapes no answer text',
+  'node:path': 'part of Node, which shapes no answer text',
 };
 
 function moduleReferences(source: ts.SourceFile): { named: ts.Node[]; computed: string[] } {
@@ -132,7 +132,7 @@ describe('the eval has no input that its import closure cannot see', () => {
   it('reads no file at run time and computes no import', () => {
     expect(
       scan(REPOSITORY, AI_EVAL_PAY_ENTRY).unseen,
-      'the pay list is the import closure: import this input, or add it to AI_EVAL_PAY_UNIMPORTED in scripts/ci/ai-eval-hash.ts',
+      'the pay list starts from the import closure: import this input, or add it to AI_EVAL_PAY_UNIMPORTED in scripts/ci/ai-eval-inputs.ts',
     ).toEqual([]);
   });
 
@@ -174,7 +174,7 @@ describe('the eval has no input that its import closure cannot see', () => {
     expect(patched).toEqual([]);
   });
 
-  it('resolves modules only through the aliases the walk follows, from settings it pays for', () => {
+  it('resolves modules only through the aliases the walk follows, so no setting swaps a module', () => {
     const run = 'scripts/eval/tsconfig.eval.json';
     const own = compilerOptions(run);
     const base = posix.join(posix.dirname(run), own.extends ?? '');
@@ -188,10 +188,9 @@ describe('the eval has no input that its import closure cannot see', () => {
     for (const settings of [own.options, inherited.options]) {
       expect(settings.baseUrl).toBeUndefined();
     }
-    expect(aiEvalInputFiles({ root: REPOSITORY })).toEqual(expect.arrayContaining([run, base]));
   });
 
-  it('gets no environment from the setup action, which the pay list leaves out', () => {
+  it('gets no environment from the setup action, which the eval job uses', () => {
     // behavioral-test-allow: the action that prepares the eval step is the input under test
     const action = readFileSync(join(REPOSITORY, '.github/actions/setup/action.yml'), 'utf8');
     expect(action).not.toMatch(/GITHUB_ENV|^\s*env:/m);
