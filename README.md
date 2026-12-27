@@ -117,7 +117,7 @@ The `links-en` test in `tests/visual/visual.spec.ts` fails with "the build did n
 | Doc                                    | What it covers                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design: rendering model, ask and contact flows, observability, security, CI |
-| [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules, 12 chapters, each with an enforcement mechanism |
+| [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules by chapter, each saying how it is held                           |
 | [`DECISIONS.md`](./DECISIONS.md)       | Generated index of the decision log, locked and rejected list first |
 | [`AGENTS.md`](./AGENTS.md)             | Instructions for coding agents working in this repository (`CLAUDE.md` imports it) |
 | [`REVIEW.md`](./REVIEW.md)             | What a review reports and what it skips                                 |
