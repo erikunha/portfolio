@@ -116,8 +116,6 @@ describe('startVitalsReporting', () => {
 
     setVisibility('hidden');
     document.dispatchEvent(new Event('visibilitychange'));
-    expect(beacon).not.toHaveBeenCalled();
-    vi.runAllTimers();
 
     expect(beacon).toHaveBeenCalledTimes(1);
     const { url, json } = await beaconBody();
@@ -127,6 +125,22 @@ describe('startVitalsReporting', () => {
     expect(json.metrics).toEqual([
       expect.objectContaining({ name: 'LCP', value: 2100, tag: 'h1', landmark: 'bio' }),
       expect.objectContaining({ name: 'CLS', value: 0.05 }),
+    ]);
+  });
+
+  it('sends a metric reported while the page is being hidden before any timer runs', async () => {
+    await start();
+    await runIdleAndLoad();
+    const reportOnHide = () => handlers.LCP?.(lcp);
+    window.addEventListener('visibilitychange', reportOnHide, { capture: true });
+
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    window.removeEventListener('visibilitychange', reportOnHide, { capture: true });
+
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect((await beaconBody()).json.metrics).toEqual([
+      expect.objectContaining({ name: 'LCP', value: 2100 }),
     ]);
   });
 

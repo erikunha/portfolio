@@ -46,12 +46,8 @@ export function collectVitals(): void {
   onINP(record);
   onCLS(record);
 
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.visibilityState === 'hidden') setTimeout(flush);
-    },
-    { capture: true },
-  );
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
   window.addEventListener('pagehide', flush);
 }

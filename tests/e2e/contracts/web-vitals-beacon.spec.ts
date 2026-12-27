@@ -6,6 +6,9 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const VITALS_ROUTE = '**/api/vitals';
 const POLL_TIMEOUT_MS = 20_000;
 const CHUNK_MARKER = 'interactionId';
+const SCRIPT_ROUTE = '**/_next/static/**/*.js*';
+const LEAVE_TARGET = '/robots.txt';
+const HANDED_OVER_KEY = 'e2e-vitals-handed-over';
 
 async function presentAsPerson(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -20,6 +23,48 @@ interface VitalsPost {
   resourceType: string;
   contentType: string;
   body: { path: string; metrics: Record<string, unknown>[] };
+}
+
+async function recordHandedOverPayloads(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    const NativeBlob = window.Blob;
+    window.Blob = class extends NativeBlob {
+      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options);
+        if (options?.type !== 'application/json') return;
+        const seen = JSON.parse(localStorage.getItem(key) ?? '[]');
+        localStorage.setItem(key, JSON.stringify([...seen, JSON.parse(String(parts?.[0]))]));
+      }
+    };
+  }, HANDED_OVER_KEY);
+}
+
+async function holdReportingChunk(page: Page): Promise<() => void> {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  await page.route(SCRIPT_ROUTE, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes(CHUNK_MARKER)) await released;
+    await route.fulfill({ response, body });
+  });
+  return release;
+}
+
+async function watchLcpDelivery(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const win = window as unknown as { __lcpDelivered: boolean };
+    win.__lcpDelivered = false;
+    window.PerformanceObserver = class extends PerformanceObserver {
+      constructor(callback: PerformanceObserverCallback) {
+        super((list, observer) => {
+          callback(list, observer);
+          if (list.getEntries().some((entry) => entry.entryType === 'largest-contentful-paint')) {
+            win.__lcpDelivered = true;
+          }
+        });
+      }
+    };
+  });
 }
 
 test.describe('field vitals beacon', () => {
@@ -105,6 +150,32 @@ test.describe('field vitals beacon', () => {
       expect(start).toBeGreaterThanOrEqual(timing.loadEventEnd);
       expect(start).toBeGreaterThan(timing.lastLcpStart);
     }
+  });
+
+  test('hands LCP to the beacon when the visitor navigates away without any input', async ({
+    page,
+  }) => {
+    await presentAsPerson(page);
+    await recordHandedOverPayloads(page);
+    await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
+    const release = await holdReportingChunk(page);
+
+    await gotoSettled(page, '/');
+    await waitForLcpCandidate(page);
+    await watchLcpDelivery(page);
+    release();
+    await page.waitForFunction(
+      () => (window as unknown as { __lcpDelivered: boolean }).__lcpDelivered,
+    );
+    await page.goto(LEAVE_TARGET);
+
+    const payloads: VitalsPost['body'][] = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key) ?? '[]'),
+      HANDED_OVER_KEY,
+    );
+    expect(payloads.flatMap((payload) => payload.metrics.map((metric) => metric.name))).toContain(
+      'LCP',
+    );
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {
