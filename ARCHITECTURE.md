@@ -394,6 +394,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
   A refusal with `Retry-After` shows as a live countdown in hours, minutes and seconds, for the hourly and the daily limit.
+  A 429 with neither `Retry-After` nor a JSON error did not come from the route. The firewall rule on `/api/` answers this way in plain text, so the shell counts down one minute.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
   Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and every release names its holder, then compares and deletes in one script. A request that outlives the 60 seconds cannot release the next holder's lock.
   The lock is taken after the rate limit, so a refused repeat spends one question. That keeps repeats bounded by the limit.

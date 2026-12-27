@@ -24,7 +24,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
    On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out (1 second for each of its two counters) does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
-   The shell turns the header into a countdown. Without it an answer line shows no duration, and the receipt's erase control waits 60 seconds.
+   The shell turns the header into a countdown. Without it an answer that carries the route's own error shows no duration, and `forget` and the receipt's erase control wait 60 seconds.
 3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
 4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
 5. Call `handler(ctx)` with the `ipHash` from step 1 and `receivedAtMs`, the time the request arrived. The context carries no raw IP.
@@ -33,8 +33,9 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 
 The [edge limit](#edge-limit) is the exception on every `/api/` path.
 Its 429 comes before any route, has a plain text body and is not this envelope: a client finds no `requestId` and no `error` object.
-`ContactForm` then shows its general failure line, because there is no `error.code` to map.
-The shell shows its general server error line under `ask: 429`, or a countdown if the answer carries `Retry-After`.
+So the clients decide on the status, not on the body.
+`ContactForm` shows its rate limit message and keeps the typed text, because nothing was sent.
+The shell and its `forget` command show the rate limit with the wait from `Retry-After`, or one minute when neither that header nor a JSON error came.
 
 `readBoundedBody` waits at most 5 seconds for the whole body, on every route that uses it. Past that the answer is `400 invalid_body`.
 
