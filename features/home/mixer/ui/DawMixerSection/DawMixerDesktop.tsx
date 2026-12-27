@@ -161,7 +161,7 @@ function SessionHeaderDesktop({ mixer, copy }: { mixer: DawMixer; copy: DawMixer
         'daw-mixer-row-min grid gap-panel-wide items-center py-3',
         'border-b border-(color:--color-border)',
         'mx-session-header-tint',
-        'text-xs text-signal-400 mx-session-line',
+        'text-xs text-signal-400 tracking-3xl',
       )}
       data-testid="session-header"
     >

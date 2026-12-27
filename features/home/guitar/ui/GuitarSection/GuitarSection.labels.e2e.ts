@@ -75,3 +75,42 @@ for (const { name, touch, widths } of [
     }
   });
 }
+
+const SPACED = [
+  { selector: '[data-testid="session-header-mobile"]', em: 0.14, touch: true, width: WIDTH.PHONE },
+  { selector: '[data-testid="session-header"]', em: 0.14, touch: false, width: WIDTH.DESKTOP },
+  { selector: '#sec-guitar .lufs', em: 0.08, touch: false, width: WIDTH.DESKTOP },
+];
+
+test.describe('the mixer at normal text @cross-browser', () => {
+  for (const { selector, em, touch, width } of SPACED) {
+    test.describe(selector, () => {
+      test.use({ hasTouch: touch, isMobile: touch });
+
+      test('keeps its letter spacing', async ({ page }) => {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        await gotoSettled(page, '/');
+        const target = page.locator(selector).first();
+        await target.scrollIntoViewIfNeeded();
+        const ratio = await target.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return Number.parseFloat(style.letterSpacing) / Number.parseFloat(style.fontSize);
+        });
+        expect(ratio).toBeCloseTo(em, 2);
+      });
+    });
+  }
+
+  for (const { path } of PAGES) {
+    test(`${path} reads the level unit aloud while the column header shows it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
+      await gotoSettled(page, path);
+      const level = page.locator('#sec-guitar .daw-channel-level').first();
+      await level.scrollIntoViewIfNeeded();
+      expect(await level.ariaSnapshot()).toContain('dB');
+      await expect(level.locator('.dbUnit')).toHaveCSS('clip-path', 'inset(50%)');
+    });
+  }
+});

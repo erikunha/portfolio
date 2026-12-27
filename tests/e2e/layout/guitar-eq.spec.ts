@@ -185,7 +185,7 @@ test.describe('EQ strip without JavaScript', { tag: '@cross-browser' }, () => {
     const strip = page.locator(STRIP);
     await expect(strip).toHaveCount(1);
     await expect(strip.locator('.eq-bar')).toHaveCount(72);
-    await expect(page.locator(LABEL)).toHaveText(/LEAD · Gretsch/);
+    await expect(page.locator(LABEL)).toHaveText('LEAD · Gretsch → HX → FOH');
     await expect(page.locator('#sec-guitar [data-testid^="signal-node-"]')).toHaveCount(3);
   });
 });

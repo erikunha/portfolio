@@ -16,7 +16,9 @@ const BAR_WIDTHS = [
 
 for (const path of ['/', '/pt']) {
   for (const width of WIDTHS) {
-    test(`${path} keeps the rig readable at ${width} with the text at 200%`, async ({ page }) => {
+    test(`${path} keeps the rig readable at ${width} with the text at 200% @cross-browser`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, path);
       await page.evaluate(() => {
@@ -46,6 +48,12 @@ for (const path of ['/', '/pt']) {
           const next = ticks[index + 1];
           if (next && tick.box.right > next.box.left) {
             found.push(`${tick.name} runs into ${next.name}`);
+          }
+        }
+        const strip = section.querySelector('.eq-axis')?.getBoundingClientRect();
+        for (const tick of ticks) {
+          if (tick.box.left < (strip?.left ?? 0) - 1 || tick.box.right > (strip?.right ?? 0) + 1) {
+            found.push(`${tick.name} leaves the axis`);
           }
         }
         return { found, ticks: ticks.length };

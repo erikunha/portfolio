@@ -138,12 +138,14 @@
 
   @media (min-width: theme(--viewport-md)) {
     .dbUnit {
-      display: none;
+      position: absolute;
+      clip-path: inset(50%);
     }
 
     @container mixer (width < 38rem) {
       .dbUnit {
-        display: inline;
+        position: static;
+        clip-path: none;
       }
     }
   }
@@ -153,7 +155,7 @@
     color: var(--color-signal-400);
     display: block;
     white-space: pre-line;
-    letter-spacing: normal;
+    letter-spacing: var(--tracking-lg);
     margin-top: var(--spacing-hair);
     opacity: 0.8;
   }

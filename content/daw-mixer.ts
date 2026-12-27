@@ -46,8 +46,8 @@ const dawMixerCopyFor = (locale: SiteLocale): DawMixerCopy => {
         : 'drag, use the arrow keys, or click the top half to raise and the bottom half to lower',
       buttons: {
         R: pt ? 'armar gravação' : 'record arm',
-        M: pt ? 'mudo' : 'mute',
-        S: 'solo',
+        M: pt ? 'silenciar (M)' : 'mute',
+        S: pt ? 'isolar (S)' : 'solo',
       },
     },
   });

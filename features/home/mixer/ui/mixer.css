@@ -60,22 +60,6 @@
     padding-inline: var(--mixer-gutter-wide);
   }
 
-  .mx-session-line {
-    letter-spacing: var(--tracking-lg);
-  }
-
-  @container mixer-touch (width < 18rem) {
-    .mx-session-line {
-      letter-spacing: normal;
-    }
-  }
-
-  @container mixer (width < 18rem) {
-    .mx-session-line {
-      letter-spacing: normal;
-    }
-  }
-
   .mx-plugin-row {
     display: grid;
     column-gap: var(--spacing-2);
@@ -87,6 +71,10 @@
     grid-column: auto;
   }
 
+  .mx-terminal {
+    padding-inline: var(--spacing-inset);
+  }
+
   @container mixer-touch (width < 16rem) {
     .mx-plugin-row {
       grid-template-columns: auto minmax(0, 1fr);
@@ -96,6 +84,10 @@
 
     .mx-plugin-strength {
       grid-column: 2;
+    }
+
+    .mx-terminal {
+      padding-inline: var(--spacing-1);
     }
   }
 

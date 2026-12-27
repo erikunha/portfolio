@@ -98,18 +98,38 @@
   }
 
   #sec-guitar {
-    --module-estimate: 199.375rem;
+    --module-estimate: 192rem;
+
+    @media (min-width: 21.25rem) {
+      --module-estimate: 181rem;
+    }
+
+    @media (min-width: 43.75rem) {
+      --module-estimate: 193rem;
+    }
 
     @media (pointer: coarse) {
-      --module-estimate: 230rem;
+      --module-estimate: 223rem;
+
+      @media (min-width: 21.25rem) {
+        --module-estimate: 207.25rem;
+      }
+
+      @media (min-width: 43.75rem) {
+        --module-estimate: 215.5rem;
+      }
     }
 
     @media (min-width: theme(--viewport-md)) {
-      --module-estimate: 94.75rem;
+      --module-estimate: 97.5rem;
+    }
+
+    @media (min-width: 50.625rem) {
+      --module-estimate: 85.5rem;
     }
 
     @media (min-width: theme(--viewport-xl)) {
-      --module-estimate: 77.75rem;
+      --module-estimate: 74.5rem;
     }
   }
 

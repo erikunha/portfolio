@@ -96,6 +96,12 @@
     }
   }
 
+  @container eq (width < 7rem) {
+    .eq-axis-tick:nth-child(5) {
+      visibility: hidden;
+    }
+  }
+
   @media print {
     .eq-bar {
       animation: none;
@@ -117,6 +123,7 @@
   }
 
   .eq-axis-tick {
+    min-width: 0;
     justify-self: end;
     translate: 50% 0;
     color: var(--color-signal-400);

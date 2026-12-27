@@ -1,4 +1,4 @@
-import { getByRole, getByText, queryByText } from '@testing-library/react';
+import { getByRole, getByText, queryAllByText, queryByText } from '@testing-library/react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -199,5 +199,42 @@ describe('DawMixerContent variant selection', () => {
     const ids = Array.from(doc.querySelectorAll('[id]'), (element) => element.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+const TRACKS = [
+  { locale: SITE_LOCALE.en, names: ['RHYTHM', 'LEAD', '2-BUSS'] },
+  { locale: SITE_LOCALE.pt, names: ['BASE', 'SOLO', '2-BUSS'] },
+];
+const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
+const VIEWS = [
+  { view: 'desktop', render: renderDesktop, plugins: '[data-testid^="plugin-CH"], .plugin-chip' },
+  { view: 'phone', render: renderMobile, plugins: '[data-testid^="plugin-mobile-"]' },
+];
+
+describe('DawMixerContent: the words a visitor reads', () => {
+  for (const { view, render, plugins } of VIEWS) {
+    for (const { locale, names } of TRACKS) {
+      it(`${view} ${locale}: names the three tracks and the short plugins`, async () => {
+        const doc = await render(locale);
+        for (const name of names) {
+          expect(queryAllByText(doc, name, { exact: true }).length).toBeGreaterThan(0);
+        }
+        const rows = [...doc.querySelectorAll<HTMLElement>(plugins)];
+        for (const plugin of SHORT_PLUGINS) {
+          expect(
+            rows.some((row) => queryByText(row, plugin, { exact: true }) !== null),
+            plugin,
+          ).toBe(true);
+        }
+      });
+    }
+  }
+
+  it('tells the Portuguese lead track apart from its solo and mute buttons', async () => {
+    const doc = await renderDesktop(SITE_LOCALE.pt);
+    for (const name of ['SOLO isolar (S)', 'SOLO silenciar (M)', 'BASE isolar (S)']) {
+      expect(getByRole(doc, 'button', { name })).not.toBeNull();
+    }
   });
 });

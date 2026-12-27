@@ -92,7 +92,7 @@ function PluginChainMobile({
 function SessionHeaderMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <div
-      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset mx-session-line mx-session-header-tint"
+      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset tracking-3xl mx-session-header-tint"
       data-testid="session-header-mobile"
     >
       <div>
@@ -229,7 +229,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
       <PluginChainMobile plugins={ch.plugins} channelId={ch.id} copy={copy} />
       <ChannelControlsMobile ch={ch} copy={copy} />
       {ch.terminalLines ? (
-        <div className="border border-(color:--color-signal-quiet) px-inset py-2 mt-1">
+        <div className="border border-(color:--color-signal-quiet) mx-terminal py-2 mt-1">
           {ch.terminalLines.map((line, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat each line in the flight payload
             <div key={i} className="text-xs text-signal-400 leading-ratio-1-8">
