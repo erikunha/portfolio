@@ -178,7 +178,9 @@ for (const { name, path, locale } of LOCALES) {
   test.describe(`the timezone panel without script, ${name}`, () => {
     test.use({ locale, javaScriptEnabled: false, viewport: VIEWPORTS.PHONE });
 
-    test('keeps no room for a live panel that cannot come', async ({ page }) => {
+    test('keeps no room for a live panel that cannot come', {
+      tag: '@cross-browser',
+    }, async ({ page }) => {
       await page.goto(path);
 
       const { reserved, content } = await measureHost(page);
