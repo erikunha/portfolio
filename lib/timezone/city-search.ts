@@ -1,11 +1,11 @@
 import { foldSearchText } from '@/content/zone-text';
-import { NAME_SEPARATOR, type PlaceFile } from './place-lookup';
+import { NAME_SEPARATOR, type PlaceFile, type PlaceLanguage } from './place-lookup';
 
 type Indexed = {
   readonly id: string;
   readonly names: readonly string[];
   readonly region: string;
-  readonly country: string;
+  readonly countries: readonly string[];
 };
 
 const startsWord = (text: string, needle: string) => ` ${text}`.includes(` ${needle}`);
@@ -15,15 +15,25 @@ const RANKS: readonly ((city: Indexed, needle: string) => boolean)[] = [
   (city, needle) => city.names.some((name) => startsWord(name, needle)),
   (city, needle) => startsWord(city.region, needle),
   (city, needle) => city.names.some((name) => name.includes(needle)),
-  (city, needle) => startsWord(city.country, needle),
+  (city, needle) => city.countries.some((country) => startsWord(country, needle)),
 ];
 
-export function cityIndex(file: PlaceFile): readonly Indexed[] {
+function otherCountryNames(language: PlaceLanguage): (code: string) => string {
+  try {
+    const names = new Intl.DisplayNames(language === 'pt' ? 'en' : 'pt-BR', { type: 'region' });
+    return (code) => (code ? (names.of(code) ?? '') : '');
+  } catch {
+    return () => '';
+  }
+}
+
+export function cityIndex(file: PlaceFile, language: PlaceLanguage): readonly Indexed[] {
+  const otherCountry = otherCountryNames(language);
   return Object.entries(file.cities).map(([id, [city, code, , region, otherName]]) => ({
     id,
     names: [city, ...otherName.split(NAME_SEPARATOR)].filter(Boolean).map(foldSearchText),
     region: foldSearchText(region),
-    country: foldSearchText(file.countries[code] ?? code),
+    countries: [file.countries[code] ?? code, otherCountry(code)].map(foldSearchText),
   }));
 }
 

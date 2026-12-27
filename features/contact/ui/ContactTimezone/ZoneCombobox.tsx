@@ -115,7 +115,10 @@ export function ZoneCombobox({
   const optionId = (position: number) => `${id}-option-${position}`;
   const [query, setQuery] = useState('');
 
-  const index = useMemo(() => (file ? cityIndex(file) : null), [file]);
+  const index = useMemo(
+    () => (file ? cityIndex(file, copy.placeLocale) : null),
+    [file, copy.placeLocale],
+  );
   const result = useMemo(
     () => (index ? searchCities(index, query, RESULT_LIMIT) : { ids: [], total: 0 }),
     [index, query],

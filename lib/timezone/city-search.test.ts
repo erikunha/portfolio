@@ -3,7 +3,7 @@ import { CITIES } from '@/content/cities';
 import { buildPlaces } from './build-places';
 import { cityIndex, searchCities } from './city-search';
 
-const PT = cityIndex(buildPlaces('pt', CITIES));
+const PT = cityIndex(buildPlaces('pt', CITIES), 'pt');
 const found = (query: string) => searchCities(PT, query, 8).ids;
 
 describe('searching the city list', () => {
@@ -36,6 +36,13 @@ describe('searching the city list', () => {
 
   it.each(['israel', 'palestina', 'palestine'])('finds Jerusalem from %s', (query) => {
     expect(searchCities(PT, query, CITIES.length).ids).toContain('il-jerusalem');
+  });
+
+  it.each([
+    ['germany', 'de-berlin'],
+    ['japan', 'jp-tokyo'],
+  ])('finds cities by the English country name %s on the Portuguese page', (query, id) => {
+    expect(searchCities(PT, query, CITIES.length).ids).toContain(id);
   });
 
   it('counts every match and returns only the first ones', () => {

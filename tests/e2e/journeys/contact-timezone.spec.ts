@@ -24,7 +24,7 @@ const VIEWPORTS = [
   { name: '1280', width: WIDTH.DESKTOP, height: 720 },
 ] as const;
 const PROPOSE_LABEL = 'PROPOSE_IN_MESSAGE ↙';
-const SEARCH_LABEL = 'Search your city or timezone';
+const SEARCH_LABEL = 'Not right? Search your city';
 const MESSAGE_LABEL = '$ message:';
 const FOCUS_LINK_LABEL = 'edit message ↑';
 const PHONE = { width: WIDTH.PHONE, height: 844 };
