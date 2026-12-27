@@ -1,10 +1,12 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
+import type { CONTACT_ERROR_CODE } from '@/content/contact-rules';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import type { ApiErrorCode } from '@/lib/server/route';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
@@ -73,13 +75,13 @@ describe('contact form delivery states', () => {
     expect(within(container).getByRole('alert').textContent).toContain(sentence);
   });
 
-  it('keeps the delivered success copy and test id', async () => {
+  it('marks the delivered notice with its test id', async () => {
     const container = await submitResponse({ ok: true, requestId: 'request-id' }, 200);
     const success = within(container).getByRole('status');
     expect(success.getAttribute('data-testid')).toBe('contact-success');
   });
 
-  it('shows a receipt with only the time, without the ref, a copy control or an erase control', async () => {
+  it('shows a receipt with the time, without the ref or a mail link', async () => {
     const ref = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
     const container = await submitResponse({ ok: true, requestId: ref }, 200);
     const receipt = within(container).queryByTestId('contact-receipt') as HTMLElement;
@@ -116,6 +118,7 @@ describe('contact form delivery states', () => {
       const container = await submitResponse(body, status);
       const result = within(container).getByRole('status');
       expect(within(result).getByText(title)).not.toBeNull();
+      expect(document.activeElement).toBe(result);
       expect(container.querySelector('form')).toBeNull();
       expect(container.querySelector('button[type="submit"]')).toBeNull();
       expect(fetch).toHaveBeenCalledOnce();
@@ -158,7 +161,7 @@ describe('contact form delivery states', () => {
     [SITE_LOCALE.en, fasterRoute(SITE_LOCALE.en)],
     [SITE_LOCALE.pt, fasterRoute(SITE_LOCALE.pt)],
   ])(
-    'announces queued without success, with the retry window and LinkedIn (%s)',
+    'announces queued without success and offers the LinkedIn link (%s)',
     async (locale, faster) => {
       const ref = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
       const container = await submitResponse(
@@ -177,7 +180,7 @@ describe('contact form delivery states', () => {
     },
   );
 
-  it.each([
+  const failureRows = [
     [SITE_LOCALE.en, 400, 'validation_failed', keptFailure(SITE_LOCALE.en)],
     [SITE_LOCALE.en, 429, 'rate_limited', 'error: too many attempts, try again later. Your'],
     [
@@ -199,7 +202,17 @@ describe('contact form delivery states', () => {
     [SITE_LOCALE.en, 502, 'internal_error', keptFailure(SITE_LOCALE.en)],
     [SITE_LOCALE.pt, 502, 'internal_error', keptFailure(SITE_LOCALE.pt)],
     [SITE_LOCALE.pt, 429, 'rate_limited', 'erro: muitas tentativas, tente de novo mais tarde. Seu'],
-  ])(
+    [SITE_LOCALE.en, 400, 'invalid_json', keptFailure(SITE_LOCALE.en)],
+    [SITE_LOCALE.en, 415, 'invalid_body', keptFailure(SITE_LOCALE.en)],
+    [SITE_LOCALE.en, 413, 'payload_too_large', keptFailure(SITE_LOCALE.en)],
+    [SITE_LOCALE.en, 401, 'unauthorized', keptFailure(SITE_LOCALE.en)],
+  ] as const;
+
+  type AnsweredCode = ApiErrorCode | (typeof CONTACT_ERROR_CODE)[keyof typeof CONTACT_ERROR_CODE];
+
+  expectTypeOf<Exclude<AnsweredCode, (typeof failureRows)[number][2]>>().toBeNever();
+
+  it.each(failureRows)(
     'shows localized copy for the error code, never the server message (%s %s)',
     async (locale, status, code, expected) => {
       const container = await submitResponse(
