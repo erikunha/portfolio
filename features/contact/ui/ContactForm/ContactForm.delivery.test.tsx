@@ -204,7 +204,7 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.en,
       400,
       'validation_failed',
-      'error: could not confirm that your message was sent. Your text',
+      'error: could not confirm your message was sent. Your text',
     ],
     [SITE_LOCALE.en, 429, 'rate_limited', 'error: too many attempts, try again later. Your'],
     [
@@ -229,13 +229,13 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.en,
       502,
       'delivery_unavailable',
-      'error: could not confirm that your message was delivered.',
+      'error: could not confirm your message was sent. Your text',
     ],
     [
       SITE_LOCALE.pt,
       502,
       'delivery_unavailable',
-      'erro: não deu para confirmar a entrega da sua mensagem.',
+      'erro: não deu para confirmar o envio da sua mensagem. Seu texto',
     ],
     [SITE_LOCALE.en, 403, 'forbidden_origin', 'error: this form only works on the site itself.'],
     [SITE_LOCALE.pt, 403, 'forbidden_origin', 'erro: este formulário só funciona no próprio site.'],
@@ -243,7 +243,7 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.en,
       502,
       'internal_error',
-      'error: could not confirm that your message was sent. Your text',
+      'error: could not confirm your message was sent. Your text',
     ],
     [
       SITE_LOCALE.pt,

@@ -153,7 +153,7 @@ A body stream that fails before it is fully read returns `invalid_body`, HTTP 40
 
 ## Rate limits & spend budget (`lib/rate-limit/rate-limit.ts`, `features/ask/server/budget.ts`)
 
-`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `features/ask`.
+`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `features/ask`.
 
 The limiters:
 
