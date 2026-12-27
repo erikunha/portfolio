@@ -15,19 +15,6 @@ const GOLDEN_TOLERANCE = 0.001;
 const FLEX_COLUMN = 'column';
 const PHI_SPACING = /^var\(--phi-space-\d\)$/;
 
-function containerRules(root: Root, params: RegExp, selector: string) {
-  const found: Array<ReturnType<typeof rulesWithSelector>[number]> = [];
-  root.walkAtRules('container', (atRule) => {
-    if (!params.test(atRule.params)) return;
-    atRule.each((node) => {
-      if (node.type === 'rule' && node.selector.split(',').some((s) => s.trim() === selector)) {
-        found.push(node);
-      }
-    });
-  });
-  return found;
-}
-
 function mergedDeclarations(root: Root, className: string): Record<string, string> {
   const token = new RegExp(`\\.${className}(?![\\w-])`);
   const merged: Record<string, string> = {};
@@ -117,25 +104,18 @@ describe('contact layout stylesheet', () => {
     }
   });
 
-  it('stacks the clocks and the map labels into a column below the side by side widths', () => {
+  it('stacks the clocks into a column below the side by side widths', () => {
     const [clocks] = rulesInMedia(stylesheet, BELOW_CLOCKS_ROW, '.ctz-clocks');
+
     expect(declValue(clocks, 'flex-direction')).toBe(FLEX_COLUMN);
     expect(declValue(clocks, 'align-items')).toBe('center');
-
-    const [labels] = containerRules(stylesheet, /max-width: 24rem/, '.ctz-labels');
-    expect(declValue(labels, 'flex-direction')).toBe(FLEX_COLUMN);
   });
 
-  it('switches the panel reserve at the column width where the map labels stack', () => {
-    const [column] = rulesWithSelector(stylesheet, '.contact-timezone > .ab-body');
-    const [labels] = containerRules(stylesheet, /max-width/, '.ctz-labels');
-    const [wide] = containerRules(stylesheet, /ctz-column/, '.ctz-host');
-    const params = (rule: typeof labels) =>
-      (rule?.parent as { params?: string } | undefined)?.params;
+  it('keeps the map labels in one column under the map at every width', () => {
+    const [labels] = rulesWithSelector(stylesheet, '.ctz-labels');
 
-    expect(declValue(column, 'container')).toBe('ctz-column / inline-size');
-    expect(params(wide)).toBe(`ctz-column not ${params(labels)}`);
-    expect(declValue(wide, 'min-height')).toBe('var(--ctz-host-wide-min, var(--ctz-host-min, 0))');
+    expect(declValue(labels, 'flex-direction')).toBe(FLEX_COLUMN);
+    expect(declValue(labels, 'position')).toBeUndefined();
   });
 
   it('sizes one shared label column to the longest label in any language', () => {
@@ -170,7 +150,7 @@ describe('contact layout stylesheet', () => {
 
   it('reserves a minimum height for the panel host at every width band, per locale', () => {
     const [host] = rulesWithSelector(stylesheet, '.ctz-host');
-    const WIDTH_BANDS = 9;
+    const WIDTH_BANDS = 7;
 
     expect(declValue(host, 'min-height')).toBe('var(--ctz-host-min, 0)');
     for (const locale of Object.values(SITE_LOCALE)) {

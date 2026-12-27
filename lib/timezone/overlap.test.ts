@@ -263,52 +263,28 @@ describe('layoutPins', () => {
     return geo;
   };
 
-  it.each([
-    ['Europe/Berlin', 'right', 'right'],
-    ['Africa/Johannesburg', 'left', 'right'],
-    ['Africa/Lagos', 'left', 'right'],
-    ['Asia/Tokyo', 'right', 'left'],
-    ['Pacific/Auckland', 'left', 'left'],
-    ['Australia/Sydney', 'left', 'left'],
-    ['America/Los_Angeles', 'right', 'right'],
-  ])('opens the labels of %s away from its pin: Erik %s, visitor %s', (name, erik, you) => {
-    const layout = layoutPins(zone(name));
-
-    expect(layout.route).not.toBeNull();
-    expect([layout.erikSide, layout.visitorSide]).toEqual([erik, you]);
-  });
-
   it('offsets the visitor pin and draws no route when the visitor is at Erik', () => {
     const layout = layoutPins(zone(ERIK_TIME_ZONE));
 
-    expect(layout.near).toBe(true);
     expect(layout.route).toBeNull();
     expect(layout.visitor?.x).toBeCloseTo(layout.erik.x - 14, 5);
     expect(layout.visitor?.y).toBeCloseTo(layout.erik.y - 10, 5);
-    expect([layout.erikSide, layout.visitorSide]).toEqual(['right', 'left']);
   });
 
-  it('keeps the route for a near but distinct visitor, with the labels apart: Bogota', () => {
-    const layout = layoutPins(zone('America/Bogota'));
-
-    expect(layout.near).toBe(true);
-    expect(layout.route).not.toBeNull();
-    expect([layout.erikSide, layout.visitorSide]).toEqual(['right', 'left']);
+  it('keeps the route for a near but distinct visitor: Bogota', () => {
+    expect(layoutPins(zone('America/Bogota')).route).not.toBeNull();
   });
 
   it('places Erik alone when the visitor zone has no known place', () => {
     expect(layoutPins(null)).toEqual({
       erik: expect.any(Object),
       visitor: null,
-      near: false,
       route: null,
-      erikSide: 'right',
-      visitorSide: 'right',
     });
   });
 });
 
-describe('the pins and labels on the map', () => {
+describe('the pins on the map', () => {
   const erikAt = () => layoutPins({ lat: 0, lon: 0 }).erik;
   const coordinates = (x: number, y: number) => ({
     lat:
