@@ -51,6 +51,11 @@ export interface StageResult {
   note: string;
 }
 
+interface StageOutput {
+  result: StageResult;
+  output: string;
+}
+
 export interface RunnerOptions {
   stages: readonly Stage[];
   root: string;
@@ -61,6 +66,8 @@ export interface RunnerOptions {
   server: ServerSpec;
   claim?: HeavyLockClaim;
   record?: { fresh: boolean } | undefined;
+  openRecord?: typeof openStageRecord;
+  execute?: (stage: Stage) => Promise<StageOutput>;
   workflow?: Workflow;
   stageTimeoutMs?: number;
   killGraceMs?: number;
@@ -303,7 +310,11 @@ export function childEnv(
   return { ...inherited, ...options.blank, ...options.env } as NodeJS.ProcessEnv;
 }
 
-function forwardOutput(child: ChildProcess, tee: (chunk: string) => void): void {
+function forwardOutput(
+  child: ChildProcess,
+  tee: (chunk: string) => void,
+  releaseMs: number = KILL_GRACE_MS,
+): void {
   const forwarded = [
     [child.stdout, process.stdout],
     [child.stderr, process.stderr],
@@ -314,7 +325,7 @@ function forwardOutput(child: ChildProcess, tee: (chunk: string) => void): void 
   child.on('exit', () => {
     const release = setTimeout(() => {
       for (const [source] of forwarded) source?.destroy();
-    }, KILL_GRACE_MS);
+    }, releaseMs);
     child.on('close', () => clearTimeout(release));
   });
 }
@@ -329,6 +340,7 @@ export function startTracked(
     blank?: Record<string, string>;
     unset?: readonly string[] | undefined;
     stdio: Stdio;
+    releaseMs?: number | undefined;
   },
 ): ChildProcess {
   installCleanup();
@@ -343,7 +355,8 @@ export function startTracked(
     detached: true,
   });
   if (logFd !== undefined) closeSync(logFd);
-  if (typeof stdio === 'object' && 'tee' in stdio) forwardOutput(child, stdio.tee);
+  if (typeof stdio === 'object' && 'tee' in stdio)
+    forwardOutput(child, stdio.tee, options.releaseMs);
   activeChildren.add(child);
   child.on('close', () => activeChildren.delete(child));
   child.on('error', () => activeChildren.delete(child));
@@ -534,6 +547,17 @@ function verifyBuild(root: string): void {
   if (!check.valid) throw new Error(check.reason);
 }
 
+export const rebuildCommand = ({ id, selectionFlag }: Stage): string =>
+  ['pnpm ci:full', selectionFlag, `--only build,${id}`].filter(Boolean).join(' ');
+
+function verifyBuildFor(stage: Stage, root: string): void {
+  try {
+    verifyBuild(root);
+  } catch (error) {
+    throw new Error(`${errorMessage(error)}. Run: ${rebuildCommand(stage)}`);
+  }
+}
+
 const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 
 async function stopServer(server: ChildProcess | null, graceMs?: number): Promise<void> {
@@ -573,6 +597,7 @@ function runChild(command: StageCommand, run: StageRun): Promise<ChildOutcome> {
       blank: run.blank,
       unset: command.unset,
       stdio: run.capture === undefined ? 'inherit' : { tee: run.capture },
+      releaseMs: run.options.killGraceMs,
     });
     let timedOut = false;
     let termination: Promise<void> | undefined;
@@ -660,7 +685,7 @@ async function executeStage(
     blank,
     fresh: options.record?.fresh === true,
   };
-  if (readsBuild(stage)) verifyBuild(options.root);
+  if (readsBuild(stage)) verifyBuildFor(stage, options.root);
   if (stage.server === true && !stage.containerServer) {
     ctx = await startStageServer(stage, ctx, run, resources);
   }
@@ -791,11 +816,9 @@ interface Progress {
   firstFailure: string | undefined;
 }
 
-async function runCapturing(
-  stage: Stage,
-  progress: Progress,
-): Promise<{ result: StageResult; output: string }> {
+async function runCapturing(stage: Stage, progress: Progress): Promise<StageOutput> {
   const { options, workDir, blank } = progress;
+  if (options.execute) return options.execute(stage);
   let output = '';
   const capture = (chunk: string): void => {
     output = `${output}${chunk}`.slice(-CAPTURED_TAIL_CHARS);
@@ -871,15 +894,19 @@ function turns(
   return [...failed, ...options.stages.map((stage) => ({ stage, files: [], first: false }))];
 }
 
+function recordOf({ root, record, openRecord = openStageRecord }: RunnerOptions) {
+  return record && openRecord(root, record.fresh, RECORD_OWNER);
+}
+
 export async function runStages(options: RunnerOptions): Promise<StageResult[]> {
-  const { stages, record: recording } = options;
+  const { stages } = options;
   const fromIndex =
     options.from === undefined ? 0 : stages.findIndex((stage) => stage.id === options.from);
   if (fromIndex < 0) {
     throw new Error(`unknown stage ${options.from}; stages: ${stages.map((s) => s.id).join(', ')}`);
   }
   const workDir = mkdtempSync(join(tmpdir(), 'ci-full-'));
-  const record = recording && openStageRecord(options.root, recording.fresh, RECORD_OWNER);
+  const record = recordOf(options);
   const blank = localEnvBlanks(options.root);
   const progress: Progress = {
     options,

@@ -66,6 +66,7 @@ export interface Stage {
   needsBuild?: boolean;
   specFiles?: boolean;
   recordScope?: (base: string) => string;
+  selectionFlag?: string;
   containerServer?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
@@ -645,6 +646,7 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
     steps: [],
     server: true,
     containerServer: true,
+    selectionFlag: `--linux=${scope}`,
     recordScope: (base) => (scope === 'changed' ? `${scope}:${base}` : scope),
     requires: 'docker',
     unavailable: (ctx) => dockerProblem(image(ctx)),

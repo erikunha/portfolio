@@ -189,7 +189,7 @@ Each stage's output streams to the terminal, the run stops at the first failed s
 After a red run, the next `pnpm ci:full` in the same worktree runs the failed stages first, as long as `--only` and `--from` select them.
 A Playwright stage on this machine first runs only the spec files its report named; a Linux stage runs whole.
 A passing run of failed files only reads `partial`, never `passed`; one that ran no test gets no row, and the stage runs whole.
-The six build gates and every stage that serves the build need `.next` from the current tree, and fail without it.
+The six build gates and every stage that serves the build need `.next` built by the `build` stage from the current tree. A plain `pnpm build` is refused too, and the failure prints the command that builds and runs the stage.
 When one of them failed before, the `build` stage runs first.
 If they still fail, the run stops and every other stage shows as not-run, unless `--keep-going` is set.
 Once they pass, every other stage runs, and a stage that ran only its failed files runs again whole. No stage pass is reused, so exit 0 means every stage passed in that run.

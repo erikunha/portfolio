@@ -71,6 +71,7 @@ function isEntry(value: unknown): value is Entry {
     typeof entry.commit === 'string' &&
     typeof entry.identity === 'string' &&
     Array.isArray(entry.files) &&
+    entry.files.every((file: unknown) => typeof file === 'string') &&
     Date.now() - Date.parse(String(entry.at)) <= MAX_AGE_HOURS * MS_PER_HOUR
   );
 }
