@@ -54,7 +54,7 @@ Assertions in `waitFor` stay; a lone `await findBy*` is none. A case left withou
 
 ## Contract text
 
-Text whose change is a decision. No row, no contract. A new one needs a row and owner assertion before copies leave.
+Text whose change is a decision, in both languages. No row, no contract. A new one needs a row and owner assertion before copies leave.
 
 | Text | Owner |
 | --- | --- |
@@ -63,6 +63,21 @@ Text whose change is a decision. No row, no contract. A new one needs a row and 
 | Home meta description prefix and length | `app/(en)/meta-description.test.ts` |
 | Machine-read facts (`llms.txt`, `agent.json`, JSON-LD) | `__tests__/identity-consistency.test.ts` |
 | Contact wire fields, codes, values | `tests/support/contact-contract-vectors.ts` |
+| Contact name label `$ name:` | `content/contact-copy.test.ts` |
+| Contact email label `$ email:` | `content/contact-copy.test.ts` |
+| Contact message placeholder | `content/contact-copy.test.ts` |
+| Contact email placeholder and example `you@company.com` | `content/contact-copy.test.ts` |
+| Contact submit label `EXECUTE_SEND` | `content/contact-copy.test.ts` |
+| Reply window after a send, `Reply within 2 working days.` | `content/contact-copy.test.ts` |
+| Faster route lead, `Faster:` | `content/contact-copy.test.ts` |
+| Faster route link, `message on LinkedIn` | `content/contact-copy.test.ts` |
+| Kept text line, `Your text is still here.` | `content/contact-copy.test.ts` |
+| Retry line, `Retry, or email` | `content/contact-copy.test.ts` |
+| Every other contact copy string | `content/contact-copy.test.ts` |
+| Sending label `SENDING...` | `ContactForm.locale-and-server-message.test.tsx` |
+| Unconfirmed send | `content/contact-rules.test.ts` |
+| Unconfirmed save | `ContactForm.delivery.test.tsx` |
+| Delivered and saved titles, saved message | `features/contact/server/contact-queued-copy.test.ts` |
 
 ## Consequences
 
