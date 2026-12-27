@@ -176,8 +176,8 @@ const missingPage = (locale: SiteLocale): PageProof => ({
   status: NOT_FOUND_STATUS,
   locale,
   marks: (page) => [
-    heading(page, 1, errorsContent[locale].notFound.code),
-    page.getByRole('link', { name: errorsContent[locale].notFound.home.label, exact: true }),
+    heading(page, 1, errorsContent[locale].notFound.title),
+    page.locator('main .err-sentence a').first(),
   ],
 });
 

@@ -3,13 +3,14 @@ import { type Dispatch, type FormEvent, useEffect, useReducer, useRef } from 're
 import type { ContactContent } from '@/content/contact';
 import {
   CONTACT_DELIVERY_CODE,
+  CONTACT_ERROR_CODE,
   CONTACT_FIELD,
   type ContactField,
   contactErrorMessage,
   contactFieldError,
 } from '@/content/contact-rules';
 import { localeOfPath } from '@/content/site-locale';
-import { HTTP_ACCEPTED } from '@/lib/http/http-status';
+import { HTTP_ACCEPTED, HTTP_TOO_MANY_REQUESTS } from '@/lib/http/http-status';
 import { postJson } from '@/lib/http/post-json';
 import { REQUEST_ID_HEADER, SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { addRef } from '@/lib/state/request-refs.client';
@@ -68,7 +69,10 @@ function responseAction(
   data: ContactResponse | null,
   ref: string,
 ): ContactSubmitAction {
-  const code = data?.error?.code;
+  const code =
+    response.status === HTTP_TOO_MANY_REQUESTS
+      ? CONTACT_ERROR_CODE.RATE_LIMITED
+      : data?.error?.code;
   const accepted = response.status === HTTP_ACCEPTED;
   if (accepted && code === CONTACT_DELIVERY_CODE.QUEUED) return { type: 'queued' };
   if (accepted || !response.ok || data?.ok !== true) {

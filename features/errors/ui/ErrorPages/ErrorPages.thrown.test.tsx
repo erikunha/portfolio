@@ -1,8 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
-import { serverErrorCore } from '@/content/server-error-core';
-import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -71,8 +70,7 @@ describe('a thrown value that cannot be trusted', () => {
     async (_surface, _label, make, text, Screen, prefix) => {
       render(<Screen error={make() as Error} retry={vi.fn()} />);
       await act(() => vi.dynamicImportSettled());
-      const { retryLabel } = serverErrorCore[SITE_LOCALE.en];
-      expect(screen.getByRole('button', { name: retryLabel })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
       await waitFor(() => expect(reportedMessages()).toEqual([`${prefix} ${text}`]));
     },
   );

@@ -203,7 +203,8 @@
       outline-offset: calc(-1 * var(--forced-state-width));
     }
 
-    .btn[data-variant="primary"] {
+    .btn[data-variant="primary"],
+    .err-say-lead span {
       border-style: double;
       border-width: var(--forced-state-width);
       font-weight: 700;

@@ -15,7 +15,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois` or `whoami`, each also with `--recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
   Any other input goes to the model.
-  The latest answer ends with a privacy receipt; `privacy forget` erases a conversation.
+  Follow-up questions read the earlier turns of the conversation. The latest answer ends with a privacy receipt; `privacy forget` erases a conversation.
 - Contact form with durable submission, explicit delivered or queued feedback and a bounded retry twice a day.
 - Live Lighthouse score from the PSI API, cached daily.
 - `MOTION` switch: the one control for every animation. A first visit starts with motion on, whatever the operating system asks. Without JavaScript, a reduced-motion setting stops CSS animations and transitions.
@@ -145,7 +145,7 @@ It takes the locale and derives the brand link, nav chrome and skip label.
 - The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout defers to the request-time stream on every route, so the language switch would be missing from the HTML sent without JavaScript.
 - Pathname-dependent parts (topbar link state, language switch) sit in `Suspense` so the catch-all 404 can prerender; their fallback is the links for the page's own static `route`.
 
-Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/layout/safe-zone.spec.ts`). `/links` layout is held by `tests/e2e/layout/links-layout.spec.ts`.
+Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/layout/safe-zone.spec.ts`). Page content reaches both edges of the zone, except on the error screens: each is one centred column inside it (`.err-main`). `/links` layout is held by `tests/e2e/layout/links-layout.spec.ts`.
 
 ### Measured module
 
@@ -245,6 +245,7 @@ features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, T
 components/ErrorBoundary/              # client error boundary
 features/errors/server/                # error records and the daily digest: Redis writes and reads, mail text, delivery
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
+features/errors/ui/WaterNumber/        # the 404 and 500 number: server-sent digit rows, and a water canvas loaded while MOTION is on
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
@@ -274,7 +275,7 @@ lib/dom/prerender.client.ts          # afterActivation: defers load-time effects
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
 instrumentation.ts                   # onRequestError: logs each server error and stores it for the daily digest
-instrumentation-client.ts            # client startup: chunk-load recovery and the global error page
+instrumentation-client.ts            # client startup: chunk-load recovery, last-resort error reporter, global error page
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -376,7 +377,7 @@ x-site-locale: en | pt            # page language; picks the language of refusal
 → 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
 ```
 
-Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, content type, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
+Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, content type, bounded body read, question parse, injection guard, identical-question lock, budget reservation, then the injection guard again over the earlier questions and answers of the conversation. `X-Request-Id` is on every response, early refusals included.
 
 ### Stack
 
@@ -385,7 +386,19 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 - The call lets the gateway use Anthropic alone (`providerOptions.gateway.only`, `features/ask/server/gateway-route.ts`), because the privacy page names no other company. When Anthropic fails, the visitor gets the upstream error. There is no switch to another provider.
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns, open roles, hiring reasons). `PROMPT_VERSION` is a hash of it.
 - Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a stall limit and the NUL-byte sentinel protocol. The stall limit is the shell's request timeout (`SHELL_LIMITS.requestTimeoutMs`) less 3 seconds, counted from the arrival of the request and then from the last bytes sent, so the server reports a stall before the shell gives up.
-- Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
+- Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry only. The earlier turns are not cached: at most 2,500 tokens, they would save less than US$0.0003 on a follow-up and cost 25% more on every write. Haiku 5.5 caches only prefixes of 512 tokens or more.
+
+### Conversation
+
+`messages` is the standard chat shape: the earlier turns as alternating `user` and `assistant` messages, then the new question (`features/ask/server/conversation.ts`). The model decides whether the question depends on them. The request carries no history: the server reads it from its own records by `conversationId`, so a client cannot write what the assistant said.
+
+- **Which turns.** Only an answer that completed and passed the output guard. A refused, failed, stopped or withheld answer is not a turn.
+- **Window.** The last 6 turns, within 2,500 estimated tokens, whole turns only, oldest dropped first (`conversation.ts`). A turn holds the whole answer the visitor saw, and the newest one always fits. The budget reservation counts the full window on every question.
+- **Order of writes.** The turn is written after the last text is sent and before the stream closes, so the next question finds it. The first byte does not wait. It is the only write of that record, with its token counts. The stream waits 750 ms for it at most, and settlement after the response waits for the rest instead of writing again.
+- **Reads.** The read runs beside the lock and the budget reservation, with 500 ms. When Redis does not answer, the question is answered alone.
+- **What is on screen.** Each shell holds its own conversation id. `clear`, `privacy forget` and a new page start another one. Earlier conversations stay erasable by request number.
+- **Attacks across turns.** Earlier questions are fenced as data with the tag of the current one. The injection guard reads the earlier questions with the new one and refuses a question that completes an override. It sends no earlier turn when the history spells one on its own, in the questions (two sent at once can both be stored), inside an answer, or across a question and an answer. The output guard starts from the end of the earlier answers, so a marker split over two answers is withheld.
+- **Limits.** History comes from stored records, which are redacted: a removed value shows as a placeholder. A question whose answer failed is not a turn, and the visitor asks it again. On Vercel the server does not learn of a stop, so a stopped answer that the model finished is a turn.
 
 ### Rate limiting and dedup
 
@@ -395,10 +408,11 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
   A refusal with `Retry-After` shows as a live countdown in hours, minutes and seconds, for the hourly and the daily limit.
-- The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
+  A 429 with neither `Retry-After` nor a JSON error did not come from the route. The firewall rule on `/api/` answers this way in plain text, so the shell counts down one minute.
+- The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock. A question with a `conversationId` gives the lock back once a completed turn is written, so the same words ("tell me more") can be sent again after the answer. A second send in flight is still turned away, and so is a repeat within the 60 seconds after a refused or withheld answer.
   Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and every release names its holder, then compares and deletes in one script. A request that outlives the 60 seconds cannot release the next holder's lock.
   The lock is taken after the rate limit, so a refused repeat spends one question. That keeps repeats bounded by the limit.
-  The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. The lock stays after a complete, truncated, refused or withheld answer.
+  The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. Without a `conversationId` the lock stays after a complete or truncated answer. It always stays after a refused or withheld one.
 
 ### Budget enforcement
 
@@ -585,6 +599,7 @@ A change fails to merge if it regresses past a budget.
 ### Error capture
 
 - `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
+  `instrumentation-client.ts` loads the last-resort reporter, so the listeners are installed before hydration on every page; `app/global-error.tsx` reaches the reporter through `lib/errors/request-global-report.client.ts`. If that startup script does not load, nothing on the page is reported.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
   A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.
@@ -607,10 +622,10 @@ A change fails to merge if it regresses past a budget.
 
 ### Ask retention and erasure
 
-- `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class. When no usage report arrived, the token counts are the charged estimate and the record carries `tokensEstimated`.
-  `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
+- `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (the 500 characters the model sees), answer (up to 4,000, the output guard's limit), token counts, duration, status and, on an errored run, a failure class. When no usage report arrived, the token counts are the charged estimate and the record carries `tokensEstimated`.
+  `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers. A question is kept as the model saw it: cut to 500 characters, then redacted, less anything at the cut that redacting the whole question would treat differently, so a value split by the cut is not kept in part.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
-- The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
+- The shell sends the `conversationId` of what is on screen (a UUID kept in `sessionStorage`, another one after `clear`, a forget or a new page) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. A turn that can be history also joins the sorted set `ask:turns:{conversationId}`, ordered by the time the question arrived, with the same TTL; the conversation set names it, so a forget deletes it. The id is never logged or shown.
 - An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id and adds that key to the set, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
 - `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation with every link of it.
   It marks the conversation before it reads the set, and it deletes the other turns first, then the set, then the keys of the request itself, so a retry after a failed delete still finds the conversation.

@@ -1,16 +1,12 @@
 import type { ErrorsContent } from './errors.schema';
-import { serverErrorCore } from './server-error-core';
-import { SITE_LOCALE, type SiteLocale } from './site-locale';
+import { serverErrorPage } from './server-error-page';
+import { SITE_LOCALE, type SiteLocale } from './site-locale-core';
 
 const serverErrorContentFor = (locale: SiteLocale): ErrorsContent['serverError'] => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    ...serverErrorCore[locale],
-    bootRender: pt ? 'render: exceção não tratada' : 'render: unhandled exception',
-    bootReport: pt ? 'relatório: envio não confirmado' : 'report: sending not confirmed',
-    refLabel: 'ref',
-    copyLabel: pt ? 'COPIAR' : 'COPY',
-    copyAriaLabel: pt ? 'Copiar id de referência' : 'Copy reference id',
+    ...serverErrorPage[locale],
+    copyLabel: pt ? 'Copiar id' : 'Copy id',
     copiedAnnouncement: pt ? 'Id de referência copiado' : 'Reference id copied',
   };
 };

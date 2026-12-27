@@ -34,15 +34,29 @@ describe('the per-tab ask conversation', () => {
   it('writes nothing until the first question, then mints one random uuid and keeps it', async () => {
     const { conversation } = await load();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
-    const first = conversation.conversationIdForAsk();
+    const first = conversation.conversationIdForAsk(null);
     expect(first).toMatch(UUID);
-    expect(conversation.conversationIdForAsk()).toBe(first);
+    expect(conversation.conversationIdForAsk(first)).toBe(first);
   });
 
-  it('survives a reload of the module in the same tab', async () => {
-    const before = (await load()).conversation.conversationIdForAsk();
+  it('keeps the earlier conversation erasable after a reload, until a new screen asks', async () => {
+    const earlier = (await load()).conversation;
+    const before = earlier.conversationIdForAsk(null);
+    earlier.recordConversationRequest(before, A);
     const { conversation } = await load();
-    expect(conversation.conversationIdForAsk()).toBe(before);
+    expect(conversation.latestConversationRequest()).toBe(A);
+
+    expect(conversation.conversationIdForAsk(null)).not.toBe(before);
+    expect(conversation.latestConversationRequest()).toBeNull();
+  });
+
+  it('gives a screen that asks again its own conversation back', async () => {
+    const { conversation } = await load();
+    const first = conversation.conversationIdForAsk(null);
+    const second = conversation.conversationIdForAsk(null);
+
+    expect(conversation.conversationIdForAsk(first)).toBe(first);
+    expect(second).not.toBe(first);
   });
 
   it('replaces a tampered stored value with a fresh conversation', async () => {
@@ -52,12 +66,12 @@ describe('the per-tab ask conversation', () => {
     );
     const { conversation } = await load();
     expect(conversation.conversationQuestions()).toBe(0);
-    expect(conversation.conversationIdForAsk()).toMatch(UUID);
+    expect(conversation.conversationIdForAsk(null)).toMatch(UUID);
   });
 
   it('counts each logged answer and remembers its request id', async () => {
     const { conversation } = await load();
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     conversation.recordConversationRequest(id, A);
     conversation.recordConversationRequest(id, B);
     expect(conversation.conversationQuestions()).toBe(2);
@@ -67,7 +81,7 @@ describe('the per-tab ask conversation', () => {
 
   it('ignores an answer sent under a conversation that has since ended', async () => {
     const { conversation } = await load();
-    const old = conversation.conversationIdForAsk() ?? '';
+    const old = conversation.conversationIdForAsk(null) ?? '';
     conversation.endConversation();
     conversation.recordConversationRequest(old, A);
     expect(conversation.conversationQuestions()).toBe(0);
@@ -77,7 +91,7 @@ describe('the per-tab ask conversation', () => {
   it('forgetting any id of the conversation drops all of its refs and starts a new conversation', async () => {
     const { conversation, refs } = await load();
     const fetchMock = forgetAnswers(200);
-    const old = conversation.conversationIdForAsk() ?? '';
+    const old = conversation.conversationIdForAsk(null) ?? '';
     for (const id of [A, B]) {
       refs.addRef(id);
       conversation.recordConversationRequest(old, id);
@@ -90,7 +104,7 @@ describe('the per-tab ask conversation', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(refs.listRefs()).toEqual([CONTACT]);
     expect(conversation.conversationQuestions()).toBe(0);
-    const next = conversation.conversationIdForAsk();
+    const next = conversation.conversationIdForAsk(null);
     expect(next).toMatch(UUID);
     expect(next).not.toBe(old);
   });
@@ -98,21 +112,21 @@ describe('the per-tab ask conversation', () => {
   it('keeps the conversation when the forget fails', async () => {
     const { conversation, refs } = await load();
     forgetAnswers(503);
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     refs.addRef(A);
     conversation.recordConversationRequest(id, A);
 
     const outcome = await conversation.forgetWithConversation(A);
 
     expect(outcome.endedConversation).toBe(false);
-    expect(conversation.conversationIdForAsk()).toBe(id);
+    expect(conversation.conversationIdForAsk(id)).toBe(id);
     expect(refs.listRefs()).toEqual([A]);
   });
 
   it('forgetting an id outside the conversation leaves the conversation running', async () => {
     const { conversation, refs } = await load();
     forgetAnswers(200);
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     conversation.recordConversationRequest(id, A);
     refs.addRef(A);
     refs.addRef(CONTACT);
@@ -120,7 +134,7 @@ describe('the per-tab ask conversation', () => {
     const outcome = await conversation.forgetWithConversation(CONTACT);
 
     expect(outcome.endedConversation).toBe(false);
-    expect(conversation.conversationIdForAsk()).toBe(id);
+    expect(conversation.conversationIdForAsk(id)).toBe(id);
     expect(refs.listRefs()).toEqual([A]);
   });
 
@@ -132,7 +146,7 @@ describe('the per-tab ask conversation', () => {
       throw new Error('denied');
     });
     const { conversation } = await load();
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     expect(id).toMatch(UUID);
     conversation.recordConversationRequest(id, A);
     expect(conversation.conversationQuestions()).toBe(1);
@@ -158,7 +172,7 @@ describe('the stored conversation', () => {
   it('is restored when every field is well formed', async () => {
     stored({ questions: 0 });
     const { conversation } = await load();
-    expect(conversation.conversationIdForAsk()).toBe(A);
+    expect(conversation.conversationIdForAsk(A)).toBe(A);
     expect(conversation.latestConversationRequest()).toBe(B);
   });
 
@@ -176,7 +190,7 @@ describe('the stored conversation', () => {
     const { conversation } = await load();
     expect(conversation.conversationQuestions()).toBe(0);
     expect(conversation.latestConversationRequest()).toBeNull();
-    expect(conversation.conversationIdForAsk()).not.toBe(A);
+    expect(conversation.conversationIdForAsk(null)).not.toBe(A);
   });
 
   it('keeps only the newest request ids up to the cap', async () => {
@@ -191,7 +205,7 @@ describe('the stored conversation', () => {
 
   it('starts with no request ids and lists a repeated one once, newest last', async () => {
     const { conversation } = await load();
-    const id = conversation.conversationIdForAsk();
+    const id = conversation.conversationIdForAsk(null);
     expect(storedValue()).toEqual({ id, questions: 0, requestIds: [] });
     for (const request of [A, B, A]) conversation.recordConversationRequest(id, request);
     expect(storedValue()).toEqual({ id, questions: 3, requestIds: [B, A] });
@@ -199,7 +213,7 @@ describe('the stored conversation', () => {
 
   it('records nothing sent under another conversation id', async () => {
     const { conversation } = await load();
-    conversation.conversationIdForAsk();
+    conversation.conversationIdForAsk(null);
     conversation.recordConversationRequest(CONTACT, A);
     expect(conversation.conversationQuestions()).toBe(0);
   });
@@ -207,7 +221,7 @@ describe('the stored conversation', () => {
   it('is removed from the tab when the conversation ends, and ending none does nothing', async () => {
     const { conversation } = await load();
     expect(() => conversation.endConversation()).not.toThrow();
-    conversation.conversationIdForAsk();
+    conversation.conversationIdForAsk(null);
     conversation.endConversation();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -233,7 +247,7 @@ describe('the conversation id outside a secure context', () => {
       throw new TypeError('crypto.randomUUID is not a function');
     });
     const { conversation } = await load();
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     expect(id).toMatch(UUID);
     conversation.recordConversationRequest(id, A);
     conversation.recordConversationRequest(id, B);
@@ -262,19 +276,19 @@ describe('the conversation id source', () => {
       },
     });
     const { conversation } = await load();
-    expect(conversation.conversationIdForAsk()).toBe('00010203-0405-4607-8809-0a0b0c0d0e0f');
+    expect(conversation.conversationIdForAsk(null)).toBe('00010203-0405-4607-8809-0a0b0c0d0e0f');
     expect(randomUUID).not.toHaveBeenCalled();
   });
 
   it('mints a lower-case v4 uuid when randomUUID is undefined', async () => {
     vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
     const { conversation } = await load();
-    expect(conversation.conversationIdForAsk()).toMatch(UUID);
+    expect(conversation.conversationIdForAsk(null)).toMatch(UUID);
   });
 
   it('shares the request ref length limit with the ref store', async () => {
     const { conversation, refs } = await load();
-    const id = conversation.conversationIdForAsk() ?? '';
+    const id = conversation.conversationIdForAsk(null) ?? '';
     const longest = 'r'.repeat(128);
     const tooLong = 'r'.repeat(129);
     refs.addRef(tooLong);

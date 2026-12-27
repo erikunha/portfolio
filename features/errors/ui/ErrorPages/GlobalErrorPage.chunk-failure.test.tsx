@@ -1,23 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/instrumentation-client';
-import { serverErrorCore } from '@/content/server-error-core';
+import { serverErrorPage } from '@/content/server-error-page';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 import { setupUser } from '@/tests/support/user';
 
-const reporterLoads = vi.hoisted(() => vi.fn());
-
-vi.mock('@/lib/errors/report-global-error.client', () => {
-  reporterLoads();
-  throw new Error('ChunkLoadError');
+const report = vi.fn(() => {
+  throw new Error('report failed');
 });
 
 const DIGEST = '4d2c91aa7b30e8aa';
 
-describe('GlobalErrorPage when the reporter chunk cannot load', () => {
+describe('GlobalErrorPage when the reporter throws', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+    vi.stubGlobal('reportGlobalError', report);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -39,22 +37,20 @@ describe('GlobalErrorPage when the reporter chunk cannot load', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the message, the reference, a working retry and a way home', async () => {
+  it('keeps the warning, the reference, a working retry and a way home', async () => {
     const user = setupUser();
     const retry = vi.fn();
-    const copy = serverErrorCore[SITE_LOCALE.en];
+    const copy = serverErrorPage[SITE_LOCALE.en];
     const error = Object.assign(new Error('boom'), { digest: DIGEST });
     render(<GlobalErrorPage error={error} retry={retry} />, { container: document });
-    await waitFor(() => expect(reporterLoads).toHaveBeenCalled());
+    await waitFor(() => expect(report).toHaveBeenCalledWith(error));
 
-    expect(screen.getByRole('alert').textContent).toBe(copy.message);
+    expect(screen.getByText(copy.warning)).toBeInTheDocument();
     expect(screen.getByText(DIGEST).tagName).toBe('CODE');
     expect(screen.getAllByRole('button'), 'retry is the only control to press').toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: copy.retryLabel }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: copy.home.label }).getAttribute('href')).toBe(
-      copy.home.href,
-    );
+    expect(screen.getByRole('link', { name: 'go home' }).getAttribute('href')).toBe('/');
     expect(fetch).not.toHaveBeenCalled();
   });
 });

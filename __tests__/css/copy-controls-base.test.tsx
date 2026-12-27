@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { AtRule, Container, Document, Root, Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -18,7 +18,6 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 const { ServerErrorMain } = await import('@/features/errors/ui/ErrorPages/ErrorPages.client');
 
 const copy = contactCopy[SITE_LOCALE.en];
-const STAMPS = { rendered: '0.100', reported: '0.200' };
 const DIGEST = '1234567890';
 const LEGACY_CLASS = 'copy-btn';
 const OWNED_BY_BASE_AND_VARIANT = [
@@ -64,10 +63,11 @@ describe('copy controls markup', () => {
     expect(control.getAttribute('data-variant')).toBe('quiet');
   });
 
-  it('renders the error reference copy control as a quiet .btn', () => {
+  it('renders the error reference copy control as a quiet .btn', async () => {
     const content = serverErrorContent[SITE_LOCALE.en];
-    render(<ServerErrorMain retry={vi.fn()} content={content} stamps={STAMPS} digest={DIGEST} />);
-    const control = screen.getByRole('button', { name: content.copyAriaLabel });
+    render(<ServerErrorMain retry={vi.fn()} content={content} digest={DIGEST} />);
+    await act(() => vi.dynamicImportSettled());
+    const control = screen.getByRole('button', { name: content.copyLabel });
     expect(control.classList.contains('btn')).toBe(true);
     expect(control.getAttribute('data-variant')).toBe('quiet');
   });

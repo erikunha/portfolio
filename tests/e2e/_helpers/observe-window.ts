@@ -127,3 +127,33 @@ export function countChangedCanvasSamplesInWindow(
     [baseline, windowMs, sampleMs] as const,
   );
 }
+
+export function countLitCanvasSamplesInWindow(
+  canvas: Locator,
+  windowMs: number,
+  sampleMs: number,
+): Promise<number> {
+  return canvas.evaluate(
+    (element, [ms, every]) =>
+      new Promise<number>((resolve) => {
+        const source = element as HTMLCanvasElement;
+        const copy = document.createElement('canvas');
+        const ctx = copy.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+        let lit = 0;
+        const sample = () => {
+          copy.width = source.width;
+          copy.height = source.height;
+          ctx.drawImage(source, 0, 0);
+          const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+          if (data.some((value, index) => index % 4 !== 3 && value > 0)) lit += 1;
+        };
+        const timer = setInterval(sample, every as number);
+        setTimeout(() => {
+          clearInterval(timer);
+          sample();
+          resolve(lit);
+        }, ms as number);
+      }),
+    [windowMs, sampleMs] as const,
+  );
+}
