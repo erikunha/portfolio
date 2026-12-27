@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import ts from '@typescript/typescript6';
 import { describe, expect, it } from 'vitest';
 
 const SCAN_DIRS = ['app', 'components', 'features', 'lib', 'design-system', 'content'];
@@ -22,12 +23,6 @@ const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const CLIENT_ENTRY_FILES = ['instrumentation-client.ts'];
 const USE_CLIENT_WINDOW = 512;
 const CHAIN_SEPARATOR = ' -> ';
-
-const STATIC_IMPORT =
-  /(?:^|\n)\s*(?:import|export)\s+(?!type\b)([^'";=()]*?)\s*from\s*['"]([^'"]+)['"]/g;
-const SIDE_EFFECT_IMPORT = /(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g;
-const DYNAMIC_IMPORT = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
-const INLINE_TYPE_ONLY_SPECIFIERS = /^\{\s*(?:type\s+[^,}]+,?\s*)+\}$/;
 
 function listSources(root: string, dir: string): string[] {
   const absolute = path.join(root, dir);
@@ -67,19 +62,47 @@ interface Edge {
   lazy: boolean;
 }
 
+function isTypeOnlyImport(node: ts.ImportDeclaration): boolean {
+  const clause = node.importClause;
+  if (!clause) return false;
+  if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
+  const bindings = clause.namedBindings;
+  if (clause.name || !bindings || !ts.isNamedImports(bindings)) return false;
+  return bindings.elements.length > 0 && bindings.elements.every((element) => element.isTypeOnly);
+}
+
+function isTypeOnlyExport(node: ts.ExportDeclaration): boolean {
+  if (node.isTypeOnly) return true;
+  const clause = node.exportClause;
+  if (!clause || !ts.isNamedExports(clause)) return false;
+  return clause.elements.length > 0 && clause.elements.every((element) => element.isTypeOnly);
+}
+
+function edgeAt(node: ts.Node): Edge | null {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    const typeOnly = ts.isImportDeclaration(node) ? isTypeOnlyImport(node) : isTypeOnlyExport(node);
+    const from = node.moduleSpecifier;
+    return !typeOnly && from && ts.isStringLiteral(from)
+      ? { specifier: from.text, lazy: false }
+      : null;
+  }
+  if (!ts.isCallExpression(node) || node.expression.kind !== ts.SyntaxKind.ImportKeyword) {
+    return null;
+  }
+  const [target] = node.arguments;
+  return target && ts.isStringLiteralLike(target) ? { specifier: target.text, lazy: true } : null;
+}
+
 function edgesOf(source: string): Edge[] {
   const edges: Edge[] = [];
-  for (const match of source.matchAll(STATIC_IMPORT)) {
-    const clause = (match[1] ?? '').trim();
-    if (INLINE_TYPE_ONLY_SPECIFIERS.test(clause)) continue;
-    edges.push({ specifier: match[2] ?? '', lazy: false });
-  }
-  for (const match of source.matchAll(SIDE_EFFECT_IMPORT)) {
-    edges.push({ specifier: match[1] ?? '', lazy: false });
-  }
-  for (const match of source.matchAll(DYNAMIC_IMPORT)) {
-    edges.push({ specifier: match[1] ?? '', lazy: true });
-  }
+  const visit = (node: ts.Node): void => {
+    const edge = edgeAt(node);
+    if (edge) edges.push(edge);
+    ts.forEachChild(node, visit);
+  };
+  visit(
+    ts.createSourceFile('source.tsx', source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX),
+  );
   return edges;
 }
 
@@ -96,10 +119,9 @@ function resolveLocal(root: string, specifier: string, from: string): string | n
 }
 
 function clientRoots(root: string): string[] {
-  const roots = new Set<string>(
-    CLIENT_ENTRY_FILES.filter((file) => existsSync(path.join(root, file))),
-  );
-  for (const file of SCAN_DIRS.flatMap((dir) => listSources(root, dir))) {
+  const entries = CLIENT_ENTRY_FILES.filter((file) => existsSync(path.join(root, file)));
+  const roots = new Set<string>(entries);
+  for (const file of [...entries, ...SCAN_DIRS.flatMap((dir) => listSources(root, dir))]) {
     const source = readSource(root, file);
     if (isClientPath(file) || declaresUseClient(source)) roots.add(file);
     for (const edge of edgesOf(source)) {
@@ -239,6 +261,37 @@ describe('client closure scanner', () => {
     // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
       'instrumentation-client.ts -> content/nav.ts',
+    ]);
+  });
+
+  it('reads an import whose braces hold a comment with punctuation and quotes', () => {
+    const root = writeFixture({
+      'components/Bar.client.tsx':
+        "import {\n  // why (y); a = 'b'\n  LABEL,\n} from '@/content/nav';\n",
+      'content/nav.ts': "export const LABEL = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
+      'components/Bar.client.tsx -> content/nav.ts',
+    ]);
+  });
+
+  it('treats lazy targets as roots from the instrumentation file, templates and comments', () => {
+    const root = writeFixture({
+      'instrumentation-client.ts': "void import('./lib/boot');\n",
+      'components/Page.tsx':
+        "void import(`./Template`);\nvoid import(/* chunk */ './Commented');\n",
+      'lib/boot.ts': "import { LABEL } from '@/content/nav';\n",
+      'components/Template.ts': '',
+      'components/Commented.ts': '',
+      'content/nav.ts': "export const LABEL = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(clientRoots(root)).toEqual([
+      'components/Commented.ts',
+      'components/Template.ts',
+      'instrumentation-client.ts',
+      'lib/boot.ts',
     ]);
   });
 
