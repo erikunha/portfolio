@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES } from '@/content/cities';
 import { CitiesSchema } from '@/content/cities.schema';
-import { buildPlaces, cityPlace, placeLabel, zonePlaceName } from './places';
+import { buildPlaces } from './build-places';
+import { cityPlace, placeLabel, zonePlaceName } from './place-lookup';
 
 const EN = buildPlaces('en', CITIES);
 const PT = buildPlaces('pt', CITIES);
@@ -32,6 +33,13 @@ describe('a place in the page language', () => {
   it('keeps the picked city, not the default city of its zone', () => {
     expect(cityPlace(EN, 'miami')).toMatchObject({ city: 'Miami', zone: 'America/New_York' });
     expect(zonePlaceName(EN, 'America/New_York')?.city).toBe('New York');
+  });
+
+  it('gives each city its own cell on the map', () => {
+    const miami = cityPlace(EN, 'miami')?.point;
+    const newYork = cityPlace(EN, 'new-york')?.point;
+
+    expect(miami?.y).toBeGreaterThan(newYork?.y ?? 0);
   });
 
   it.each([

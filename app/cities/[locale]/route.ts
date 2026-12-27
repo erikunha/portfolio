@@ -1,5 +1,6 @@
 import { CITIES } from '@/content/cities';
-import { buildPlaces, PLACE_LANGUAGES } from '@/lib/timezone/places';
+import { buildPlaces } from '@/lib/timezone/build-places';
+import { PLACE_LANGUAGES } from '@/lib/timezone/place-lookup';
 
 const HTTP_NOT_FOUND = 404;
 

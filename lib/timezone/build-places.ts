@@ -1,33 +1,11 @@
 import type { City } from '@/content/cities.schema';
 import { COUNTRY_NAME_CORRECTIONS } from '@/content/country-names';
+import { WORLD_MAP_GRID } from '@/content/world-map';
 import { ZONE_ALIASES } from '@/content/zone-aliases';
-
-export const PLACE_LANGUAGES = ['en', 'pt'] as const;
-export type PlaceLanguage = (typeof PLACE_LANGUAGES)[number];
-
-type CityEntry = readonly [
-  city: string,
-  country: string,
-  zone: string,
-  region: string,
-  otherName: string,
-];
-
-export type PlaceFile = {
-  readonly cities: Readonly<Record<string, CityEntry>>;
-  readonly countries: Readonly<Record<string, string>>;
-  readonly zones: Readonly<Record<string, string>>;
-};
-
-export type Place = {
-  readonly id: string;
-  readonly city: string;
-  readonly country: string;
-  readonly zone: string;
-};
+import { projectToMap } from './overlap';
+import type { CityEntry, PlaceFile, PlaceLanguage } from './place-lookup';
 
 const DISPLAY_LOCALES: Record<PlaceLanguage, string> = { en: 'en', pt: 'pt-BR' };
-const LABEL_SEPARATOR = ' / ';
 
 function countryNames(language: PlaceLanguage, codes: readonly string[]): Record<string, string> {
   const names = new Intl.DisplayNames(DISPLAY_LOCALES[language], { type: 'region' });
@@ -51,7 +29,16 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
     const city = repeated && region ? `${row[language]}, ${region}` : row[language];
     const other = row[language === 'en' ? 'pt' : 'en'];
     const otherName = other === row[language] ? '' : other;
-    cities[row.id] = [city, row.country, row.zone, region ?? '', otherName];
+    const cell = projectToMap(row.lat, row.lon);
+    cities[row.id] = [
+      city,
+      row.country,
+      row.zone,
+      region ?? '',
+      otherName,
+      Math.floor(cell.x / WORLD_MAP_GRID.cellPx),
+      Math.floor(cell.y / WORLD_MAP_GRID.cellPx),
+    ];
     zones[row.zone] ??= row.id;
   }
   for (const [alias, zone] of Object.entries(ZONE_ALIASES)) {
@@ -64,18 +51,3 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
     zones,
   };
 }
-
-export function cityPlace(file: PlaceFile, id: string): Place | null {
-  const entry = Object.hasOwn(file.cities, id) ? file.cities[id] : undefined;
-  if (!entry) return null;
-  const [city, code, zone] = entry;
-  return { id, city, country: file.countries[code] ?? code, zone };
-}
-
-export function zonePlaceName(file: PlaceFile, zone: string): Place | null {
-  const id = Object.hasOwn(file.zones, zone) ? file.zones[zone] : undefined;
-  return id ? cityPlace(file, id) : null;
-}
-
-export const placeLabel = (place: Place | null) =>
-  place ? `${place.city}${LABEL_SEPARATOR}${place.country}` : '';

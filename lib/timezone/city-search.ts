@@ -1,5 +1,5 @@
 import { foldSearchText } from '@/content/zone-text';
-import type { PlaceFile } from './places';
+import type { PlaceFile } from './place-lookup';
 
 type Indexed = {
   readonly id: string;

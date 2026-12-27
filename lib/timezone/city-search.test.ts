@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES } from '@/content/cities';
+import { buildPlaces } from './build-places';
 import { cityIndex, searchCities } from './city-search';
-import { buildPlaces } from './places';
 
 const PT = cityIndex(buildPlaces('pt', CITIES));
 const found = (query: string) => searchCities(PT, query, 8).ids;

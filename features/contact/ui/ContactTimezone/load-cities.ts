@@ -1,4 +1,4 @@
-import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/places';
+import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/place-lookup';
 
 export const CITY_FILE_TIMEOUT_MS = 10_000;
 
