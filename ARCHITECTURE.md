@@ -137,7 +137,7 @@ Rules for islands:
 It takes the locale and derives the brand link, nav chrome and skip label.
 `app/_composition` composes it: `SiteHome`, the design-system layout, the `/links`, `/cv`, `/summary` and `/privacy` routes, `SiteNotFound` and `RouteErrorPage` wrap their content in it, and the feature pages (`LinksPage`, `ReadingShell`, `NotFoundPage`) render content only. Every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
 
-- The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and a backdrop click close it, and closing returns focus to the opener (or the first rendered menu trigger).
+- The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and the close control close it, and closing returns focus to the opener (or the first rendered menu trigger). Without JavaScript the browser opens it as a popover. Its window and pictures come from the static `/menu-view` route and `/menu-shots` (release `menu-shots`, filled by `menu-shots.yml`).
 - The language switch shows on every page. Where a page has no twin (design system, 404) the other language links to its home.
 - `SiteShell` passes `CRTOverlay` to `AppShell` through its `overlay` slot, so the chrome in `features/chrome` takes no UI from another feature.
 - `SiteShell` takes a `drawerExtra` slot (the design system's page tree) and a `skipLinks` slot (rendered after the main skip link).

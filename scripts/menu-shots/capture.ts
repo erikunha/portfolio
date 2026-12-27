@@ -14,7 +14,7 @@ import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 
 const HIDE_RAIN = fileURLToPath(
-  new URL('@/tests/e2e/_helpers/hide-decorative-canvas.css', import.meta.url),
+  new URL('../../tests/e2e/_helpers/hide-decorative-canvas.css', import.meta.url),
 );
 const UNCOUNTED_ROUTES = [
   '**/api/vitals',

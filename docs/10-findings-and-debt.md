@@ -128,13 +128,6 @@ The `redact-pii.ts` runs were also limited to its own tests and two route tests.
 Another file with such constants and no load test can still read low, and turn the pull request job red with no weak test behind it.
 The full run of 2026-12-24 ([run 51559063139](https://github.com/erikunha/portfolio/actions/runs/51559063139), which includes the load tests) scored the four files as in the last column, and 89.1% over all 169 files it mutated.
 
-## The drawer exit spec once saw no slide
-
-`tests/e2e/journeys/drawer-dialog.spec.ts` once read a slide of 0 ms on hosted WebKit desktop at phone size, and passed on retry.
-Either the drawer closed without its exit transition, or the sampler did not see it.
-The cause is unknown: with the main thread held for 600 ms after the key, and with eight frames of 350 ms each, macOS WebKit passed every repeat.
-The spec looks for the transition when the drawer starts to leave, not only on a timer, and a failure prints the positions and state changes it saw.
-
 ## The crashed island spec saw a late reload once
 
 `tests/e2e/journeys/error-states.spec.ts` once missed the fallback on mobile Chromium and passed on retry.
