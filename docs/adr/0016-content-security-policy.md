@@ -28,4 +28,4 @@ The window is read from the daily counter `csp:report:<day>` and is 14 valid day
 
 ## Enforced by
 
-- `__tests__/api/proxy-csp.test.ts`, `__tests__/api/csp-report-only.test.ts`, `app/api/csp-report/route.sink.test.ts` and `lib/errors/csp-violation.test.ts`.
+- `__tests__/api/proxy-csp.test.ts`, `__tests__/api/csp-report-only.test.ts`, `app/api/csp-report/route.sink.test.ts`, `lib/errors/csp-violation.test.ts` and `tests/e2e/contracts/csp-inline-surface.spec.ts`.
