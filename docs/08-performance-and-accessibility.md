@@ -92,7 +92,7 @@ No section reads the request, so the CLS risk is a placeholder that is taller or
 A hit costs one Redis command per strategy; the last-good copy (kept 7 days, then the unavailable state shows) is read only when the fetch fails or the cache read is slow, writes run after the response, and a PSI failure is remembered in memory for a minute.
 The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PSI data (`stale` true when `meta:psi-last-run` or either strategy score record is missing or older than 25 hours).
 `features/ask/server/metrics.ts` reads `ask:eval:latest`.
-ASK data is marked stale after seven days (`WEEK_MS` in `content/measured.ts`) or when its published model is not `ASK_MODEL`, and PSI uses its cache TTL.
+ASK data is marked stale when its published model is not `ASK_MODEL` or is absent, never by its age, and PSI uses its cache TTL.
 Missing data displays loading, pending or unavailable states rather than zero scores.
 Valid timestamps use semantic `time` elements.
 The ASK and PSI headings reserve room for the date and the localized stale indicator while their data loads.

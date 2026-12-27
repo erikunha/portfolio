@@ -84,10 +84,10 @@ The minutes cache life retries a failed read.
 
 Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review is a convention in `AGENTS.md`, and API review follows `.claude/rules/api-boundary.md`.
 
-The mutation and AI evaluation workflows run on different schedules.
+Mutation testing runs on pull requests and weekly. The paid AI evaluation runs only on request.
 
 - Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs mutate the configured sources in 16 shards, and a guard fails the run that ends without a merged score or under `thresholds.break`. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
-- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). It pays only when the `ai-eval` label is added. The weekly `ask-eval.yml` workflow runs the eval on `main`.
+- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). It pays only when the `ai-eval` label is added. No schedule runs it; a manual dispatch of `ask-eval.yml` runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface
 

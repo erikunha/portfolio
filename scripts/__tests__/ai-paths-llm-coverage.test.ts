@@ -56,6 +56,10 @@ describe('AI_PATHS names the workflow that runs the eval', () => {
     expect(covered('.github/workflows/ai-eval.yml')).toBe(true);
   });
 
+  it('covers the script that reads the eval markers, so a change to what pays arms ai', () => {
+    expect(covered('scripts/ci/ai-eval-markers.sh')).toBe(true);
+  });
+
   it('leaves ci.yml out, so a CI change on a labelled pull request does not pay for an eval', () => {
     expect(covered('.github/workflows/ci.yml')).toBe(false);
   });

@@ -38,6 +38,7 @@ const AI_ROOT_DIRECTORIES: readonly string[] = [
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
   '.github/workflows/ai-eval.yml',
+  'scripts/ci/ai-eval-markers.sh',
   '.nvmrc',
   'tsconfig.json',
   AI_EVAL_PROMPT_BASELINE,
