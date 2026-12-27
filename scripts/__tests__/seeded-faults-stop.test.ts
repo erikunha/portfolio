@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   errors,
   FILE,
@@ -40,7 +40,19 @@ const PROCESS_DEADLINE_MS = 5_000;
 const SLOW_CLEAN_RUN_MS = 400;
 const SLOW_FAULTED_RUN_MS = 800;
 const STOPPED: RunOutcome = { status: null, signal: 'SIGKILL', output: '' };
-const IDLE_SCRIPT = 'setInterval(() => {}, 1000);';
+const IDLE_LIFE_MS = 2 * DEADLINE_TEST_TIMEOUT_MS;
+const IDLE_SCRIPT = `setTimeout(() => {}, ${IDLE_LIFE_MS});`;
+const CHILD_IN_ITS_OWN_GROUP = [
+  `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
+  'child.unref();',
+  'const childPid = child.pid;',
+].join('\n');
+const STARTER_THAT_EXITS = [
+  `const child = require("node:child_process").spawn(process.execPath, ["-e", "${IDLE_SCRIPT}"], { stdio: "ignore" });`,
+  'child.unref();',
+  'process.stdout.write(String(child.pid));',
+].join(' ');
+const CHILD_WHOSE_PARENT_EXITED = `const childPid = Number(execFileSync(process.execPath, ['-e', '${STARTER_THAT_EXITS}']));`;
 
 function alive(pid: number): boolean {
   try {
@@ -104,23 +116,41 @@ describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => 
   });
 
   it.each([
-    ['still has a child in its own process group', IDLE_SCRIPT, [false, false]],
-    ['left a child that holds its output', 'process.exit(0);', [false, true]],
-  ])('ends a test run that %s', async (_case, afterwards, survivors) => {
+    [
+      'still has a child in its own process group',
+      CHILD_IN_ITS_OWN_GROUP,
+      IDLE_SCRIPT,
+      [false, false],
+      true,
+    ],
+    [
+      'left a child that holds its output',
+      CHILD_IN_ITS_OWN_GROUP,
+      'process.exit(0);',
+      [false, true],
+      false,
+    ],
+    [
+      'has a child whose parent already exited',
+      CHILD_WHOSE_PARENT_EXITED,
+      IDLE_SCRIPT,
+      [false, false],
+      true,
+    ],
+  ])('ends a test run that %s', async (_case, startChild, afterwards, survivors, runnerStays) => {
     const pids = join(root, 'pids.json');
     write(
       'bin/pnpm',
       [
         `#!${process.execPath}`,
-        "const { spawn } = require('node:child_process');",
+        "const { execFileSync, spawn } = require('node:child_process');",
         "const { readFileSync, writeFileSync } = require('node:fs');",
         `if (!readFileSync('${FILE}', 'utf8').includes("first = ''")) {`,
         `  writeFileSync(process.env.SEEDED_FAULTS_REPORT, '${JSON.stringify(passes.report)}');`,
         '  process.exit(0);',
         '}',
-        `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
-        'child.unref();',
-        `writeFileSync('${pids}', JSON.stringify([process.pid, child.pid]));`,
+        startChild,
+        `writeFileSync('${pids}', JSON.stringify([process.pid, childPid]));`,
         afterwards,
         '',
       ].join('\n'),
@@ -128,8 +158,31 @@ describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => 
     chmodSync(join(root, 'bin/pnpm'), 0o755);
     vi.stubEnv('PATH', `${join(root, 'bin')}${delimiter}${process.env.PATH}`);
     let started: number[] = [];
+    const asked: number[] = [];
+    const polls: NodeJS.Timeout[] = [];
+    const inPlace = (): boolean => {
+      if (!existsSync(pids) || !readFileSync(pids, 'utf8').endsWith(']')) return false;
+      started = JSON.parse(readFileSync(pids, 'utf8')) as number[];
+      const [runner = 0] = started;
+      return alive(runner) === runnerStays;
+    };
+    const expiresOnceInPlace = (limitMs: number): AbortSignal => {
+      asked.push(limitMs);
+      const expired = new AbortController();
+      polls.push(
+        setInterval(() => {
+          if (inPlace()) expired.abort();
+        }, MARKER_POLL_MS),
+      );
+      return expired.signal;
+    };
+    onTestFinished(() => {
+      for (const poll of polls) clearInterval(poll);
+      for (const pid of started.filter(alive)) process.kill(pid, 'SIGKILL');
+    });
     try {
-      const code = await limited(undefined, PROCESS_DEADLINE_MS);
+      const code = await limited({ deadline: expiresOnceInPlace }, PROCESS_DEADLINE_MS);
+      expect(asked).toEqual([CLEAN_RUN_DEADLINE_MS, PROCESS_DEADLINE_MS]);
       started = JSON.parse(readFileSync(pids, 'utf8')) as number[];
       expect(code).toBe(2);
       expectNoResult(
@@ -138,7 +191,6 @@ describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => 
       await vi.waitFor(() => expect(started.map(alive)).toEqual(survivors));
     } finally {
       vi.unstubAllEnvs();
-      for (const pid of started.filter(alive)) process.kill(pid, 'SIGKILL');
     }
   });
 });

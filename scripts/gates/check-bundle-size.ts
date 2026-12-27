@@ -27,6 +27,7 @@ const ROUTE_TRACE_PREFIX = 'app/';
 const MAX_SERVER_TRACE_BYTES = 6_000_000;
 const BYTES_PER_MB = 1_000_000;
 const GLOBAL_ERROR_PAGE_MARK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const REGEX_LOOKBEHIND = /\(\?<[=!]/;
 
 const { values } = parseArgs({
   options: {
@@ -98,6 +99,15 @@ try {
       '      In several chunks: keep its import in instrumentation-client.ts, so later chunks reuse the startup copy. In none: GLOBAL_ERROR_PAGE_MARK no longer matches the page.',
     );
     failed = true;
+  }
+  const unparsable = chunks.filter((name) =>
+    REGEX_LOOKBEHIND.test(readFileSync(join(CHUNKS_DIR, name), 'utf8')),
+  );
+  if (unparsable.length > 0) {
+    failed = true;
+    console.log(
+      `FAIL  regex lookbehind in ${unparsable.sort().join(', ')}: Safari before 16.4 cannot parse the chunk, and browserslist in package.json supports Safari 15.4`,
+    );
   }
   try {
     printGroups(sizes);

@@ -94,6 +94,25 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
     expect(output).toContain('FAIL');
   });
 
+  it('fails a chunk with a regex lookbehind, which Safari before 16.4 cannot parse', () => {
+    writeChunk('startup.js', 500);
+    for (const [name, source] of [
+      ['behind.js', 'const a=/(?<=x)y/'],
+      ['not-behind.js', 'const b=/(?<!x)y/'],
+    ] as const) {
+      writeChunk(name, 0, Buffer.from(source));
+    }
+    const res = run(220);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toMatch(/FAIL +regex lookbehind in behind\.js, not-behind\.js/);
+  });
+
+  it('passes a chunk with a named group, which every supported browser parses', () => {
+    writeChunk('startup.js', 500);
+    writeChunk('named.js', 0, Buffer.from('const a=/(?<year>x)/'));
+    expect(run(220).status).toBe(0);
+  });
+
   it('counts identical copies of one chunk twice', () => {
     writeChunk('startup.js', 500);
     const body = writeChunk('copy-a.js', 2000);

@@ -425,7 +425,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation:
-      'Cut client JavaScript (the perf-budget skill), or keep a computed file read out of the server trace.',
+      'Cut client JavaScript (the perf-budget skill), keep a computed file read out of the server trace, or write the named chunk without a regex lookbehind.',
     fixture: 'scripts/__tests__/check-bundle-size.test.ts',
   },
   {

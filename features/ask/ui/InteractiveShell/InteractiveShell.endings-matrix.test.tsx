@@ -90,12 +90,14 @@ const ended = (words: string, partial = '', line = words): Outcome => ({
 });
 const failed = (words: string, partial = ''): Outcome =>
   ended(words, partial, `${ui.errorPrefix} ${words}`);
-const gaveUp = (partial: string): Outcome =>
-  ended(
-    timedOut,
+const gaveUp = (partial: string): Outcome => {
+  const words = partial ? `${timedOut} ${states.incomplete}` : timedOut;
+  return ended(
+    words,
     partial,
-    `${states.stderrCommand} ${states.timeoutName} ${timedOut} ${states.retry}`,
+    `${states.stderrCommand} ${states.timeoutName} ${words} ${states.retry}`,
   );
+};
 
 const receivedAt = (moment: Moment) =>
   ({

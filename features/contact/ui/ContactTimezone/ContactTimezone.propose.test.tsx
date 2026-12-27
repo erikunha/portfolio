@@ -40,7 +40,7 @@ describe('ContactTimezone best slot and propose', () => {
         paragraph.textContent?.includes(`${copy.slot.you}${copy.slot.separator}`),
       );
     expect(times?.textContent).toBe(
-      `14:00 ${copy.slot.you}${copy.slot.separator}10:00 ${copy.slot.erik}`,
+      `14:00\u00a0${copy.slot.you}${copy.slot.separator}10:00\u00a0${copy.slot.erik}`,
     );
   });
 

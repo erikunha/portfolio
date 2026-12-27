@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { CompanyLink } from '@/components/CompanyLink';
 import { EXTERNAL_LINK_PROPS, externalLinkProps } from '@/components/ExternalLink';
 import { FACT_SEPARATOR } from '@/content/fact-separator';
@@ -10,6 +11,7 @@ import { Button } from '@/design-system';
 import { HeroBootAnimation } from '@/features/home/hero/ui/HeroBootAnimation';
 import { HeroStats } from '@/features/home/hero/ui/HeroStats';
 import { HeroSystemFailure } from '@/features/home/hero/ui/HeroSystemFailure';
+import { keepTail } from '@/lib/format/keep-tail';
 
 const HEADING_LEVEL = 1;
 
@@ -77,7 +79,7 @@ function HeroIdentity({ locale, primary }: { locale: SiteLocale; primary: boolea
           {...EXTERNAL_LINK_PROPS}
           aria-label={c.hire.accessibleLabel}
         >
-          {c.hire.label}
+          <BreakAfter chars={BREAK_AFTER.identifier}>{keepTail(c.hire.label)}</BreakAfter>
         </Button>
         {c.actions.map((action) => (
           <Button

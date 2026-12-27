@@ -64,28 +64,28 @@ function ChannelStrip({ ch }: { ch: DawMixerChannel }) {
 function ChannelTitle({ ch }: { ch: DawMixerChannel }) {
   const isMaster = ch.id === MASTER_CHANNEL_ID;
   return (
-    <div className="flex flex-col gap-1 min-w-0">
+    <>
       <span
         className={cn(
-          'font-bold text-base text-(color:--color-text) tracking-xs leading-ratio-1',
+          'min-w-0 font-bold text-base text-(color:--color-text) tracking-xs leading-ratio-1',
           (ch.focused || isMaster) && 'text-(color:--color-accent)',
         )}
       >
         {ch.desktopName ?? ch.name}
       </span>
       <span
-        className="text-xs text-signal-400 leading-ratio-1-3 whitespace-nowrap overflow-hidden text-ellipsis max-md:whitespace-normal max-md:overflow-visible max-md:text-clip"
+        className="daw-channel-desc text-xs text-signal-400 leading-ratio-1-3"
         data-testid="mixer-desc"
       >
         <ParsedText text={ch.desc} />
       </span>
-    </div>
+    </>
   );
 }
 
 function ChannelKnobs({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }) {
   return (
-    <div className="flex gap-inset items-center justify-center">
+    <div className="daw-channel-knobs flex gap-inset items-center justify-center">
       <KnobIsland
         initialAngle={ch.knob1.angleDeg}
         label={ch.knob1.label}
@@ -121,7 +121,7 @@ function ChannelDesktop({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy 
       <ChannelStrip ch={ch} />
       <ChannelTitle ch={ch} />
       <ChannelKnobs ch={ch} copy={copy} />
-      <div className="flex justify-center">
+      <div className="daw-channel-toggles flex justify-center">
         <RmsButtons
           buttons={ch.buttons}
           initialActive={ch.activeButtons}
@@ -129,7 +129,7 @@ function ChannelDesktop({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy 
           buttonLabels={copy.controls.buttons}
         />
       </div>
-      <div className="min-w-0">
+      <div className="daw-channel-chain min-w-0">
         <PluginChain plugins={ch.plugins} channelId={ch.id} />
       </div>
       <div className="p-0">

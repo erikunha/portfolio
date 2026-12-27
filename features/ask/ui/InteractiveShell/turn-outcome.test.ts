@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { serverErrorCore } from '@/content/server-error-core';
-import { fillShellState, SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
+import { fillShellState, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GUARD_ABORT_PREFIX, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
-import { MS_PER_SECOND } from '@/lib/time/time';
 import { outcomeOf, type TurnEnding } from './turn-outcome';
 
 const COMMAND = 'ask why should I hire you?';
 const PARTIAL = 'Erik tests before he';
 const SERVER_TEXT = 'a sentence written by the server';
 const ONE_HOUR_WAIT = '2280';
+const TIMEOUT_WORDS = {
+  [SITE_LOCALE.en]: {
+    alone: 'the model went quiet for 15s.',
+    partial: 'the model went quiet for 15s. The answer is incomplete.',
+  },
+  [SITE_LOCALE.pt]: {
+    alone: 'o modelo ficou em silêncio por 15s.',
+    partial: 'o modelo ficou em silêncio por 15s. A resposta está incompleta.',
+  },
+};
 
 describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale) => {
   const ui = shellUi[locale];
@@ -92,19 +101,14 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
   });
 
   it.each([
-    ['without text', ''],
-    ['with text', PARTIAL],
-  ])('offers to ask again after a timeout %s', (_name, text) => {
-    const seconds = String(SHELL_LIMITS.requestTimeoutMs / MS_PER_SECOND);
+    ['without text', '', TIMEOUT_WORDS[locale].alone],
+    ['with text', PARTIAL, TIMEOUT_WORDS[locale].partial],
+  ])('says what a timeout %s left on screen and offers to ask again', (_name, text, message) => {
     expect(decide({ type: 'timeout' }, text)).toEqual({
-      message: fillShellState(states.timeoutBody, { seconds }),
+      message,
       error: true,
       detail: { prefix: `${states.stderrCommand} ${states.timeoutName}`, retry: COMMAND },
     });
-  });
-
-  it('does not mention a partial answer when a timeout leaves no text', () => {
-    expect(decide({ type: 'timeout' }).message).not.toMatch(/partial|parcial/i);
   });
 
   it.each([

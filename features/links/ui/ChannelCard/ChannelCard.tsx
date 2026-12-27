@@ -4,7 +4,7 @@ import { linksContent } from '@/content/links';
 import { linksUi } from '@/content/links-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { Badge, Button } from '@/design-system';
-import { formatCompact } from '@/features/links/model/format';
+import { formatCount } from '@/features/links/model/format';
 import { formatRelative } from '@/features/links/model/relative-time';
 import { withUtm } from '@/features/links/model/utm';
 import type { ChannelFeed } from '@/features/links/server/feed';
@@ -105,10 +105,10 @@ function WatchBody({ locale, feed }: { locale: SiteLocale; feed: ChannelFeed }) 
   const { latest, stats, fetchedAt } = feed;
 
   const counts = [
-    stats.subscriberCount === undefined ? null : formatCompact(stats.subscriberCount, locale),
-    stats.videoCount === undefined
+    stats.subscriberCount === undefined
       ? null
-      : `${formatCompact(stats.videoCount, locale)} ${copy.videosWord[locale]}`,
+      : formatCount(stats.subscriberCount, locale, copy.subscriberWords),
+    stats.videoCount === undefined ? null : formatCount(stats.videoCount, locale, copy.videoWords),
   ].filter((part): part is string => part !== null);
 
   return (

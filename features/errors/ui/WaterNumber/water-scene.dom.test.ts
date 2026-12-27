@@ -9,7 +9,6 @@ type Box = { left: number; top: number; width: number; height: number };
 
 const WORDS: Box = { left: 340, top: 500, width: 600, height: 50 };
 const NUMBER: Box = { left: 346, top: 40, width: 588, height: 266 };
-const CLEARANCE = 8;
 const FRAME_MS = 40;
 
 let glyphs: Glyph[] = [];
@@ -21,7 +20,6 @@ let main: HTMLElement;
 let wrapper: HTMLElement;
 let canvas: HTMLCanvasElement;
 let size = { width: 1280, height: 800 };
-let words = WORDS;
 let stop: (() => void) | undefined;
 
 function fakeContext(canvas: HTMLCanvasElement) {
@@ -101,8 +99,6 @@ beforeEach(() => {
   const narrow = document.createElement('span');
   canvas = document.createElement('canvas');
   const heading = document.createElement('h1');
-  heading.dataset.dry = '';
-  heading.textContent = 'words';
   wide.textContent = numberRows([ZERO, ZERO, ZERO], false);
   narrow.textContent = numberRows([ZERO, ZERO, ZERO], true);
   pre.append(wide, narrow);
@@ -114,7 +110,6 @@ beforeEach(() => {
   vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() =>
     rect({ left: 0, top: 0, ...size }),
   );
-  Range.prototype.getClientRects = () => [rect(words)] as unknown as DOMRectList;
 });
 
 afterEach(() => {
@@ -124,11 +119,9 @@ afterEach(() => {
   setHidden(false);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  Reflect.deleteProperty(Range.prototype, 'getClientRects');
   glyphs = [];
   frames = new Map();
   size = { width: 1280, height: 800 };
-  words = WORDS;
 });
 
 const inNumber = (glyph: Glyph) =>
@@ -137,21 +130,6 @@ const inNumber = (glyph: Glyph) =>
   glyph.x <= NUMBER.left + NUMBER.width &&
   glyph.y > NUMBER.top &&
   glyph.y <= NUMBER.top + NUMBER.height;
-
-const inSky = (all: Glyph[]) =>
-  all.filter((glyph) => !inNumber(glyph) && glyph.mirrored === undefined && glyph.alpha < 0.2);
-
-const closest = (all: Glyph[], box: Box) =>
-  all.reduce((least, glyph) => Math.min(least, distance(glyph, box)), Number.POSITIVE_INFINITY);
-
-const distance = (glyph: Glyph, box: Box) => {
-  const cellWidth = 12;
-  const cellHeight = 14;
-  return Math.hypot(
-    Math.max(box.left - glyph.x - cellWidth, 0, glyph.x - box.left - box.width),
-    Math.max(box.top - glyph.y, 0, glyph.y - cellHeight - box.top - box.height),
-  );
-};
 
 describe('the water scene', () => {
   it('hides the resting digits only once it has drawn, and gives them back when stopped', () => {
@@ -184,14 +162,14 @@ describe('the water scene', () => {
   });
 });
 
-describe('the rain of the water scene', () => {
-  it('rains digits into the number and around it', () => {
+describe('the digits of the water scene', () => {
+  it('rains digits inside the number and nowhere else', () => {
     start();
     frame(60);
-    const drawn = redrawn();
+    const upright = redrawn().filter((glyph) => glyph.mirrored === undefined);
 
-    expect(drawn.filter(inNumber).length).toBeGreaterThan(100);
-    expect(inSky(drawn).length).toBeGreaterThan(100);
+    expect(upright.length).toBeGreaterThan(100);
+    expect(upright.filter((glyph) => !inNumber(glyph))).toEqual([]);
   });
 
   it('reflects the number upside down under the waterline', () => {
@@ -202,26 +180,6 @@ describe('the rain of the water scene', () => {
     expect(mirrored.length).toBeGreaterThan(100);
     expect(Math.min(...mirrored)).toBeGreaterThan(NUMBER.top + NUMBER.height + 2);
     expect(Math.max(...mirrored)).toBeLessThan(WORDS.top);
-  });
-
-  it('keeps every digit clear of the words', () => {
-    start();
-    const all: Glyph[] = [];
-    for (let i = 0; i < 200; i++) all.push(...inSky(redrawn()));
-
-    expect(all.length).toBeGreaterThan(0);
-    expect(closest(all, WORDS)).toBeGreaterThan(CLEARANCE);
-  });
-
-  it('moves the dry area when the words move', () => {
-    start();
-    words = { ...WORDS, top: 620 };
-    frame(40);
-    const all: Glyph[] = [];
-    for (let i = 0; i < 100; i++) all.push(...inSky(redrawn()));
-
-    expect(all.length).toBeGreaterThan(0);
-    expect(closest(all, words)).toBeGreaterThan(CLEARANCE);
   });
 });
 
@@ -319,16 +277,16 @@ describe('the broken water scene', () => {
     start(broken);
     const seen: string[] = [];
     for (let i = 0; i < 80; i++) {
-      seen.push(JSON.stringify(inSky(redrawn())));
+      seen.push(JSON.stringify(redrawn()));
     }
     return seen.filter((picture, i) => picture !== '[]' && picture === seen[i - 1]).length;
   };
 
-  it('never lets the rain stand still when the page is missing', () => {
+  it('never lets the digits stand still when the page is missing', () => {
     expect(pictures(false)).toBe(0);
   });
 
-  it('stalls the rain for part of each cycle when the page is broken', () => {
+  it('stalls the digits for part of each cycle when the page is broken', () => {
     expect(pictures(true)).toBeGreaterThan(20);
   });
 
@@ -348,14 +306,5 @@ describe('the broken water scene', () => {
     frame(200);
 
     expect(lowest(redrawn())).toBeLessThanOrEqual(NUMBER.top + NUMBER.height);
-  });
-
-  it('does nothing outside a main element', () => {
-    document.body.append(wrapper);
-    start();
-
-    expect(frames.size).toBe(0);
-    expect(wrapper).not.toHaveAttribute('data-drawing');
-    wrapper.remove();
   });
 });

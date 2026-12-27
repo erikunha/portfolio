@@ -49,7 +49,7 @@ function expectLabelInName(link: HTMLAnchorElement): void {
 }
 
 function expectPrimaryAction(link: HTMLAnchorElement): void {
-  expect(link.textContent?.trim()).toBe(PRIMARY_LABEL);
+  expect(link.textContent?.replaceAll('\u00a0', ' ').trim()).toBe(PRIMARY_LABEL);
   expect(link.getAttribute('aria-label')).toBe(ACCESSIBLE_NAME);
   expectLabelInName(link);
 }

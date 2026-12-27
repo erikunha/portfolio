@@ -60,7 +60,8 @@ export function outcomeOf(
       return failed(ending.online ? ui.networkError : ui.offline);
     case 'timeout': {
       const seconds = String(SHELL_LIMITS.requestTimeoutMs / MS_PER_SECOND);
-      return failed(fillShellState(states.timeoutBody, { seconds }), {
+      const quiet = fillShellState(states.timeoutBody, { seconds });
+      return failed(turn.text ? `${quiet} ${states.incomplete}` : quiet, {
         prefix: `${states.stderrCommand} ${states.timeoutName}`,
         retry: turn.command,
       });

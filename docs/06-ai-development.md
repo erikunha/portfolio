@@ -122,7 +122,7 @@ Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/
 | `seo-discovery`          | Keep sitemap, robots, llms.txt, the JSON profile and metadata consistent                     | model or user     |
 | `semgrep`                | Run the pinned static-analysis wrapper when explicitly requested                             | user only         |
 
-Each skill is self-contained: it names no other skill, agent, command or config path.
+Each skill works alone: it names no other skill, agent or slash command and no `.claude/` or `.agents/` path. `__tests__/meta/ai-config.test.ts` holds that rule.
 Frontmatter uses the Agent Skills keys (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`).
 The user-only skill (`semgrep`) adds `disable-model-invocation: true`, a Claude Code key that other consumers, such as claude.ai uploads, may reject.
 The Codex equivalent is `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
@@ -170,6 +170,8 @@ Path-scoped rules in `.claude/rules/` load when a matching file is read:
 | `api-boundary.md`      | `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/redis/redis-env.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`, `lib/server/**`, `next.config.ts` |
 | `client-components.md` | `components/**`, `design-system/**`, `app/**/*.css`, `features/**/*.css`, `features/**/*.tsx`, `**/*.client.tsx` |
 | `ci-and-config.md`     | `.github/**`, `.husky/**`, `scripts/**`, `biome.json`, test and Lighthouse configs |
+| `site-voice.md`        | `content/**` |
+| `tests.md`             | `**/*.test.*`, `**/*.spec.*`, `**/*.e2e.ts`, `__tests__/**`, `tests/**` |
 
 `.claude/settings.json` does not set `defaultMode`.
 
