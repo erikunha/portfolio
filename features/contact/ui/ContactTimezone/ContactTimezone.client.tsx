@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { StatusDot } from '@/components/StatusDot';
 import type { ContactContent } from '@/content/contact';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
@@ -16,6 +16,8 @@ import {
   zoneCity,
   zonePlace,
 } from '@/lib/timezone/zones';
+import { BannerFrame } from './BannerFrame';
+import { ClockPairFrame } from './ClockPairFrame';
 import { ContactTimezoneMap } from './ContactTimezoneMap';
 import { ProposeSlot } from './ProposeSlot.client';
 import { useNow, usePanelActive } from './useClock.client';
@@ -23,28 +25,19 @@ import { ZoneCombobox } from './ZoneCombobox';
 
 type TimezoneCopy = ContactContent['timezone'];
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
+const ZONE_SLOT = '{zone}';
+const ZONE_SEGMENTS = /[^/]+\/?/g;
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
 function ClockPair({ copy, active, zone }: { copy: TimezoneCopy; active: boolean; zone: string }) {
   const now = useNow(active, MS_PER_SECOND);
   return (
-    <p className="ctz-clocks">
-      <span className="ctz-clock">
-        <span className="ctz-clock-caption">{copy.clocks.erik}</span>{' '}
-        <span className="ctz-clock-time" data-tone="erik" data-testid="ctz-clock-erik">
-          {formatClock(ERIK_TIME_ZONE, now, true)}
-        </span>
-      </span>
-      <span className="ctz-clock-link" aria-hidden="true">
-        {copy.clocks.link}
-      </span>
-      <span className="ctz-clock">
-        <span className="ctz-clock-caption">{copy.clocks.you}</span>{' '}
-        <span className="ctz-clock-time" data-testid="ctz-clock-you">
-          {formatClock(zone, now, true)}
-        </span>
-      </span>
-    </p>
+    <ClockPairFrame
+      live
+      copy={copy.clocks}
+      erik={formatClock(ERIK_TIME_ZONE, now, true)}
+      you={formatClock(zone, now, true)}
+    />
   );
 }
 
@@ -70,11 +63,14 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
   );
   const availability = erikAvailability(at);
   const overlap = computeOverlap(zone, at);
-  const place = zonePlace(zone, at);
-  const layout = layoutPins(place);
+  const place = zonePlace(zone);
+  const layout = layoutPins(place.pin);
 
   const erikTime = formatClock(ERIK_TIME_ZONE, at, false);
   const youTime = formatClock(zone, at, false);
+  const [detectedLead, detectedTail] = (
+    zone === autoZone ? copy.location.detectedAuto : copy.location.detectedManual
+  ).split(ZONE_SLOT);
   const overlapPhrase = contactHoursPhrase(copy.hours, overlap.hours);
   const slot = overlap.bestSlot;
   const slotLine = slot
@@ -93,12 +89,12 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
       data-testid="contact-timezone"
     >
       <div className="ctz-status" data-online={availability.online} data-testid="ctz-status">
-        <p className="ctz-banner">
+        <BannerFrame copy={copy}>
           <StatusDot className="ctz-dot" blink={availability.online} />
           {availability.online
             ? copy.status.online
             : fillCopy(copy.status.offHours, { hours: availability.hoursUntilBack })}
-        </p>
+        </BannerFrame>
         <ClockPair copy={copy} active={active} zone={zone} />
       </div>
 
@@ -116,7 +112,9 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
             caption: fillCopy(copy.map.erikLabel, { code: ERIK_PIN.code }),
             time: erikTime,
           },
-          you: { caption: fillCopy(copy.map.youLabel, { code: place.code }), time: youTime },
+          you: place.pin
+            ? { caption: fillCopy(copy.map.youLabel, { code: place.pin.code }), time: youTime }
+            : null,
         }}
       />
 
@@ -128,9 +126,14 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
           </strong>
         </p>
         <p className="ctz-detected" data-testid="ctz-detected">
-          {fillCopy(zone === autoZone ? copy.location.detectedAuto : copy.location.detectedManual, {
-            zone,
-          })}
+          {detectedLead}
+          {(zone.match(ZONE_SEGMENTS) ?? [zone]).map((part) => (
+            <Fragment key={part}>
+              {part}
+              <wbr />
+            </Fragment>
+          ))}
+          {detectedTail}
         </p>
         <ZoneCombobox
           copy={copy}
@@ -139,7 +142,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
             setZone(picked);
             announce(
               fillCopy(copy.announce, {
-                place: zonePlace(picked, at).name,
+                place: zonePlace(picked).name,
                 erik: erikTime,
                 you: formatClock(picked, at, false),
               }),

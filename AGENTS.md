@@ -36,7 +36,7 @@ Search `docs/decisions/`, `docs/plans/` and `docs/policy-test-ledger.md`. Read o
 | `pnpm typecheck` | TypeScript strict check |
 | `pnpm verify:static` | Static gates only, in seconds. Run after each edit. It does not clear a push |
 | `pnpm ci:local` (alias `pnpm verify`) | Static gates, then tests with coverage |
-| `pnpm ci:full [--linux]` | Every CI check that runs locally, one stage at a time |
+| `pnpm ci:full [--linux]` | Every CI check that runs locally, one stage at a time; after a red run, what failed runs first, `--fresh` ignores that |
 | `pnpm regenerate` | Rewrites generated files. Run before a commit and after a conflict in one |
 | `pnpm check:mutation-changed` | Mutation score of changed source files |
 

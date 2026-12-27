@@ -4,14 +4,12 @@ import { ExternalLink } from '@/components/ExternalLink';
 import { IconContact } from '@/components/Icons';
 import { Module } from '@/components/Module';
 import { contactContent } from '@/content/contact';
-import { timezonePlaceholderRows } from '@/content/contact-rules';
 import { copyFeedback } from '@/content/copy-button';
 import { profilePresentation } from '@/content/profile';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { contactChrome, EXTERNAL_LINK_GLYPH } from '@/content/terminal-chrome';
-import { ERIK_PIN } from '@/content/world-map';
 import { Panel } from '@/design-system';
 import { ContactFormLazy } from '@/features/contact/ui/ContactForm';
 import { ContactCopyButton } from '@/features/contact/ui/ContactForm/ContactCopyButton.client';
@@ -165,10 +163,7 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
           >
             <div className="ab-body">
               <ContactTimezoneLazy copy={timezone}>
-                <ContactTimezoneStatic
-                  loadingLabel={timezone.loading}
-                  placeholderRows={timezonePlaceholderRows(timezone.map, ERIK_PIN.code)}
-                />
+                <ContactTimezoneStatic copy={timezone} />
               </ContactTimezoneLazy>
             </div>
           </Panel>

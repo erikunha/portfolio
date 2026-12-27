@@ -7,10 +7,12 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const PHONE = { width: WIDTH.PHONE_COMPACT, height: 812 };
 const QUESTION = 'what does Erik build?';
 const OPENING = 'Erik builds agent platforms.';
+const UNPUNCTUATED = OPENING.replace('.', '');
 const ANSWER = `${OPENING} He writes eval harnesses and guardrails for production language model systems. Every prompt change runs an evaluation before it ships, and the results are kept with the change.`;
 const HELD = '[role="log"] [data-held]';
 const TYPED = `${SHELL_SELECTOR.output}[aria-hidden="true"]`;
 const HISTORY_COMMANDS = 8;
+const DRAG_HISTORY_COMMANDS = 2;
 const TYPING_TIMEOUT_MS = 20_000;
 const SUBPIXEL_PX = 1;
 const DRAG_PX = 8;
@@ -45,7 +47,7 @@ async function pushAndAwaitTyped(
   push: (text: string) => Promise<void>,
   marker: string,
 ) {
-  await push(`${OPENING} ${marker}. `);
+  await push(`${UNPUNCTUATED} ${marker} `);
   await expect(page.locator(TYPED)).toContainText(marker, { timeout: TYPING_TIMEOUT_MS });
   await settleFrames(page);
 }
@@ -63,7 +65,7 @@ test('a slow drag up holds while the answer is typed, and the end is followed ag
   await page.setViewportSize(PHONE);
   const chunked = await installChunkedAsk(page);
   await openShell(page);
-  for (let run = 0; run < HISTORY_COMMANDS; run += 1) await askShell(page, 'help');
+  for (let run = 0; run < DRAG_HISTORY_COMMANDS; run += 1) await askShell(page, 'help');
   await askShell(page, QUESTION);
   await expect.poll(chunked.requests).toBe(1);
   for (let sentence = 0; sentence < FILLER_SENTENCES; sentence += 1) {

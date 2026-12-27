@@ -213,7 +213,14 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
   },
   'evals/ask/redis-publish.ts': { [PUBLISH]: ['publishAggregate', 'publishWithCredentials'] },
   'evals/ask/retired-claims.ts': {
-    [REPORTED]: ['wordDigest', 'withheldHits', 'stated', 'RETIRED_CLAIMS'],
+    [REPORTED]: [
+      'wordDigest',
+      'withheldHits',
+      'NAME_PHRASES',
+      'DESCRIPTION_PHRASES',
+      'stated',
+      'RETIRED_CLAIMS',
+    ],
   },
   'evals/ask/truncation.ts': { [FIGURE]: ['isTruncatedAnswer', 'countTruncated'] },
   'evals/ask/types.ts': { [VALIDATES]: ['CalibrationCaseSchema', 'CalibrationResultSchema'] },

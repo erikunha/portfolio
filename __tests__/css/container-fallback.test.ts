@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = path.resolve(__dirname, '../..');
 const STYLE_DIRS = ['app', 'components', 'design-system', 'features'];
 const LAYOUT_PROPERTY =
-  /^(display|grid|grid-template.*|grid-column|grid-row|grid-area|flex|flex-direction|flex-wrap|flex-basis|columns|column-count)$/;
+  /^(display|grid|grid-template.*|grid-column|grid-row|grid-area|flex|flex-direction|flex-wrap|flex-basis|columns|column-count|white-space)$/;
 const WIDENS = /min-width|width\s*>|<=?\s*width/;
 const NO_FALLBACK_WITHOUT_CONTAINERS: readonly string[] = [
   'features/links/ui/links-cards.css: .links-watch { grid-template-columns } in @container (min-width: 37.5rem)',

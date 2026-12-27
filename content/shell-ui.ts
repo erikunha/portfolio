@@ -58,7 +58,8 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     thinkingElapsed: '[ thinking {seconds}s ]',
     stderrCommand: 'ask:',
     timeoutName: 'timeout',
-    timeoutBody: 'the model went quiet for {seconds}s. The answer is incomplete.',
+    timeoutBody: 'the model went quiet for {seconds}s.',
+    incomplete: 'The answer is incomplete.',
     retry: '[ RETRY ]',
     retryLabel: 'Retry the last question',
     tryPrefix: 'try:',
@@ -75,7 +76,8 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     thinkingElapsed: '[ pensando {seconds}s ]',
     stderrCommand: 'ask:',
     timeoutName: 'timeout',
-    timeoutBody: 'o modelo ficou em silêncio por {seconds}s. A resposta está incompleta.',
+    timeoutBody: 'o modelo ficou em silêncio por {seconds}s.',
+    incomplete: 'A resposta está incompleta.',
     retry: '[ TENTAR DE NOVO ]',
     retryLabel: 'Tentar de novo a última pergunta',
     tryPrefix: 'tente:',
@@ -318,7 +320,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     accuracy:
       'As respostas de IA são geradas pelo Claude a partir do conteúdo público do Erik e podem estar erradas. Confira o que for importante.',
     privacy:
-      'Pergunta e resposta ficam 90 dias. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic. Excluir conversa no recibo sob a última resposta apaga a conversa inteira, ou envie email para',
+      'Pergunta e resposta ficam 90 dias. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic. Excluir conversa no recibo sob a última resposta apaga a conversa inteira, ou escreva para',
     email: EMAIL_ADDRESS,
     emailHref: `mailto:${EMAIL_ADDRESS}`,
     technicalPrivacy: 'Se você é técnico, pode também enviar seu request ID (no header',

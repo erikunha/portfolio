@@ -78,7 +78,27 @@ function heroFaults(page: Page) {
           }
         }
       }
-      return { split, outside, measured };
+      const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+      const alone: string[] = [];
+      for (const link of column.querySelectorAll('.hero-actions > a')) {
+        let letter: DOMRect | undefined;
+        let arrow: DOMRect | undefined;
+        const texts = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+        for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+          for (const match of (node.textContent ?? '').matchAll(/\S/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + 1);
+            const rect = [...range.getClientRects()].find((box) => box.width > 1);
+            if (match[0] === '↗') arrow = rect;
+            else if (!arrow) letter = rect ?? letter;
+          }
+        }
+        if (arrow && letter && Math.abs(middle(arrow) - middle(letter)) > letter.height / 2) {
+          alone.push(link.textContent ?? '');
+        }
+      }
+      return { split, outside, alone, measured };
     });
 }
 
@@ -101,6 +121,7 @@ for (const { text, widths } of SIZES) {
           faults.split,
           'a button word, or a word that fits the column, runs over two lines',
         ).toEqual([]);
+        expect(faults.alone, 'a button arrow sits alone on its line').toEqual([]);
         expect(
           faults.outside,
           'these words paint over a neighbour: they leave their tile, button or column',

@@ -7,6 +7,7 @@ export const ShellStatesSchema = z.object({
   stderrCommand: text,
   timeoutName: text,
   timeoutBody: text,
+  incomplete: text,
   retry: text,
   retryLabel: text,
   tryPrefix: text,
