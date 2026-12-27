@@ -42,6 +42,7 @@ export const DOCKER = 'docker';
 const DOCKER_OK = 0;
 const ORPHAN_FORMAT = `{{.ID}} {{.Label "${CONTAINER_LABEL_KEY}"}}`;
 const SWEEP_TIMEOUT_MS = 30_000;
+const NO_SUCH_PROCESS = 'ESRCH';
 const BYTES_PER_KIB = 1024;
 const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
 const PLAYWRIGHT_LIST_BUFFER_MIB = 256;
@@ -395,7 +396,7 @@ const isAlive = (pid: number): boolean => {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return (error as NodeJS.ErrnoException).code !== NO_SUCH_PROCESS;
   }
 };
 
@@ -411,5 +412,7 @@ export function sweepOrphanContainers(
     const [id, runId] = line.trim().split(' ');
     return id && runId && !alive(Number(runId)) ? [id] : [];
   });
-  if (orphans.length > 0) run(['rm', '--force', '--volumes', ...orphans]);
+  if (orphans.length > 0) {
+    run(['rm', '--force', '--volumes', ...orphans], { timeoutMs: SWEEP_TIMEOUT_MS });
+  }
 }

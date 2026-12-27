@@ -511,4 +511,20 @@ describe('containers of a run that is gone', () => {
     );
     expect(calls.slice(1)).toEqual([['rm', '--force', '--volumes', 'aaa']]);
   });
+
+  it('are told by a process id that no longer exists, and nothing else counts as gone', () => {
+    const ended = spawnSync(process.execPath, ['--version']).pid;
+    const initProcess = 1;
+    const labels = [ended, process.pid, initProcess, 'by-hand', '999999999999'];
+    const calls: { args: string[]; options: DockerCallOptions | undefined }[] = [];
+    sweepOrphanContainers((args, options) => {
+      calls.push({ args, options });
+      const listed = labels.map((label, index) => `container${index} ${label}`).join('\n');
+      return { status: 0, stdout: args[0] === 'ps' ? listed : '' };
+    });
+    const removal = calls[1];
+    expect(calls).toHaveLength(2);
+    expect(removal?.args).toEqual(['rm', '--force', '--volumes', 'container0']);
+    expect(removal?.options?.timeoutMs).toBeGreaterThan(0);
+  });
 });
