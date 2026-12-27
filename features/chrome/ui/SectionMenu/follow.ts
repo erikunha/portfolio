@@ -25,17 +25,17 @@ export async function follow(panel: HTMLElement, source: string) {
 
   const zoom = (direction: PlaybackDirection) => {
     const view = panel.querySelector('.wm-view');
-    const box = view?.getBoundingClientRect();
-    if (!box?.width || document.body.dataset.motion === 'reduce') return;
+    if (!view || document.body.dataset.motion === 'reduce') return;
+    const box = view.getBoundingClientRect();
     const page = `translate(${-box.left}px, ${-box.top}px) scale(${innerWidth / box.width}, ${innerHeight / box.height})`;
-    return view?.animate([{ transform: page }, { transform: 'none' }], { ...ZOOM, direction })
+    return view.animate?.([{ transform: page }, { transform: 'none' }], { ...ZOOM, direction })
       .finished;
   };
 
   const idOf = (node: unknown, within: string) =>
     (node as Element | null)?.closest<HTMLElement>(within)?.dataset.sec;
   const point = (event: PointerEvent) =>
-    show(idOf(document.elementFromPoint?.(event.clientX, event.clientY), PICKABLE));
+    show(idOf(document.elementFromPoint(event.clientX, event.clientY), PICKABLE));
   const options = { signal: listening.signal, capture: true };
   panel.addEventListener('pointerdown', point, options);
   panel.addEventListener('pointermove', point, options);
@@ -49,10 +49,10 @@ export async function follow(panel: HTMLElement, source: string) {
     options,
   );
 
-  show(here ?? idOf(panel.querySelector('.wm-item'), PICKABLE));
+  show(here);
+  zoom('normal');
 
   return {
-    enter: () => zoom('normal'),
     leave: () => {
       show(chosen ?? here);
       return zoom('reverse');

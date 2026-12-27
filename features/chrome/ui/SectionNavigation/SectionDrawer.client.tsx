@@ -32,7 +32,6 @@ const EXITING_ATTRIBUTE = 'data-exiting';
 const SECTION_LINK = 'a[data-sec]';
 const PAGE_LINKS = '.wm-links a';
 const NATIVE_OPEN_SELECTOR = ':popover-open';
-const CLOSE_PATH = 'M2 2l10 10M12 2L2 12';
 
 function markCurrentPage(panel: HTMLElement) {
   for (const link of panel.querySelectorAll<HTMLAnchorElement>(PAGE_LINKS)) {
@@ -78,9 +77,8 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     import('@/features/chrome/ui/SectionMenu/follow')
       .then(({ follow }) => follow(panel, viewSource))
       .then((followed) => {
-        if (closed) return followed.stop();
-        follower = followed;
-        followed.enter();
+        if (closed) followed.stop();
+        else follower = followed;
       }, reportError);
     return () => {
       closed = true;
@@ -96,10 +94,7 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
       panel.inert = true;
       panel.show();
       settleDrawer();
-      let settled = false;
       const done = () => {
-        if (settled) return;
-        settled = true;
         settleExitRef.current = null;
         panel.removeAttribute(EXITING_ATTRIBUTE);
         panel.inert = false;
@@ -267,9 +262,6 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
               popoverTargetAction="hide"
               onClick={() => closeDrawer(true)}
             >
-              <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-                <path d={CLOSE_PATH} />
-              </svg>
               {copy.closeText}
             </button>
             <DrawerMotionControl />
