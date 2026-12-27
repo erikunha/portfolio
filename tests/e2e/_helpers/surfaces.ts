@@ -5,7 +5,7 @@ const SCROLL_STEP_PX = 600;
 const FRAMES_PER_SCROLL_STEP = 2;
 const MOTION_MOUNTED = 'html.type-reveal-ready';
 const DEFERRED_ISLAND_HOST = '.ctz-host';
-const DEFERRED_ISLAND = '[data-testid="contact-timezone"]';
+export const DEFERRED_ISLAND = '[data-testid="contact-timezone"]';
 const ISLAND_LOAD_TIMEOUT_MS = 20_000;
 const OPAQUE_ALPHA = 1;
 const HAIRLINE_PX = 2;
