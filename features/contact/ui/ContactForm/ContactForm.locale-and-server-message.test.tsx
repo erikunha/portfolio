@@ -95,7 +95,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
     }
   });
 
-  it('unlocks the fields once the send fails', async () => {
+  it('keeps the typed name once the send fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ ok: false }, { status: 500 })),

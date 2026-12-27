@@ -23,7 +23,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form refused by the server (%
     vi.unstubAllGlobals();
   });
 
-  it('keeps the text and offers the email address when the server refuses the message', async () => {
+  it('says the message was not sent, keeps the text and offers the email address', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -40,6 +40,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form refused by the server (%
     await flushMicrotasks();
 
     const alert = form.getByRole('alert');
+    expect(alert.textContent).toContain(copy.errors.requestFailed);
     expect(alert.textContent).toContain(copy.form.retained);
     expect(within(alert).getByRole('link').getAttribute('href')).toContain(
       `mailto:${copy.section.email}`,
