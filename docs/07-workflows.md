@@ -6,9 +6,10 @@
 
 - Use `.nvmrc` for the local Node version. `package.json` accepts only that major, which is also what Vercel builds and runs with, requires pnpm 10+, and pins the package manager to `pnpm@10.34.10`.
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
-  One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles, and `patches/web-vitals@6.2.3.patch`, which keeps a queued LCP entry when the view ends early.
+  One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
   A Next bump follows [Upgrading Next](#upgrading-next); `scripts/__tests__/next-polyfill-patch.test.ts` fails until the patch matches the installed version.
+  `patches/web-vitals@6.2.3.patch` is applied too. It keeps a queued LCP entry when a page view ends early, and a `web-vitals` bump must remake or drop it.
 - A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation needs Redis and fails closed without it. The contact form sends the message with no stored copy when Redis is missing, up to a cap per server instance. See doc 05 for each failure mode.
 
 ## Local development
