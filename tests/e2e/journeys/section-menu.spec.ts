@@ -109,3 +109,28 @@ test('Escape twice in a row leaves the menu closed and the page unlocked', {
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
+
+test('a menu reopened while it is leaving stays open', { tag: '@cross-browser' }, async ({
+  page,
+}) => {
+  await openMenu(page);
+  await openSectionMenu(page);
+  await expect(page.locator(SHOWN)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.locator(OPENER).first().click();
+  await expect
+    .poll(() =>
+      page.locator(DRAWER).evaluate((menu) => menu.getAnimations({ subtree: false }).length),
+    )
+    .toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .locator(`${DRAWER} .wm-view`)
+        .evaluate(
+          (view) => view.getAnimations().filter((one) => one.playState === 'running').length,
+        ),
+    )
+    .toBe(0);
+  expect(await page.locator(DRAWER).evaluate((menu) => menu.matches(':modal'))).toBe(true);
+});

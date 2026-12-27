@@ -5,6 +5,11 @@ vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
 
 const address = { locale: 'pt', size: 'phone', kind: 'window', file: 'bio.webp' };
 
+const release = (manifest: object, picture = new Uint8Array([1])) =>
+  vi.fn(async (url: string, _init?: RequestInit) =>
+    url.endsWith('manifest.json') ? Response.json(manifest) : new Response(picture),
+  );
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -32,10 +37,33 @@ describe('menu shot store', () => {
   it('ignores the local store on the deployed site', async () => {
     vi.stubEnv('MENU_SHOTS_DIR', '/nowhere');
     vi.stubEnv('VERCEL', '1');
-    const fetched = vi.fn(async () => new Response(new Uint8Array([1])));
+    const fetched = release({ prefix: '42-1' });
     vi.stubGlobal('fetch', fetched);
     expect(await shotBytes(address)).toEqual(new Uint8Array([1]));
-    expect(fetched).toHaveBeenCalledOnce();
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the picture the manifest points at', async () => {
+    const fetched = release({ prefix: '42-1' });
+    vi.stubGlobal('fetch', fetched);
+    await shotBytes(address);
+    expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
+      'manifest.json',
+      '42-1-pt-phone-window-bio.webp',
+    ]);
+  });
+
+  it.each([
+    ['a manifest without a prefix', {}],
+    ['a prefix that leaves the release', { prefix: '../other' }],
+  ])('answers nothing for %s', async (_case, manifest) => {
+    vi.stubGlobal('fetch', release(manifest));
+    expect(await shotBytes(address)).toBeNull();
+  });
+
+  it('refuses a picture larger than its limit', async () => {
+    vi.stubGlobal('fetch', release({ prefix: '42-1' }, new Uint8Array(600_000)));
+    expect(await shotBytes(address)).toBeNull();
   });
 
   it('answers nothing when the release has no such picture', async () => {

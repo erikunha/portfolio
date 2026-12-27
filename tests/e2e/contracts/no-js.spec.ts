@@ -79,6 +79,18 @@ test.describe('home with JavaScript off', { tag: '@cross-browser' }, () => {
     ).toBeHidden();
   });
 
+  for (const path of ['/', '/pt']) {
+    test(`a section chosen in the menu on ${path} is the one on screen`, async ({ page }) => {
+      await page.goto(path);
+      await page.locator(`${MENU_TRIGGER}:visible`).first().click();
+      const menu = page.locator('#section-drawer');
+      await menu.locator('.wm-item[data-sec="sec-projects"]').click();
+      await expect(page).toHaveURL(/#sec-projects$/);
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#sec-projects h2').first()).toBeInViewport();
+    });
+  }
+
   test('the section menu opens, its links work and no empty window is drawn', async ({ page }) => {
     await page.goto('/pt');
     await page.locator(`${MENU_TRIGGER}:visible`).first().click();

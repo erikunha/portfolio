@@ -330,7 +330,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-template: repeat(5, auto) / 190fr 168fr;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -436,7 +436,7 @@
 
   @media (height >= 53rem) {
     .wm-names ul {
-      touch-action: none;
+      touch-action: pinch-zoom;
     }
   }
 
@@ -503,7 +503,7 @@
 
     .wm-names ul {
       display: block;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
     }
 
     .wm .wm-item {

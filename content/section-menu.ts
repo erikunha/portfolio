@@ -19,8 +19,8 @@ export const SECTION_MENU_LINES: Readonly<Record<string, Localized>> = {
     'Aberto a remoto no mundo todo, híbrido ou presencial.',
   ),
   'sec-live-metrics': line(
-    '95% eval pass rate. 100% of prompt injections refused.',
-    '95% de acerto nas evals. 100% das injeções recusadas.',
+    'Eval pass rate and prompt injections refused, measured.',
+    'Acerto nas evals e injeções recusadas, medidos.',
   ),
   'sec-projects': line(
     'A re-render fix, merged into a library with about 2.3M weekly downloads.',

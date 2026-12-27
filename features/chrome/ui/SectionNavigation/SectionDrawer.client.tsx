@@ -95,6 +95,7 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
       panel.show();
       settleDrawer();
       const done = () => {
+        if (settleExitRef.current !== done) return;
         settleExitRef.current = null;
         panel.removeAttribute(EXITING_ATTRIBUTE);
         panel.inert = false;
@@ -161,6 +162,11 @@ const subscribeNothing = () => () => undefined;
 function MenuNames() {
   const { chrome, copy, route, locale } = useSectionNavigation();
   const currentId = useCurrentSection();
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const onSectionsPage = useSyncExternalStore(
     subscribeNothing,
     () => route === LOCALE_HOME_PATH[locale],
@@ -173,7 +179,7 @@ function MenuNames() {
           <li key={id}>
             <NavItem
               className="wm-item"
-              href={href}
+              href={hydrated ? href : href.replace('#', `?menu=${id}#`)}
               current={onSectionsPage && id === currentId}
               data-sec={id}
               data-on={index === 0 ? '' : undefined}
@@ -200,14 +206,8 @@ function MenuLinks() {
     <nav className="wm-links" aria-label={copy.otherPagesLabel}>
       {chrome.navigation.siteLinks.map(({ label, shortLabel, href, external, accessibleName }) => (
         <a key={href} href={href} aria-label={accessibleName} {...externalLinkProps(external)}>
-          {shortLabel ? (
-            <>
-              <span className="wm-long">{label}</span>
-              <span className="wm-short">{shortLabel}</span>
-            </>
-          ) : (
-            label
-          )}
+          <span className={shortLabel && 'wm-long'}>{label}</span>
+          <span className="wm-short">{shortLabel}</span>
         </a>
       ))}
     </nav>
