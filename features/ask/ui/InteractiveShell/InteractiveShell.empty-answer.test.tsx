@@ -15,12 +15,18 @@ const WORDS = {
     complete: 'answer complete',
     noAnswer: 'error: no answer came back. Try again.',
     retry: 'Retry the last question',
+    notStarted: 'ask: 500 no answer came back. Try again.',
+    cut: 'error: server words',
+    writeTo: 'or write to',
   },
   [SITE_LOCALE.pt]: {
     empty: '(resposta vazia. Tente de novo.)',
     complete: 'resposta completa',
     noAnswer: 'erro: a resposta não chegou. Tente de novo.',
     retry: 'Tentar de novo a última pergunta',
+    notStarted: 'ask: 500 a resposta não chegou. Tente de novo.',
+    cut: 'erro: server words',
+    writeTo: 'ou escreva para',
   },
 };
 
@@ -32,8 +38,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function ask(locale: SiteLocale, body: string) {
-  const fetchMock = vi.fn(async () => new Response(body));
+async function ask(locale: SiteLocale, reply: string | (() => Response)) {
+  const fetchMock = vi.fn(async () => (typeof reply === 'string' ? new Response(reply) : reply()));
   vi.stubGlobal('fetch', fetchMock);
   const { InteractiveShell } = await import('./InteractiveShell.client');
   mounted = await mountClient(
@@ -62,6 +68,37 @@ describe.each(Object.values(SITE_LOCALE))('a question that brought no text (%s)'
     const { view, user, fetchMock } = await ask(locale, `${STREAM_ERR_SENTINEL}server words`);
 
     expect(view.getByRole('log').textContent).toContain(words.noAnswer);
+    await act(async () => user.click(view.getByRole('button', { name: words.retry })));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [
+      'the server gave up after some text',
+      () => new Response(`Erik${STREAM_ERR_SENTINEL}server words`),
+      'cut',
+      false,
+    ],
+    [
+      'the server gave up before any text',
+      () => new Response(`${STREAM_ERR_SENTINEL}server words`),
+      'noAnswer',
+      true,
+    ],
+    [
+      'the stream never started',
+      () => Response.json({ error: 'server words' }, { status: 500 }),
+      'notStarted',
+      true,
+    ],
+    ['the answer had no body', () => new Response(null), 'noAnswer', false],
+  ] as const)('offers to ask again when %s', async (_name, reply, sentence, writeTo) => {
+    const { view, user, fetchMock } = await ask(locale, reply);
+    const log = view.getByRole('log');
+
+    expect(log.textContent).toContain(words[sentence]);
+    expect(log.textContent?.includes(words.writeTo)).toBe(writeTo);
+    expect(view.getByRole('status').textContent).not.toContain(words.complete);
     await act(async () => user.click(view.getByRole('button', { name: words.retry })));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

@@ -86,7 +86,7 @@ describe('the words that end a question reach assistive tech once', () => {
   }
 
   it.each<[string, () => Response | Promise<Response>, string]>([
-    ['a refusal by the server', () => Response.json({ error: FAILURE }, { status: 500 }), FAILURE],
+    ['a refusal by the server', () => Response.json({ error: FAILURE }, { status: 403 }), FAILURE],
     [
       'a rate limit',
       () =>

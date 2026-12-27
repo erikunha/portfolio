@@ -94,11 +94,6 @@ const ended = (words: string, partial = '', line = words): Outcome => ({
 });
 const failed = (words: string, partial = ''): Outcome =>
   ended(words, partial, `${ui.errorPrefix} ${words}`);
-const unanswered = ended(
-  ui.bodyUnavailable,
-  '',
-  `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}`,
-);
 const gaveUp = (partial: string): Outcome => {
   const words = partial ? `${timedOut} ${states.incomplete}` : timedOut;
   return ended(
@@ -339,6 +334,13 @@ const replyOf = (name: string, response: () => Response, outcome: Outcome): Endi
 
 const limited = `${fillShellState(states.slowDown, { left: `${LIMIT_WAIT_S} ${states.secondsUnit}` })}. ${states.localCommands}`;
 const hint = `${states.tryPrefix} ${states.tryCommand} ${states.trySuffix} ${ui.email}`;
+const unanswered = ended(
+  ui.bodyUnavailable,
+  '',
+  `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}${hint}`,
+);
+const cutShort = (partial: string): Outcome =>
+  ended(FAILURE, partial, `${ui.errorPrefix} ${FAILURE} ${states.retry}`);
 
 const ENDINGS: Ending[] = [
   replyOf(
@@ -362,7 +364,11 @@ const ENDINGS: Ending[] = [
       `${states.stderrCommand} ${HTTP_STATUS.internalServerError} ${ui.serverError}${hint}`,
     ),
   ),
-  replyOf('an empty body', () => new Response(null), failed(ui.bodyUnavailable)),
+  replyOf(
+    'an empty body',
+    () => new Response(null),
+    ended(ui.bodyUnavailable, '', `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}`),
+  ),
   {
     name: 'the network going offline',
     keepsStreamOpenWhileTyping: true,
@@ -393,7 +399,7 @@ const ENDINGS: Ending[] = [
     expected: (moment) => {
       if (moment === Moment.After) return answered();
       const partial = receivedAt(moment);
-      return partial ? failed(FAILURE, partial) : unanswered;
+      return partial ? cutShort(partial) : unanswered;
     },
     happen: async (moment, stage) => {
       if (moment === Moment.Unanswered) await stage.act(() => stage.wire().respond(errorFrame));

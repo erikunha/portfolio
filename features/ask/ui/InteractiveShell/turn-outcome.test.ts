@@ -63,13 +63,30 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
   });
 
   it('shows the sentence of a server error as it came', () => {
-    expect(decide({ type: 'serverError', message: SERVER_TEXT }, PARTIAL)).toEqual(
-      failed(SERVER_TEXT),
-    );
+    expect(decide({ type: 'serverError', message: SERVER_TEXT }, PARTIAL)).toEqual({
+      ...failed(SERVER_TEXT),
+      detail: { retry: COMMAND },
+    });
   });
 
   it('offers to ask again when the server gave up before any text', () => {
     expect(decide({ type: 'serverError', message: SERVER_TEXT })).toEqual({
+      message: ENDING_WORDS[locale].noAnswer,
+      error: true,
+      detail: { retry: COMMAND, hint: true },
+    });
+  });
+
+  it('offers to ask again when the stream never started, and keeps the way to write', () => {
+    expect(rejected(500, SERVER_TEXT)).toEqual({
+      message: ENDING_WORDS[locale].noAnswer,
+      error: true,
+      detail: { prefix: `${states.stderrCommand} 500`, hint: true, retry: COMMAND },
+    });
+  });
+
+  it('offers to ask again when the answer had no body', () => {
+    expect(decide({ type: 'noBody' })).toEqual({
       message: ENDING_WORDS[locale].noAnswer,
       error: true,
       detail: { retry: COMMAND },
@@ -122,17 +139,12 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
     ['the server sentence', 400, SERVER_TEXT, SERVER_TEXT, false],
     ['the too long sentence for an empty 413', 413, '', ui.requestTooLarge, false],
     ['the generic sentence and the hint for an empty 503', 503, '', ui.serverError, true],
-    ['the server sentence and the hint for a 500', 500, SERVER_TEXT, SERVER_TEXT, true],
   ])('shows %s when the request is rejected', (_name, status, detail, message, hint) => {
     expect(rejected(status, detail)).toEqual({
       message,
       error: true,
       detail: { prefix: `${states.stderrCommand} ${status}`, hint },
     });
-  });
-
-  it('says no answer came back when a success has no body', () => {
-    expect(decide({ type: 'noBody' })).toEqual(failed(ui.bodyUnavailable));
   });
 
   it('names a connection failure while the browser is online', () => {

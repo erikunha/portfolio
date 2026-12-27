@@ -58,6 +58,9 @@ test.describe('a stream that fails mid answer', { tag: '@cross-browser' }, () =>
       `${ui.errorPrefix} ${EN.interrupted}`,
     );
     await expect(page.locator(SHELL_SELECTOR.error)).not.toContainText(STREAM_ERR_SENTINEL);
+    await expect(
+      page.locator(SHELL_SELECTOR.error).getByRole('button', { name: states.retryLabel }),
+    ).toBeVisible();
     await expect(page.locator(SHELL_SELECTOR.receipt)).toContainText(CHUNKED_FIRST_REFERENCE);
     await expect(page.locator(SHELL_SELECTOR.loading)).toHaveCount(0);
     await expect(page.locator(SHELL_SELECTOR.caret)).toHaveCount(0);
@@ -76,6 +79,7 @@ test.describe('a stream that fails mid answer', { tag: '@cross-browser' }, () =>
     await expect(
       page.locator(SHELL_SELECTOR.error).getByRole('button', { name: states.retryLabel }),
     ).toBeVisible();
+    await expect(page.locator(SHELL_SELECTOR.hint)).toContainText(states.trySuffix);
     await expect(page.locator(SHELL_SELECTOR.output).filter({ hasText: ui.aiLabel })).toHaveCount(
       0,
     );

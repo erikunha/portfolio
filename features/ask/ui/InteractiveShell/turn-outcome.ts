@@ -2,6 +2,7 @@ import { serverErrorCore } from '@/content/server-error-core';
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
+import { HTTP_INTERNAL_SERVER_ERROR } from '@/lib/http/http-status';
 import { GUARD_ABORT_PREFIX, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
 import { type FailureDetail, failureForResponse } from './settled-lines';
@@ -35,7 +36,8 @@ function serverFailure(
 ): TurnOutcome {
   if (message.startsWith(GUARD_ABORT_PREFIX)) return failed(ui.answerWithheld);
   if (message.startsWith(REFUSAL_PREFIX)) return failed(message.slice(REFUSAL_PREFIX.length));
-  return turn.text ? failed(message) : failed(ui.bodyUnavailable, { retry: turn.command });
+  const retry = turn.command;
+  return turn.text ? failed(message, { retry }) : failed(ui.bodyUnavailable, { retry, hint: true });
 }
 
 export function outcomeOf(
@@ -57,10 +59,12 @@ export function outcomeOf(
         states,
         ui,
       });
-      return failed(message, detail);
+      return ending.status === HTTP_INTERNAL_SERVER_ERROR && ending.detail
+        ? failed(ui.bodyUnavailable, { ...detail, retry: turn.command })
+        : failed(message, detail);
     }
     case 'noBody':
-      return failed(ui.bodyUnavailable);
+      return failed(ui.bodyUnavailable, { retry: turn.command });
     case 'network':
       return failed(ending.online ? ui.networkError : ui.offline);
     case 'timeout': {
