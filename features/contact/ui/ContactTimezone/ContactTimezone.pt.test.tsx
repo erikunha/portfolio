@@ -54,9 +54,9 @@ describe('ContactTimezone place names in pt', () => {
   it('names the city of the time zone and its country in Portuguese', () => {
     setup();
 
-    expect(screen.getByText('Berlim / Alemanha').parentElement?.textContent).toBe(
-      'Seu fuso: Berlim / Alemanha',
-    );
+    expect(
+      screen.getByText('Berlim / Alemanha', { selector: 'strong' }).parentElement?.textContent,
+    ).toBe('Seu fuso: Berlim / Alemanha');
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
       'você: Berlim / Alemanha,',
     );

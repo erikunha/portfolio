@@ -45,6 +45,14 @@ describe('searching the city list', () => {
     expect(searchCities(PT, query, CITIES.length).ids).toContain(id);
   });
 
+  it('opens on the cities of the visitor zone, then those that share its hour', () => {
+    const { ids, total } = searchCities(PT, '', 8, 'Europe/Berlin');
+
+    expect(ids[0]).toBe('de-berlin');
+    expect(ids).toContain('de-munich');
+    expect(total).toBe(CITIES.length);
+  });
+
   it('counts every match and returns only the first ones', () => {
     expect(searchCities(PT, '', 3)).toMatchObject({ total: CITIES.length });
     expect(searchCities(PT, '', 3).ids).toHaveLength(3);

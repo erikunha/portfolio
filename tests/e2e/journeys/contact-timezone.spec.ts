@@ -363,7 +363,7 @@ test.describe('contact timezone city list on a bad network', { tag: '@cross-brow
       answers ? route.continue() : route.fulfill({ status: 500, body: '' }),
     );
     const panel = await openPanel(page);
-    const retry = panel.getByRole('button', { name: 'Try again' });
+    const retry = panel.getByRole('button', { name: '[ RETRY ]' });
     await expect(panel.getByText('The city list did not load.')).toBeVisible();
     await expect(panel.getByTestId('ctz-clock-you')).toBeVisible();
     const before = await panel.boundingBox();

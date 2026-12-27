@@ -3224,7 +3224,7 @@ export const CITIES: readonly City[] = [
     lat: 35.1,
     lon: 33.9,
     size: 3,
-    also: ['Gazimağusa'],
+    also: ['Gazimagusa'],
     zoneDefault: true,
   },
   {
@@ -7951,7 +7951,7 @@ export const CITIES: readonly City[] = [
     lat: 44.4,
     lon: 26.1,
     size: 2,
-    also: ['București'],
+    also: ['Bucuresti'],
     zoneDefault: true,
   },
   {
@@ -8890,8 +8890,8 @@ export const CITIES: readonly City[] = [
     id: 'sk-kosice',
     country: 'SK',
     zone: 'Europe/Bratislava',
-    en: 'Košice',
-    pt: 'Košice',
+    en: 'Kosice',
+    pt: 'Kosice',
     lat: 48.7,
     lon: 21.3,
     size: 3,
@@ -9279,7 +9279,7 @@ export const CITIES: readonly City[] = [
     lat: 41.8,
     lon: 60.0,
     size: 3,
-    also: ['Daşoguz'],
+    also: ['Dasoguz'],
   },
   {
     id: 'tm-turkmenbasy',

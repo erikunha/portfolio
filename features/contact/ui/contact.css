@@ -667,6 +667,20 @@
     text-align: end;
   }
 
+  .ctz-detected[data-waiting] {
+    visibility: hidden;
+  }
+
+  @container ctz (max-width: 20rem) {
+    .ctz-label-dot {
+      display: none;
+    }
+
+    .ctz-label-city {
+      display: block;
+    }
+  }
+
   .ctz-retry {
     padding: 0;
     border: 0;
@@ -681,7 +695,8 @@
     color: var(--color-text-secondary);
   }
 
-  .ctz-clock-time {
+  .ctz-clock-time,
+  .ctz-clock-link {
     font-size: var(--text-lg);
     font-weight: 700;
     white-space: nowrap;
@@ -693,6 +708,7 @@
   }
 
   .ctz-clock-link {
+    font-weight: 400;
     color: var(--color-text-secondary);
   }
 
@@ -861,6 +877,7 @@
   }
 
   .ctz-option {
+    padding-block: var(--spacing-1);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1089,7 +1106,8 @@
   }
 
   @media (min-width: theme(--viewport-phone)) {
-    .ctz-clock-time {
+    .ctz-clock-time,
+    .ctz-clock-link {
       font-size: var(--text-2xl);
     }
   }

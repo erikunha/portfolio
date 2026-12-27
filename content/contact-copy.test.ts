@@ -99,7 +99,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     en: 'The city list did not load.',
     pt: 'A lista de cidades não carregou.',
   },
-  'timezone.location.retry': { en: 'Try again', pt: 'Tentar de novo' },
+  'timezone.location.retry': { en: '[ RETRY ]', pt: '[ TENTAR DE NOVO ]' },
   'timezone.location.detectedAuto': { en: 'auto-detected', pt: 'detectado automaticamente' },
   'timezone.location.detectedManual': { en: 'set by you', pt: 'definido por você' },
   'timezone.search.label': {

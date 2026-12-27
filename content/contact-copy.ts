@@ -1,6 +1,7 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
 import { reloadLossNotice } from './reload-loss-notice';
+import { retryAction } from './retry-action';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
@@ -95,7 +96,7 @@ const timezoneLocationFor = (locale: SiteLocale) => {
     auto: pt ? 'Seu fuso: {place}' : 'Your time zone: {place}',
     picked: pt ? 'Sua cidade: {place}' : 'Your city: {place}',
     failed: pt ? 'A lista de cidades não carregou.' : 'The city list did not load.',
-    retry: pt ? 'Tentar de novo' : 'Try again',
+    retry: retryAction[locale],
     detectedAuto: pt ? 'detectado automaticamente' : 'auto-detected',
     detectedManual: pt ? 'definido por você' : 'set by you',
   };

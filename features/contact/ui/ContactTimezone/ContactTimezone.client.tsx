@@ -28,6 +28,8 @@ import { ZoneCombobox } from './ZoneCombobox';
 
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
 const PLACE_SLOT = '{place}';
+const CITY_SLOT = '{city}';
+const JOINER = /\s*·\s*$/;
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
 function ClockPair({
@@ -48,6 +50,12 @@ function ClockPair({
       you={formatClock(zone, now, true)}
     />
   );
+}
+
+function labelParts(template: string, city: string) {
+  const [lead = ''] = template.split(CITY_SLOT);
+  const joiner = JOINER.exec(lead)?.[0] ?? '';
+  return { who: lead.slice(0, lead.length - joiner.length), joiner, city };
 }
 
 function LocationLine({
@@ -82,7 +90,11 @@ function LocationLine({
           </>
         )}
       </p>
-      <p className="ctz-detected" data-testid="ctz-detected">
+      <p
+        className="ctz-detected"
+        data-testid="ctz-detected"
+        data-waiting={placeText && !onRetry ? undefined : true}
+      >
         {picked ? location.detectedManual : location.detectedAuto}
       </p>
     </>
@@ -168,12 +180,10 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
           }),
           layout,
           erik: {
-            caption: fillCopy(copy.map.erikLabel, { city: ERIK_PIN.place }),
+            ...labelParts(copy.map.erikLabel, ERIK_PIN.place),
             time: erikTime,
           },
-          you: you.name
-            ? { caption: fillCopy(copy.map.youLabel, { city: you.name }), time: youTime }
-            : null,
+          you: you.name ? { ...labelParts(copy.map.youLabel, you.name), time: youTime } : null,
         }}
       />
 
@@ -187,6 +197,7 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
         <ZoneCombobox
           copy={copy}
           cities={cities}
+          home={autoZone}
           now={at}
           onSelect={(id) => {
             const chosen = cities.file ? cityPlace(cities.file, id) : null;

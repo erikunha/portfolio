@@ -2,7 +2,7 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { fillCopy } from '@/content/contact-phrases';
 import { cityIndex, searchCities } from '@/lib/timezone/city-search';
-import { cityPlace, type Place, placeLabel } from '@/lib/timezone/place-lookup';
+import { cityPlace, type Place, placeLabel, zonePlaceName } from '@/lib/timezone/place-lookup';
 import { formatClock } from '@/lib/timezone/zones';
 import type { useCities } from './useCities.client';
 
@@ -99,11 +99,13 @@ function useAfter(delay: number, waiting: boolean, key: string) {
 export function ZoneCombobox({
   copy,
   cities,
+  home,
   now,
   onSelect,
 }: {
   copy: TimezonePanelCopy;
   cities: ReturnType<typeof useCities>;
+  home: string;
   now: Date;
   onSelect: (id: string) => void;
 }) {
@@ -119,9 +121,10 @@ export function ZoneCombobox({
     () => (file ? cityIndex(file, copy.placeLocale) : null),
     [file, copy.placeLocale],
   );
+  const homeZone = (file ? zonePlaceName(file, home)?.zone : undefined) ?? home;
   const result = useMemo(
-    () => (index ? searchCities(index, query, RESULT_LIMIT) : { ids: [], total: 0 }),
-    [index, query],
+    () => (index ? searchCities(index, query, RESULT_LIMIT, homeZone) : { ids: [], total: 0 }),
+    [index, query, homeZone],
   );
   const options = result.ids
     .map((cityId) => (file ? cityPlace(file, cityId) : null))

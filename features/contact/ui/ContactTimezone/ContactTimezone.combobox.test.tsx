@@ -76,7 +76,7 @@ describe('ContactTimezone combobox', () => {
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(field);
     expect(field).toHaveValue('');
-    expect(screen.getByText('you · Tokyo')).toBeVisible();
+    expect(screen.getByText('Tokyo').parentElement?.textContent).toBe('you ·\u00a0Tokyo');
   });
 
   it('closes on Escape without changing the zone', async () => {
