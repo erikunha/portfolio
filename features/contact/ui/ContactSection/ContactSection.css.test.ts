@@ -126,6 +126,18 @@ describe('contact layout stylesheet', () => {
     expect(declValue(labels, 'flex-direction')).toBe(FLEX_COLUMN);
   });
 
+  it('switches the panel reserve at the column width where the map labels stack', () => {
+    const [column] = rulesWithSelector(stylesheet, '.contact-timezone > .ab-body');
+    const [labels] = containerRules(stylesheet, /max-width/, '.ctz-labels');
+    const [wide] = containerRules(stylesheet, /ctz-column/, '.ctz-host');
+    const params = (rule: typeof labels) =>
+      (rule?.parent as { params?: string } | undefined)?.params;
+
+    expect(declValue(column, 'container')).toBe('ctz-column / inline-size');
+    expect(params(wide)).toBe(`ctz-column not ${params(labels)}`);
+    expect(declValue(wide, 'min-height')).toBe('var(--ctz-host-wide-min, var(--ctz-host-min, 0))');
+  });
+
   it('sizes one shared label column to the longest label in any language', () => {
     const inLayer = (selector: string) =>
       rulesWithSelector(stylesheet, selector).find(

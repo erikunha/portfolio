@@ -113,6 +113,8 @@ export const RESERVED_BAND_WIDTHS = [
   399,
   403,
   410,
+  479,
+  480,
   489,
   490,
   511,

@@ -26,6 +26,7 @@ const SERVER_DIR = '.next/server';
 const ROUTE_TRACE_PREFIX = 'app/';
 const MAX_SERVER_TRACE_BYTES = 6_000_000;
 const BYTES_PER_MB = 1_000_000;
+const REGEX_LOOKBEHIND = /\(\?<[=!]/;
 
 const { values } = parseArgs({
   options: {
@@ -86,6 +87,15 @@ try {
     `${ok ? 'OK  ' : 'FAIL'}  client chunks total ${formatBytes(totalBytes)} (${formatKb(totalBytes)}KB) / ${formatBytes(MAX_CLIENT_BYTES)} (${MAX_CLIENT_KB}KB)`,
   );
   if (!ok) failed = true;
+  const unparsable = chunks.filter((name) =>
+    REGEX_LOOKBEHIND.test(readFileSync(join(CHUNKS_DIR, name), 'utf8')),
+  );
+  if (unparsable.length > 0) {
+    failed = true;
+    console.log(
+      `FAIL  regex lookbehind in ${unparsable.sort().join(', ')}: Safari before 16.4 cannot parse the chunk, and browserslist in package.json supports Safari 15.4`,
+    );
+  }
   try {
     printGroups(sizes);
   } catch (e) {

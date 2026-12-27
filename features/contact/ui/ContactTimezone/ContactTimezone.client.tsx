@@ -26,7 +26,7 @@ import { ZoneCombobox } from './ZoneCombobox';
 type TimezoneCopy = ContactContent['timezone'];
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
 const ZONE_SLOT = '{zone}';
-const AFTER_SLASH = /(?<=\/)/;
+const ZONE_SEGMENTS = /[^/]+\/?/g;
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
 function ClockPair({ copy, active, zone }: { copy: TimezoneCopy; active: boolean; zone: string }) {
@@ -127,7 +127,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
         </p>
         <p className="ctz-detected" data-testid="ctz-detected">
           {detectedLead}
-          {zone.split(AFTER_SLASH).map((part) => (
+          {(zone.match(ZONE_SEGMENTS) ?? [zone]).map((part) => (
             <Fragment key={part}>
               {part}
               <wbr />
