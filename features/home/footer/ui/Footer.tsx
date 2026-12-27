@@ -1,7 +1,8 @@
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { dmesgLines, dmesgStatus } from '@/content/dmesg';
+import { dmesgStatus, localizedDmesgLines } from '@/content/dmesg';
 import { footerContent, footerSectionIds } from '@/content/footer';
+import { hrefLangOf } from '@/content/nav';
 import type { SiteLocale } from '@/content/site-locale';
 import { HaltClock, RebootControl, SessionCounters, SessionReceipt } from './Footer.client';
 
@@ -53,7 +54,9 @@ function SitemapLinks({ links }: { links: readonly SitemapLink[] }) {
     <ul className="sm-list">
       {links.map((link) => (
         <li key={link.href}>
-          <a href={link.href}>{link.label}</a>
+          <a href={link.href} hrefLang={hrefLangOf(link.href)}>
+            {link.label}
+          </a>
         </li>
       ))}
     </ul>
@@ -158,6 +161,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                         <a
                           className="footer-link"
                           href={connection.href}
+                          hrefLang={hrefLangOf(connection.href)}
                           {...externalLinkProps(connection.external)}
                         >
                           {connection.label}
@@ -210,7 +214,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
           </nav>
         </section>
         <ul className="footer-dmesg" aria-hidden="true">
-          {dmesgLines.map((line) => (
+          {localizedDmesgLines[locale].map((line) => (
             <li key={line.off}>
               <span className="footer-timestamp">[ {line.off.toFixed(DMESG_PRECISION)}]</span>
               <span>

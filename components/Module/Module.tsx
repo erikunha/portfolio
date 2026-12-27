@@ -14,6 +14,7 @@ export type ModuleProps = {
   id: string;
   header: string;
   mobileHeader?: string;
+  headerLang?: string;
   name?: string;
   icon?: ReactNode;
   defer?: boolean | undefined;
@@ -25,6 +26,7 @@ export function Module({
   id,
   header,
   mobileHeader,
+  headerLang = COMMAND_LANG,
   name,
   icon,
   defer = false,
@@ -65,7 +67,8 @@ export function Module({
           <span
             className="module-scroll-type hidden md:inline"
             style={scrollTypeStyle(header)}
-            lang={COMMAND_LANG}
+            lang={headerLang}
+            translate="no"
             aria-hidden={commandDecorative}
           >
             <span className="module-scroll-type-text">{header}</span>
@@ -73,7 +76,8 @@ export function Module({
           <span
             className="module-scroll-type md:hidden"
             style={scrollTypeStyle(mobileHeader ?? header)}
-            lang={COMMAND_LANG}
+            lang={headerLang}
+            translate="no"
             aria-hidden={commandDecorative}
           >
             <span className="module-scroll-type-text">{mobileHeader ?? header}</span>

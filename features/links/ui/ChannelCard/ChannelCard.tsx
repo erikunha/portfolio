@@ -2,7 +2,7 @@ import { EXTERNAL_LINK_PROPS, ExternalLink } from '@/components/ExternalLink';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { linksContent } from '@/content/links';
 import { linksUi } from '@/content/links-ui';
-import type { SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Badge, Button } from '@/design-system';
 import { formatCompact } from '@/features/links/model/format';
 import { formatRelative } from '@/features/links/model/relative-time';
@@ -57,6 +57,8 @@ function WatchMedia({ locale, latest }: WatchProps) {
   );
 }
 
+const FEED_LANG = SITE_HTML_LANG[SITE_LOCALE.pt];
+
 function LatestDetails({
   locale,
   latest,
@@ -89,12 +91,14 @@ function LatestDetails({
           href={withUtm(latest.url, 'ultimo-video-titulo')}
           data-outbound="ultimo-video-titulo"
         >
-          {latest.title}
+          <span translate="no" lang={FEED_LANG}>
+            {latest.title}
+          </span>
           <NewTabHint text={copy.opensInNewTab[locale]} />
         </ExternalLink>
       </p>
       <p className="links-watch-desc line-clamp-4" hidden={description === ''}>
-        {description}
+        {locale === SITE_LOCALE.pt ? description : copy.portugueseVideoNote[locale]}
       </p>
     </>
   );
@@ -117,7 +121,9 @@ function WatchBody({ locale, feed }: { locale: SiteLocale; feed: ChannelFeed }) 
         <span className="links-watch-glyph">
           <IconYouTube size={CHANNEL_GLYPH_PX} />
         </span>
-        <span>{channel.name}</span>
+        <span translate="no" lang={FEED_LANG}>
+          {channel.name}
+        </span>
         <span className="links-watch-handle">{channel.handle}</span>
         <span className="links-watch-counts" hidden={counts.length === 0}>
           {counts.join(' · ')}

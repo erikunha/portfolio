@@ -7,7 +7,7 @@ import { companyUrlFor } from '@/content/git-log';
 import { projectPresentation, projects } from '@/content/projects';
 import type { Project } from '@/content/schemas';
 import { SECTION_LABELS } from '@/content/section-labels';
-import type { SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, type SiteLocale } from '@/content/site-locale';
 import { PerfReceiptsSection } from '@/features/home/projects/ui/PerfReceiptsSection';
 
 const COMPANY_LABEL_PREFIX = '@ ';
@@ -78,6 +78,7 @@ export function ProjectsSection({ locale, defer }: { locale: SiteLocale; defer?:
     <Module
       id="sec-projects"
       header={presentation.command}
+      headerLang={SITE_HTML_LANG[locale]}
       variant="green"
       mobileHeader={presentation.mobileCommand}
       name={SECTION_LABELS[locale]['sec-projects']}

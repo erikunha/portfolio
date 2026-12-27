@@ -64,6 +64,7 @@ export const DawMixerCopySchema = z.object({
   loudnessLabel: DawMixerCopyTextSchema,
   peakLabel: DawMixerCopyTextSchema,
   decibelUnit: DawMixerCopyTextSchema,
+  numberLang: DawMixerCopyTextSchema,
   columns: z.object({
     id: DawMixerCopyTextSchema,
     track: DawMixerCopyTextSchema,

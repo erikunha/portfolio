@@ -6,7 +6,9 @@ const educationFor = (locale: SiteLocale): Education[] => {
   return EducationSchema.array().parse([
     {
       id: 'MBA_AI_ENG',
-      degree: 'MBA (Lato Sensu), AI Engineering, Machine Learning and Deep Learning',
+      degree: pt
+        ? 'MBA (Lato Sensu), Engenharia de IA, Machine Learning e Deep Learning'
+        : 'MBA (Lato Sensu), AI Engineering, Machine Learning and Deep Learning',
       institution: 'Instituto Infnet',
       location: pt ? 'Brasil' : 'Brazil',
       studyMode: pt ? 'on-line' : 'online',
@@ -20,7 +22,7 @@ const educationFor = (locale: SiteLocale): Education[] => {
     },
     {
       id: 'CO_OP_DIPLOMA',
-      degree: 'Web Development Co-op Diploma',
+      degree: pt ? 'Diploma de Co-op em Desenvolvimento Web' : 'Web Development Co-op Diploma',
       institution: 'Cornerstone International Community College of Canada (CICCC)',
       location: pt ? 'Vancouver, Canadá' : 'Vancouver, Canada',
       studyMode: null,
@@ -31,7 +33,7 @@ const educationFor = (locale: SiteLocale): Education[] => {
     },
     {
       id: 'BS_INFO_SYSTEMS',
-      degree: 'B.S. Information Systems',
+      degree: pt ? 'Bacharelado em Sistemas de Informação' : 'B.S. Information Systems',
       institution: 'Centro Universitário Salesiano de São Paulo (UNISAL)',
       location: pt ? 'Campinas, Brasil' : 'Campinas, Brazil',
       studyMode: null,

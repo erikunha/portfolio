@@ -8,9 +8,17 @@ import {
 } from './credentials';
 import { education } from './education';
 import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from './links';
-import { profile, profileSummary, receiptDelta, YEARS_OF_EXPERIENCE_LABEL } from './profile';
+import {
+  localizeDecimals,
+  profile,
+  profilePresentation,
+  profileSummary,
+  receiptDelta,
+  YEARS_OF_EXPERIENCE,
+  YEARS_OF_EXPERIENCE_LABEL,
+} from './profile';
 import type { Credential, Education } from './schemas';
-import { SITE_HTML_LANG, SITE_LOCALE } from './site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
 import { PHONE_NUMBER } from './social-urls';
 
@@ -18,12 +26,16 @@ export const isCompletedEducation = (entry: Education) => entry.expectedCompleti
 
 export const isSchemaCredential = (entry: Credential) => entry.label in credentialSchemaOrg;
 
-export const OG_IMAGE_PATH = '/og.png';
-const OG_IMAGE_WIDTH = 1200;
-const OG_IMAGE_HEIGHT = 630;
+export const OG_IMAGE_PATHS: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: '/og.png',
+  [SITE_LOCALE.pt]: '/og-pt.png',
+};
+export const OG_IMAGE_PATH = OG_IMAGE_PATHS[SITE_LOCALE.en];
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
 
-export function ogImage(alt: string) {
-  return { url: OG_IMAGE_PATH, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt };
+export function ogImage(alt: string, locale: SiteLocale = SITE_LOCALE.en) {
+  return { url: OG_IMAGE_PATHS[locale], width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt };
 }
 
 export const PERSON_ID = `${social.site}/#person`;
@@ -200,6 +212,24 @@ export const personSchema = {
     name: 'DevOpsDays Campinas',
     url: communityEvent[SITE_LOCALE.en].link.href,
     description: `Conference co-organizer, ${communityEvent[SITE_LOCALE.en].year}. ${communityRoleSentence}`,
+  },
+} as const;
+
+const personDescriptionPt = localizeDecimals(
+  `${profilePresentation[SITE_LOCALE.pt].summary} Mais de ${YEARS_OF_EXPERIENCE} anos em setores regulados. Resultados: latência de API ${receiptDelta('API_LATENCY')}, CSS do bundle ${receiptDelta('BUNDLE_CSS')}, TTI ${receiptDelta('TTI')}.`,
+  SITE_LOCALE.pt,
+);
+
+export const personSchemas = {
+  [SITE_LOCALE.en]: personSchema,
+  [SITE_LOCALE.pt]: {
+    ...personSchema,
+    image: `${social.site}${OG_IMAGE_PATHS[SITE_LOCALE.pt]}`,
+    description: personDescriptionPt,
+    memberOf: {
+      ...personSchema.memberOf,
+      description: `Co-organizador de conferência, ${communityEvent[SITE_LOCALE.pt].year}. ${communityEvent[SITE_LOCALE.pt].bullets[0]}`,
+    },
   },
 } as const;
 

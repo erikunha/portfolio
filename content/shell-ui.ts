@@ -35,6 +35,18 @@ export const ShellLineKind = {
 
 export { SHELL_LIMITS };
 
+const ROUTED_ELSEWHERE: readonly string[] = [
+  ShellCommand.Clear,
+  ShellCommand.Privacy,
+  ShellCommand.AskPrefix,
+];
+
+export const LOCAL_SHELL_COMMANDS: ReadonlySet<string> = new Set(
+  Object.values(ShellCommand).filter((command) => !ROUTED_ELSEWHERE.includes(command)),
+);
+
+export const shellAnswersPath = (locale: SiteLocale): string => `/shell-answers/${locale}`;
+
 export const SHELL_STATE_TOKEN = {
   seconds: '{seconds}',
   left: '{left}',
@@ -69,6 +81,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     minutesUnit: 'min',
     secondsUnit: 's',
     localCommands: 'help, contact and whoami still work.',
+    answersUnavailable: 'the answer did not load: run the command again',
     rateLimitReady: '> ready: you can ask again',
   },
   [SITE_LOCALE.pt]: {
@@ -86,6 +99,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     minutesUnit: 'min',
     secondsUnit: 's',
     localCommands: 'help, contact e whoami continuam funcionando.',
+    answersUnavailable: 'a resposta não carregou: rode o comando de novo',
     rateLimitReady: '> pronto: você já pode perguntar de novo',
   },
 };
@@ -321,11 +335,11 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
       'Pergunta e resposta ficam 90 dias. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic. Excluir conversa no recibo sob a última resposta apaga a conversa inteira, ou envie email para',
     email: EMAIL_ADDRESS,
     emailHref: `mailto:${EMAIL_ADDRESS}`,
-    technicalPrivacy: 'Se você é técnico, pode também enviar seu request ID (no header',
+    technicalPrivacy: 'Se você é técnico, pode também enviar o ID da sua requisição (no cabeçalho',
     requestIdHeader: 'X-Request-Id',
     technicalPrivacySuffix: 'da resposta) diretamente para',
     forgetEndpoint: '/api/log/forget',
-    technicalPrivacyScope: 'Qualquer request id de uma conversa apaga a conversa inteira.',
+    technicalPrivacyScope: 'Qualquer ID de requisição de uma conversa apaga a conversa inteira.',
     noscript: 'O shell interativo precisa de JavaScript. Envie um email para',
   },
 };

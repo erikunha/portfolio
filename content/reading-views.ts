@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { communityEvent } from './community';
-import { credentials } from './credentials';
+import { localizedCredentials } from './credentials';
 import {
   CvDocumentSchema,
   CvJsonLdSchema,
@@ -9,7 +9,9 @@ import {
   SummaryDocumentSchema,
 } from './cv.schema';
 import { cvCopy } from './cv-copy';
+import { aiStack, technologyLine } from './display-labels';
 import { education } from './education';
+import { FACT_SEPARATOR } from './fact-separator';
 import { gitLog, workModeLabel } from './git-log';
 import { heroContent } from './hero';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
@@ -23,7 +25,7 @@ import {
 } from './profile';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
-import { OG_IMAGE_PATH, PERSON_ID, PERSON_SAME_AS } from './seo';
+import { OG_IMAGE_HEIGHT, OG_IMAGE_PATHS, OG_IMAGE_WIDTH, PERSON_ID, PERSON_SAME_AS } from './seo';
 import { localizedPath, SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
 
@@ -50,7 +52,7 @@ const sharedViewFor = (locale: SiteLocale): ReadingViews['shared'] => {
       href: social.linkedin,
     },
     newTabHint: pt ? '(abre em uma nova guia)' : '(opens in a new tab)',
-    ogImage: { path: '/og.png', width: 1200, height: 630 },
+    ogImage: { path: OG_IMAGE_PATHS[locale], width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT },
   };
 };
 
@@ -108,7 +110,7 @@ const summaryViewFor = (locale: SiteLocale): ReadingViews['summary'] => {
     statsLabel: pt ? 'Números-chave' : 'Key numbers',
     experienceLabel: pt ? `mais de ${YEARS_OF_EXPERIENCE} anos` : YEARS_OF_EXPERIENCE_LABEL,
     projectNames: projects[locale].slice(0, SUMMARY_PROJECT_COUNT).map((project) => project.name),
-    stack: { core: profileStack.core, ai: profileStack.ai },
+    stack: { core: profileStack.core, ai: aiStack[locale] },
     stackLabels: {
       core: pt ? 'Stack principal' : 'Core stack',
       ai: pt ? 'Stack de IA' : 'AI stack',
@@ -213,7 +215,7 @@ const cvDocumentFor = (locale: SiteLocale) => {
       })),
     },
     skills: copy.skills,
-    certifications: credentials.map((entry) => ({
+    certifications: localizedCredentials[locale].map((entry) => ({
       key: entry.label,
       label: labelOf(locale, entry.label),
       value: [badgeOf(locale, entry.label), entry.evidence].join(STACK_SEPARATOR),
@@ -260,7 +262,7 @@ const summaryDocumentFor = (locale: SiteLocale) => {
   return SummaryDocumentSchema.parse({
     name: profile.displayName,
     tagline: profilePresentation[locale].headline,
-    technologyLine: profile.technologyLine,
+    technologyLine: technologyLine(locale, FACT_SEPARATOR),
     context: [
       profilePresentation[locale].location,
       profile.currentEmployer.name,
@@ -303,7 +305,7 @@ const profilePageJsonLdFor = (locale: SiteLocale, path: string, name: string) =>
       name: profile.fullName,
       jobTitle: profilePresentation[locale].title,
       url: social.site,
-      image: `${social.site}${OG_IMAGE_PATH}`,
+      image: `${social.site}${OG_IMAGE_PATHS[locale]}`,
       sameAs: PERSON_SAME_AS,
       worksFor: {
         '@type': 'Organization',

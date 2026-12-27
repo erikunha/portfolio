@@ -1,10 +1,17 @@
 import { useId } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { communityEvent } from '@/content/community';
-import { careerCredentials, credentials } from '@/content/credentials';
+import { careerCredentials, localizedCredentials } from '@/content/credentials';
 import { educationTags } from '@/content/education';
-import type { SiteLocale } from '@/content/site-locale';
+import type { Credential } from '@/content/schemas';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CommandText } from '@/features/home/career/ui/CommandText';
+
+const asWritten = (
+  text: string,
+  english: readonly Credential[],
+  field: 'badge' | 'evidence',
+): 'no' | undefined => (english.some((entry) => entry[field] === text) ? 'no' : undefined);
 
 export function CredentialsSection({
   locale,
@@ -20,8 +27,12 @@ export function CredentialsSection({
   const { link: eventLink } = event;
   const { certifications, education, community, prompt, statusMarker } = careerCredentials[locale];
   const groups = [
-    { ...certifications, entries: credentials },
-    { ...education, entries: educationTags(locale) },
+    {
+      ...certifications,
+      entries: localizedCredentials[locale],
+      english: localizedCredentials[SITE_LOCALE.en],
+    },
+    { ...education, entries: educationTags(locale), english: educationTags(SITE_LOCALE.en) },
   ];
   return (
     <div id={id} className="career-tags">
@@ -37,12 +48,16 @@ export function CredentialsSection({
           <ul className="career-tag-list">
             {group.entries.map((entry) => (
               <li key={entry.label}>
-                <span className="career-tag-key">
+                <span className="career-tag-key" translate="no" lang="en">
                   {group.prefix}
                   {entry.label}
                 </span>
-                <span>{entry.badge}</span>
-                <span>{entry.evidence}</span>
+                <span translate={asWritten(entry.badge, group.english, 'badge')}>
+                  {entry.badge}
+                </span>
+                <span translate={asWritten(entry.evidence, group.english, 'evidence')}>
+                  {entry.evidence}
+                </span>
               </li>
             ))}
           </ul>

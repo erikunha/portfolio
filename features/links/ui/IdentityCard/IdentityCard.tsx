@@ -24,7 +24,7 @@ export function IdentityCard({ locale }: { locale: SiteLocale }) {
         />
       ),
     },
-    { label: copy.stackLabel[locale], value: profile.stack },
+    { label: copy.stackLabel[locale], value: profile.stack[locale] },
   ];
 
   return (

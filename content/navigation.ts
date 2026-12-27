@@ -4,6 +4,7 @@ import {
   HIRE_ACCESSIBLE_NAME,
   NAV_VOCABULARY,
   TOPBAR_HIRE_LINK,
+  TOPBAR_MOTION_LABEL,
   TOPBAR_NAV,
   TOPBAR_READING_LINK,
   type TopbarNavLink,
@@ -54,6 +55,7 @@ export type NavigationCopy = {
   openMenu: string;
   closeDrawer: string;
   dockLabel: string;
+  motionLabel: string;
   motionOn: string;
   motionOff: string;
   langSwitchLabel: string;
@@ -78,8 +80,9 @@ const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
     openMenu: pt ? 'Abrir menu' : 'Open menu',
     closeDrawer: pt ? 'Fechar menu' : 'Close menu',
     dockLabel: pt ? 'principal' : 'primary',
-    motionOn: 'ON',
-    motionOff: 'OFF',
+    motionLabel: pt ? 'ANIMAÇÃO' : TOPBAR_MOTION_LABEL,
+    motionOn: pt ? 'SIM' : 'ON',
+    motionOff: pt ? 'NÃO' : 'OFF',
     langSwitchLabel: pt ? 'Idioma' : 'Language',
     skipLabel: pt ? 'Pular para o conteúdo' : 'Skip to main content',
     siteNavLabel: pt ? 'Navegação do site' : 'Site navigation',

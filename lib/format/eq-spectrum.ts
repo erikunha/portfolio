@@ -76,18 +76,25 @@ export function eqGainDb(bands: readonly EqBand[], freqHz: number): number {
   return Math.max(GAIN_FLOOR_DB, Math.min(GAIN_CEILING_DB, total));
 }
 
-function formatHz(freqHz: number): string {
+const DEFAULT_NUMBER_LANG = 'en-US';
+
+function formatHz(freqHz: number, numberLang: string): string {
   if (freqHz < HZ_PER_KHZ) return `${freqHz} ${HZ_UNIT}`;
-  return `${Number((freqHz / HZ_PER_KHZ).toFixed(NUMBER_DECIMALS))} ${KHZ_UNIT}`;
+  const kilohertz = Number((freqHz / HZ_PER_KHZ).toFixed(NUMBER_DECIMALS));
+  return `${kilohertz.toLocaleString(numberLang)} ${KHZ_UNIT}`;
 }
 
-function describeBand(band: EqBand, templates: EqSpectrum['ariaLabel']): string {
-  const freq = formatHz(band.freqHz);
+function describeBand(
+  band: EqBand,
+  templates: EqSpectrum['ariaLabel'],
+  numberLang: string,
+): string {
+  const freq = formatHz(band.freqHz, numberLang);
   if (band.kind === 'highpass') return templates.highpass.replace(EQ_TEMPLATE_TOKENS.freq, freq);
   if (band.kind === 'lowpass') return templates.lowpass.replace(EQ_TEMPLATE_TOKENS.freq, freq);
   const template = band.gainDb < 0 ? templates.cut : templates.boost;
   return template
-    .replace(EQ_TEMPLATE_TOKENS.gain, String(Math.abs(band.gainDb)))
+    .replace(EQ_TEMPLATE_TOKENS.gain, Math.abs(band.gainDb).toLocaleString(numberLang))
     .replace(EQ_TEMPLATE_TOKENS.freq, freq);
 }
 
@@ -156,14 +163,17 @@ function eqAxisTracks(axis: EqSpectrum['axis'], { unitAt, leftPctAt }: EqScale):
   return trackWidths.map((width) => `${width.toFixed(NUMBER_DECIMALS)}fr`).join(' ');
 }
 
-export function buildEqSpectrum(spectrum: EqSpectrum): EqSpectrumGeometry {
+export function buildEqSpectrum(
+  spectrum: EqSpectrum,
+  numberLang: string = DEFAULT_NUMBER_LANG,
+): EqSpectrumGeometry {
   const { freqRange, bands, barCount, bpm, axis, ariaLabel } = spectrum;
   const scale = eqScale(freqRange);
   const { freqAt, unitAt, leftPctAt } = scale;
   const bars = Array.from({ length: barCount }, (_, index) =>
     eqBar(index, eqGainDb(bands, freqAt((index + BAR_CENTER_OFFSET) / barCount))),
   );
-  const description = bands.map((band) => describeBand(band, ariaLabel)).join(', ');
+  const description = bands.map((band) => describeBand(band, ariaLabel, numberLang)).join(', ');
 
   return {
     bars,

@@ -2,7 +2,7 @@ import { IconHottestTakes } from '@/components/Icons';
 import { Module } from '@/components/Module';
 import { homeTakes, hottestTakesConfig } from '@/content/hottest-takes';
 import { SECTION_LABELS } from '@/content/section-labels';
-import type { SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, type SiteLocale } from '@/content/site-locale';
 import { UnknownsSection } from '@/features/home/takes/ui/UnknownsSection';
 
 const TAKE_NUMBER_WIDTH = 2;
@@ -14,6 +14,7 @@ export function HottestTakesSection({ locale, defer }: { locale: SiteLocale; def
     <Module
       id="sec-hottest-takes"
       header={hottestTakesConfig[locale].header}
+      headerLang={SITE_HTML_LANG[locale]}
       name={SECTION_LABELS[locale]['sec-hottest-takes']}
       icon={<IconHottestTakes />}
       defer={defer}

@@ -1,4 +1,5 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
+import { aiStack } from './display-labels';
 import { type LinksContent, LinksContentSchema } from './links.schema';
 import { profile, profilePresentation, profileStack } from './profile';
 import { SITE_LOCALE } from './site-locale';
@@ -37,7 +38,10 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       pt: `${profilePresentation[SITE_LOCALE.pt].country} · remoto (${profile.currentEmployer.name}, Nova York)`,
       en: `${profilePresentation[SITE_LOCALE.en].country} · remote (${profile.currentEmployer.name}, New York)`,
     },
-    stack: profileStack.all.join(LINKS_STACK_SEPARATOR),
+    stack: {
+      pt: [...profileStack.core, ...aiStack[SITE_LOCALE.pt]].join(LINKS_STACK_SEPARATOR),
+      en: profileStack.all.join(LINKS_STACK_SEPARATOR),
+    },
   },
   channel: {
     id: 'UCZ1P4Pqpo-j_uAHaIc_pGrA',
@@ -110,6 +114,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     emailHint: { pt: 'falar comigo', en: 'say hello' },
     videosWord: { pt: 'vídeos', en: 'videos' },
     viewsWord: { pt: 'visualizações', en: 'views' },
+    portugueseVideoNote: { pt: 'Vídeo em português.', en: 'Video in Portuguese.' },
     latestHeading: { pt: 'últimos vídeos', en: 'latest videos' },
     historyCommand: 'history -5',
     thumbPlaceholder: { pt: 'último vídeo · 16:9', en: 'latest video · 16:9' },

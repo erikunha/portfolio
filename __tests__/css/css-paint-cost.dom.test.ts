@@ -9,10 +9,6 @@ import { shellChrome } from '@/content/terminal-chrome';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 import { installMatchMedia } from '@/tests/support/match-media';
 
-vi.mock('@/content/shell-commands', () => ({
-  default: [],
-}));
-
 describe('shell command hint', () => {
   let mounted: MountedClient;
 

@@ -3,7 +3,6 @@ import { brandByLocale } from '@/content/brand';
 import {
   HIRE_ACCESSIBLE_NAME,
   TOPBAR_HIRE_LINK,
-  TOPBAR_MOTION_LABEL,
   TOPBAR_NAV,
   TOPBAR_READING_LINK,
 } from '@/content/nav';
@@ -75,16 +74,13 @@ export async function headerReferenceProblems(
     }
   }
   if (!wide) return problems;
+  const { motionLabel } = NAVIGATION[locale].copy;
 
   for (const { label, href } of TOPBAR_NAV[locale]) link(label, href);
   link(TOPBAR_READING_LINK[locale].label, TOPBAR_READING_LINK[locale].href);
   link(HIRE_ACCESSIBLE_NAME[locale], TOPBAR_HIRE_LINK(locale).href);
-  if (
-    !seen.some(
-      (control) => control.tag === 'BUTTON' && control.name.startsWith(TOPBAR_MOTION_LABEL),
-    )
-  ) {
-    problems.push(`missing the ${TOPBAR_MOTION_LABEL} switch`);
+  if (!seen.some((control) => control.tag === 'BUTTON' && control.name.startsWith(motionLabel))) {
+    problems.push(`missing the ${motionLabel} switch`);
   }
   return problems;
 }

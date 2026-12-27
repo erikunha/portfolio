@@ -22,7 +22,7 @@ export const contactChrome: Record<SiteLocale, TerminalChrome> = {
   },
   [SITE_LOCALE.pt]: {
     promptLabel: `${SHELL_USER} · contact`,
-    rightTag: 'SECURE_CHANNEL',
+    rightTag: 'CANAL_SEGURO',
   },
 };
 

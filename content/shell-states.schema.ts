@@ -17,6 +17,7 @@ export const ShellStatesSchema = z.object({
   minutesUnit: text,
   secondsUnit: text,
   localCommands: text,
+  answersUnavailable: text,
   rateLimitReady: text,
 });
 export type ShellStates = z.infer<typeof ShellStatesSchema>;

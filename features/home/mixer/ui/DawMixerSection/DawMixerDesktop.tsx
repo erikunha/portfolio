@@ -143,6 +143,7 @@ function ChannelDesktop({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy 
       </div>
       <FaderDbIsland
         decibelUnit={copy.decibelUnit}
+        numberLang={copy.numberLang}
         loudnessLabel={copy.loudnessLabel}
         peakLabel={copy.peakLabel}
         initialPct={ch.faderPct}

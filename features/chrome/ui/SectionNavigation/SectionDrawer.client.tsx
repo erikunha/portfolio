@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { hrefLangOf, MOTION_STATE_SEPARATOR } from '@/content/nav';
 import { NavItem } from '@/design-system';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { longestTransitionMs } from '@/lib/dom/longest-transition-ms';
@@ -144,7 +144,7 @@ function useFocusTrap(panelRef: RefObject<HTMLDialogElement | null>, drawerOpen:
 }
 
 function DrawerMotionControl() {
-  const { toggleMotion } = useSectionNavigation();
+  const { toggleMotion, copy } = useSectionNavigation();
   const motionOn = useMotionOn();
   const motionState = useMotionState();
   return (
@@ -157,7 +157,7 @@ function DrawerMotionControl() {
         onClick={toggleMotion}
       >
         <StatusDot blink />
-        <span>{TOPBAR_MOTION_LABEL}</span>
+        <span>{copy.motionLabel}</span>
         <span aria-hidden="true">
           {MOTION_STATE_SEPARATOR}
           <span data-motion-state="">{motionState}</span>
@@ -207,6 +207,7 @@ function DrawerSiteLinks() {
         <li key={href}>
           <NavItem
             href={href}
+            hrefLang={hrefLangOf(href)}
             label={label}
             index={index}
             aria-label={accessibleName}

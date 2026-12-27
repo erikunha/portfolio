@@ -94,6 +94,11 @@ export const TOPBAR_READING_LINK: Record<SiteLocale, TopbarNavLink> = {
 };
 
 export const TOPBAR_MOTION_LABEL = 'MOTION';
+
+const ENGLISH_ONLY_PATH = '/design-system';
+
+export const hrefLangOf = (href: string): 'en' | undefined =>
+  href === ENGLISH_ONLY_PATH ? 'en' : undefined;
 export const MOTION_STATE_SEPARATOR = ': ';
 
 export const TOPBAR_HIRE_LINK = (

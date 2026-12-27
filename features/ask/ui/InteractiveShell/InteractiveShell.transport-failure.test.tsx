@@ -3,9 +3,11 @@ import { within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MountedClient } from '@/__tests__/helpers/render';
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 const QUESTION = 'what does erik build?';
 const LOCAL_COMMAND = ShellCommand.WhoAmI;

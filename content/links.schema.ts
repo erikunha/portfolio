@@ -9,7 +9,7 @@ export const LinksProfileSchema = z.object({
     en: z.array(z.string().min(1)).min(1),
   }),
   host: LocalizedTextSchema,
-  stack: z.string().min(1),
+  stack: LocalizedTextSchema,
 });
 
 export const LinksChannelSchema = z.object({
@@ -60,6 +60,7 @@ export const LinksCopySchema = z.object({
   emailHint: LocalizedTextSchema,
   videosWord: LocalizedTextSchema,
   viewsWord: LocalizedTextSchema,
+  portugueseVideoNote: LocalizedTextSchema,
   latestHeading: LocalizedTextSchema,
   historyCommand: z.string().min(1),
   historyEmpty: LocalizedTextSchema,

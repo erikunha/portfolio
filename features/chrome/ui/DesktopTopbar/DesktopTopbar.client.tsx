@@ -5,7 +5,7 @@ import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
 import { LINKS_PATH } from '@/content/links.constants';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { hrefLangOf, MOTION_STATE_SEPARATOR } from '@/content/nav';
 import {
   LanguageSwitch,
   MenuTrigger,
@@ -55,6 +55,7 @@ function TopbarLinks({ pathname }: { pathname: string | null }) {
       key={href}
       className="topbar-link hidden xl:inline"
       href={href}
+      hrefLang={hrefLangOf(href)}
       aria-current={currentState(pathname, currentId, href)}
       onClick={(event) => {
         const target = hashTarget(href);
@@ -94,7 +95,7 @@ export function DesktopTopbar({ brand }: { brand: ReactNode }) {
             >
               <StatusDot blink className={joinClassNames(!motionOn && 'opacity-40')} />
               <span>
-                {TOPBAR_MOTION_LABEL}
+                {copy.motionLabel}
                 <span aria-hidden="true">
                   {MOTION_STATE_SEPARATOR}
                   <span

@@ -1,4 +1,5 @@
 import { SHELL_PROMPT } from './brand';
+import { companyLabel } from './display-labels';
 import { experienceDetail } from './experience-detail';
 import {
   ASSETS_UNDER_MANAGEMENT_BILLIONS,
@@ -210,9 +211,9 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
     ...enterpriseRoles(locale),
     ...earliestRoles(locale),
   ];
-  return GitCommitSchema.array().parse(
-    entries.map((entry) => ({ ...entry, ...experienceDetail[locale][entry.branch] })),
-  );
+  return GitCommitSchema.array()
+    .parse(entries.map((entry) => ({ ...entry, ...experienceDetail[locale][entry.branch] })))
+    .map((commit) => ({ ...commit, company: companyLabel(locale, commit.company) }));
 };
 
 export const gitLog: Record<SiteLocale, GitCommit[]> = {

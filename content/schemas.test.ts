@@ -550,9 +550,10 @@ describe('FooterContentSchema and shutdown content', () => {
     const { FooterContentSchema } = await import('./footer.schema');
     const { DmesgLineSchema } = await import('./schemas');
     const { footerContent } = await import('./footer');
-    const { dmesgLines } = await import('./dmesg');
+    const { localizedDmesgLines } = await import('./dmesg');
     expect(FooterContentSchema.safeParse(footerContent[EN]).success).toBe(true);
-    for (const line of dmesgLines) expect(DmesgLineSchema.safeParse(line).success).toBe(true);
+    for (const line of Object.values(localizedDmesgLines).flat())
+      expect(DmesgLineSchema.safeParse(line).success).toBe(true);
   });
 
   it('rejects missing groups, empty labels, unsafe links and unknown connection states', async () => {

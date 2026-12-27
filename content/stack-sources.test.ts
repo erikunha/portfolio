@@ -18,7 +18,7 @@ describe('stack and featured projects have one source', () => {
   });
 
   it('the /links stack line is the full profile stack, in profile order', () => {
-    expect(linksContent.profile.stack.split(' · ')).toEqual(profileStack.all);
+    expect(linksContent.profile.stack.en.split(' · ')).toEqual(profileStack.all);
   });
 
   it.each(SITE_LOCALES)(

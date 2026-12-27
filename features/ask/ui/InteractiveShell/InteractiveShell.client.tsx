@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { TerminalChromeBar } from '@/components/TerminalChromeBar';
-import { SHELL_RESPONSE_LANG } from '@/content/shell-commands';
+import type { ShellStates } from '@/content/shell-states.schema';
 import {
   fillShellState,
   ShellCommand,
@@ -33,6 +33,7 @@ import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';
 import { ShellEmail } from './ShellEmail';
 import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
+import { loadShellAnswers, prefetchShellAnswers } from './shell-answers.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
 import { TypedAnswerLine } from './TypedAnswerLine.client';
@@ -55,6 +56,7 @@ type CommandActions = {
   follow: () => void;
   clear: () => void;
   runPrivacy: ReturnType<typeof usePrivacyCommands>;
+  runLocal: (name: string) => void;
 };
 
 function welcomeLines(ui: ShellUi, nextId: () => number): Line[] {
@@ -70,6 +72,27 @@ function forgottenLines(ui: ShellUi, nextId: () => number, questions: number): L
     { id: nextId(), kind: ShellLineKind.Output, text: ui.conversationForgotten },
     { id: nextId(), kind: ShellLineKind.Info, text: count },
   ];
+}
+
+function createLocalRunner(
+  locale: SiteLocale,
+  { ui, states }: { ui: ShellUi; states: ShellStates },
+  { print, announce }: Pick<CommandActions, 'print' | 'announce'>,
+) {
+  const fail = () => {
+    print({ kind: ShellLineKind.Error, text: states.answersUnavailable });
+    announce(states.answersUnavailable);
+  };
+  return (name: string) => {
+    loadShellAnswers(locale)
+      .then((answers) => {
+        const found = answers.find((entry) => entry.commands.includes(name));
+        if (!found) return fail();
+        print({ kind: found.kind, text: found.text });
+        announce(ui.commandComplete);
+      })
+      .catch(fail);
+  };
 }
 
 function usePrompt() {
@@ -177,12 +200,10 @@ function createCommandRunner(
       void stream.start(parsed.question, command);
       return;
     }
-    if (parsed.kind === ShellInputKind.Clear) actions.clear();
-    else {
-      const { kind, text } = parsed.response;
-      print({ kind, text, lang: SHELL_RESPONSE_LANG });
-    }
-    announce(parsed.kind === ShellInputKind.Clear ? ui.cleared : ui.commandComplete);
+    if (parsed.kind === ShellInputKind.Clear) {
+      actions.clear();
+      announce(ui.cleared);
+    } else actions.runLocal(parsed.name);
     prompt.focus();
   };
 }
@@ -333,11 +354,13 @@ export function InteractiveShell({
   });
   const feed = useFeed(history, stream.typedFrom);
   const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
+  const print: CommandActions['print'] = (line) =>
+    dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] });
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
-    print: (line) =>
-      dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] }),
+    print,
+    runLocal: createLocalRunner(locale, { ui, states }, { print, announce }),
     follow: feed.follow,
     clear: () => {
       stream.leaveConversation();
@@ -361,6 +384,7 @@ export function InteractiveShell({
     <div
       className="interactive-shell"
       onFocus={({ target }) => {
+        prefetchShellAnswers(locale);
         if (!target.closest(HELD_LINE)) return;
         flushSync(stream.showWholeAnswer);
         target.scrollIntoView({ block: 'nearest' });

@@ -14,6 +14,6 @@ describe('e2e spec inventory', () => {
   });
 
   it('holds the floor at the count the repo has today', () => {
-    expect(E2E_SPEC_FLOOR).toBe(174);
+    expect(E2E_SPEC_FLOOR).toBe(176);
   });
 });

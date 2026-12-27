@@ -5,7 +5,7 @@ import {
   DawMixerCopySchema,
   DawMixerSchema,
 } from './daw-mixer.schema';
-import { SITE_LOCALE, type SiteLocale } from './site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export const MASTER_CHANNEL_ID = 'MASTER';
 export const METER_SEGMENTS = 12;
@@ -28,6 +28,7 @@ const dawMixerCopyFor = (locale: SiteLocale): DawMixerCopy => {
     loudnessLabel: 'LUFS',
     peakLabel: 'PK',
     decibelUnit: 'dB',
+    numberLang: SITE_HTML_LANG[locale],
     columns: {
       id: 'ID',
       track: pt ? 'FAIXA' : 'TRACK',
