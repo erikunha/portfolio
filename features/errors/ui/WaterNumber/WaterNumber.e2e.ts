@@ -1,5 +1,8 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
-import { countChangedCanvasSamplesInWindow } from '@/tests/e2e/_helpers/observe-window';
+import {
+  countChangedCanvasSamplesInWindow,
+  countLitCanvasSamplesInWindow,
+} from '@/tests/e2e/_helpers/observe-window';
 import { expect, type Locator, test } from '@/tests/e2e/_helpers/test';
 
 const MISSING_PAGE = '/this-page-does-not-exist';
@@ -16,14 +19,14 @@ async function countChanges(canvas: Locator): Promise<number> {
 test.describe('the water scene of the 404 @cross-browser', () => {
   test.use({ viewport: VIEWPORTS.DESKTOP });
 
-  test('draws on its own canvas while the page rain stays still', async ({ page }) => {
+  test('draws on its own canvas while the page rain stays dark', async ({ page }) => {
     await page.goto(MISSING_PAGE);
     await expect(page.locator('.water-number')).toHaveAttribute('data-drawing', '');
     await expect(page.locator(WATER)).toBeInViewport();
 
     const [water, rain] = await Promise.all([
       countChanges(page.locator(WATER)),
-      countChanges(page.locator(PAGE_RAIN)),
+      countLitCanvasSamplesInWindow(page.locator(PAGE_RAIN), RAIN_WOULD_HAVE_STARTED_MS, SAMPLE_MS),
     ]);
 
     expect(water).toBeGreaterThan(0);

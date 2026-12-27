@@ -45,6 +45,13 @@ describe('MatrixRain while its canvas is out of view', () => {
     mounted = await mountClient(createElement(MatrixRain, { fontSize: 16, speed: 0.7 }));
   }
 
+  it('asks for no frame before the first view report', async () => {
+    await mount();
+    act(() => idle());
+
+    expect(frames).not.toHaveBeenCalled();
+  });
+
   it('asks for no frame while out of view, then draws once it comes into view', async () => {
     await mount();
     act(() => report(false));
@@ -58,18 +65,12 @@ describe('MatrixRain while its canvas is out of view', () => {
 
   it('stops the frames when it leaves the view after drawing', async () => {
     await mount();
+    act(() => report(true));
     act(() => idle());
     expect(frames).toHaveBeenCalled();
 
     act(() => report(false));
 
     expect(stopped).toHaveBeenCalled();
-  });
-
-  it('starts from idle without waiting for the view report', async () => {
-    await mount();
-    act(() => idle());
-
-    expect(frames).toHaveBeenCalled();
   });
 });

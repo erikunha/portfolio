@@ -256,13 +256,13 @@ function startWhenInView(
   start: () => void,
 ): () => void {
   const stop = watchView(target, onView);
-  if (stop) onView(false);
   start();
   return () => stop?.();
 }
 
 function watchView(target: HTMLElement | null, onView: (inView: boolean) => void) {
   if (!target || !('IntersectionObserver' in window)) return undefined;
+  onView(false);
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) onView(entry.isIntersecting);
