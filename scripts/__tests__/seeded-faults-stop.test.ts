@@ -41,6 +41,17 @@ const SLOW_CLEAN_RUN_MS = 400;
 const SLOW_FAULTED_RUN_MS = 800;
 const STOPPED: RunOutcome = { status: null, signal: 'SIGKILL', output: '' };
 const IDLE_SCRIPT = 'setInterval(() => {}, 1000);';
+const CHILD_IN_ITS_OWN_GROUP = [
+  `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
+  'child.unref();',
+  'const childPid = child.pid;',
+].join('\n');
+const STARTER_THAT_EXITS = [
+  `const child = require("node:child_process").spawn(process.execPath, ["-e", "${IDLE_SCRIPT}"], { stdio: "ignore" });`,
+  'child.unref();',
+  'process.stdout.write(String(child.pid));',
+].join(' ');
+const CHILD_WHOSE_PARENT_EXITED = `const childPid = Number(execFileSync(process.execPath, ['-e', '${STARTER_THAT_EXITS}']));`;
 
 function alive(pid: number): boolean {
   try {
@@ -104,23 +115,41 @@ describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => 
   });
 
   it.each([
-    ['still has a child in its own process group', IDLE_SCRIPT, [false, false], true],
-    ['left a child that holds its output', 'process.exit(0);', [false, true], false],
-  ])('ends a test run that %s', async (_case, afterwards, survivors, runnerStays) => {
+    [
+      'still has a child in its own process group',
+      CHILD_IN_ITS_OWN_GROUP,
+      IDLE_SCRIPT,
+      [false, false],
+      true,
+    ],
+    [
+      'left a child that holds its output',
+      CHILD_IN_ITS_OWN_GROUP,
+      'process.exit(0);',
+      [false, true],
+      false,
+    ],
+    [
+      'has a child whose parent already exited',
+      CHILD_WHOSE_PARENT_EXITED,
+      IDLE_SCRIPT,
+      [false, false],
+      true,
+    ],
+  ])('ends a test run that %s', async (_case, startChild, afterwards, survivors, runnerStays) => {
     const pids = join(root, 'pids.json');
     write(
       'bin/pnpm',
       [
         `#!${process.execPath}`,
-        "const { spawn } = require('node:child_process');",
+        "const { execFileSync, spawn } = require('node:child_process');",
         "const { readFileSync, writeFileSync } = require('node:fs');",
         `if (!readFileSync('${FILE}', 'utf8').includes("first = ''")) {`,
         `  writeFileSync(process.env.SEEDED_FAULTS_REPORT, '${JSON.stringify(passes.report)}');`,
         '  process.exit(0);',
         '}',
-        `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
-        'child.unref();',
-        `writeFileSync('${pids}', JSON.stringify([process.pid, child.pid]));`,
+        startChild,
+        `writeFileSync('${pids}', JSON.stringify([process.pid, childPid]));`,
         afterwards,
         '',
       ].join('\n'),
