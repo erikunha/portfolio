@@ -9,6 +9,7 @@ const ENTRYPOINTS = ['../../app/globals.css', '../../app/css/home.css'].map((ent
   path.resolve(__dirname, entry),
 );
 const NESTED_NOT = /\(\s*not\s|\band\s+not\s*\(/;
+const SCRIPTING_ENABLED = /\(\s*scripting\s*:\s*enabled\s*\)/;
 const MEDIA_PRELUDE = /@media([^{]*)\{/g;
 const COMPILE_TIMEOUT_MS = 120_000;
 
@@ -37,6 +38,21 @@ describe('the compiled stylesheet and the browserslist floor', () => {
         preludes.filter((prelude) => NESTED_NOT.test(prelude)),
         'a width range joined to another media condition compiles to `(not (min-width: X))`; ' +
           'write the rule mobile-first with min-width and undo it at the next step instead',
+      ).toEqual([]);
+    },
+    COMPILE_TIMEOUT_MS,
+  );
+
+  it(
+    'puts no rule behind scripting: enabled, which Chrome before 120 and Safari before 17 drop',
+    async () => {
+      const css = await compiledCss();
+      const preludes = Array.from(css.matchAll(MEDIA_PRELUDE), (match) => match[1]?.trim() ?? '');
+      expect(preludes.length, 'the compile produced no media queries').toBeGreaterThan(10);
+      expect(
+        preludes.filter((prelude) => SCRIPTING_ENABLED.test(prelude)),
+        'a browser that does not know the feature skips the rule even with script on; ' +
+          'write the rule for everyone and undo it under `(scripting: none)`',
       ).toEqual([]);
     },
     COMPILE_TIMEOUT_MS,

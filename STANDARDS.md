@@ -11,7 +11,7 @@ Every section renders on the server, statically generated at build time, and shi
 Client islands are the exception (the list is in `ARCHITECTURE.md` section 3).
 Every `'use client'` file under `app/`, `components/`, `evals/`, `features/`, `lib/` and `design-system/` is named `*.client.ts(x)` or lives under a `client/` directory, except Next's `error.tsx` route files and `app/global-error.tsx`.
 The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
-The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
+The interactive shell renders its transcript through React. Only the two typewriters (`AnimatedPlaceholder` and `TypedAnswerLine`) write to the DOM themselves: text into their own nodes, never HTML.
 
 **Import direction.** `app` may import anything. `features` import `components`, `lib`, `content` and `design-system`, never `app` and never another feature; `features/home/*` is one feature. `components` import `lib`, `content` and `design-system`. `lib` imports `lib` and `content`. `content` imports no project code outside `content`; its only package is `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Code outside `design-system` imports it through `design-system/index.ts`, or from a component folder `index.ts` when the barrel does not export the component or would ship unused components in the chunk. `evals` and the `server`, `model` and `wire` folders under `features/` import neither `app` nor `components`, and those folders import no React. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. Only `features/ask/server` imports `ai` and `@ai-sdk/*`, outside `evals`. No module reached from a `'use client'` file is in a `server/` folder. Test files are excluded.
 
@@ -181,7 +181,7 @@ A class string carries no arbitrary `[Npx]`, and a stylesheet keeps px only for 
 
 **Rule.** WCAG 2.2 AA across the whole site.
 Lighthouse Accessibility scores exactly 100. Every interactive client component has a behavioral accessibility test for tab order, focus visibility, keyboard activation and screen-reader announcement.
-Streaming UI emits discrete React-owned DOM nodes per chunk, never a `textContent` mutation on a shared node inside an `aria-live` region.
+Streamed text is painted into an `aria-hidden` typed copy, and the whole answer enters the `aria-live` log once, when the stream ends.
 All CRT motion effects are off while the MOTION switch is off (`body[data-motion="reduce"]`).
 
 **How it is held.** The axe-core scan (`tests/a11y/axe.spec.ts`, in `performance-mobile`) fails the build on any violation.
@@ -204,6 +204,7 @@ The model budget cap fails closed.
 - `__tests__/api/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
   `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
   `__tests__/api/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
+  `tests/e2e/contracts/csp-inline-surface.spec.ts` fails when a listed route raises any policy violation while it loads, in Chromium and WebKit. Only Chromium scrolls and opens the menu.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `features/ask/server/system-prompt.facts.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching a path listed in `scripts/ci/high-risk-paths.ts` is labelled `high-risk` by `high-risk-label.yml`, except from a fork or Dependabot.

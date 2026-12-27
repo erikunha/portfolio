@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { installDialogShim } from './dialog-shim';
+import { guardNetwork } from './network-guard';
 
 const ACT_WARNING_FRAGMENT = 'not wrapped in act';
 const ACT_ENVIRONMENT_FLAG = 'IS_REACT_ACT_ENVIRONMENT';
@@ -12,6 +13,7 @@ const COLD_MODULE_WAIT_MS = 4000;
 Reflect.set(globalThis, ACT_ENVIRONMENT_FLAG, true);
 configure({ asyncUtilTimeout: COLD_MODULE_WAIT_MS });
 installDialogShim();
+guardNetwork();
 
 const actWarnings: string[] = [];
 const originalConsoleError = console.error;

@@ -275,16 +275,19 @@
     }
 
     .guitar-node {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      flex-flow: row wrap;
       gap: var(--guitar-bar-gap) var(--spacing-2);
       align-items: baseline;
       padding: var(--spacing-1) var(--spacing-2);
     }
 
+    .guitar-node-heading {
+      flex: 1 1 8em;
+    }
+
     .guitar-node-subtitle,
     .guitar-bars {
-      grid-column: 1 / -1;
+      flex-basis: 100%;
     }
 
     .guitar-photo-frame {

@@ -77,7 +77,7 @@ pnpm ci:local                 # static gates and unit tests
 | Command                                                      | Purpose                                                                                   |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `pnpm validate-content`                                      | Zod validation of every `content/*.ts` module                                             |
-| `pnpm ci:full`                                               | The CI checks, one stage at a time; it lists those it does not run (`--linux` adds the Linux e2e stages in Docker)  |
+| `pnpm ci:full`                                               | The CI checks, one stage at a time, failed ones first; it lists those it does not run (`--linux` adds Linux e2e) |
 | `pnpm bundle-check` / `pnpm route-js-check`                  | Global client-chunk sum / per-route first-load JS gate (both need a build)                |
 | `pnpm lhci` / `pnpm lhci:mobile`                             | Lighthouse CI against a running production server (desktop / mobile)                      |
 | `pnpm gates:runtime [--skip-build]`                          | Build, start a server, advisory Lighthouse, blocking axe and Chromium e2e                 |
@@ -117,7 +117,7 @@ The `links-en` test in `tests/visual/visual.spec.ts` fails with "the build did n
 | Doc                                    | What it covers                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design: rendering model, ask and contact flows, observability, security, CI |
-| [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules, 12 chapters, each with an enforcement mechanism |
+| [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules by chapter, each saying how it is held                           |
 | [`DECISIONS.md`](./DECISIONS.md)       | Generated index of the decision log, locked and rejected list first |
 | [`AGENTS.md`](./AGENTS.md)             | Instructions for coding agents working in this repository (`CLAUDE.md` imports it) |
 | [`REVIEW.md`](./REVIEW.md)             | What a review reports and what it skips                                 |

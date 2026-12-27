@@ -15,6 +15,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => page.pathname }));
 
 setup();
 
+const SENDING_LABEL = { [SITE_LOCALE.en]: 'SENDING...', [SITE_LOCALE.pt]: 'ENVIANDO...' };
+
 describe('contact form locale header and server message', () => {
   let mounted: MountedClient;
 
@@ -90,7 +92,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
   it('labels the busy button with the sending verb and keeps it as wide as the longest label', async () => {
     const container = await submitPending();
     const button = within(container).getByRole('button', { name: copy.form.submitting });
-    const expected = locale === SITE_LOCALE.pt ? 'ENVIANDO...' : 'SENDING...';
+    const expected = SENDING_LABEL[locale];
 
     expect(button?.textContent).toBe(expected);
     expect(copy.form.submitting).toBe(expected);
@@ -134,8 +136,8 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
 });
 
 describe.each([
-  [SITE_LOCALE.en, 'fields need fixing', 'you@company.com'],
-  [SITE_LOCALE.pt, 'campos precisam de ajuste', 'voce@empresa.com'],
+  [SITE_LOCALE.en, 'fields need fixing', contactCopy[SITE_LOCALE.en].errors.email.example],
+  [SITE_LOCALE.pt, 'campos precisam de ajuste', contactCopy[SITE_LOCALE.pt].errors.email.example],
 ])('contact field errors (%s)', (locale, summaryTail, example) => {
   const copy = contactCopy[locale];
 

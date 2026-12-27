@@ -17,8 +17,8 @@ describe.each(Object.values(SITE_LOCALE))('shell sentences after no full answer 
     expect(shellStates[locale].slowDown).toContain(limitReached);
   });
 
-  it('says on a timeout that the answer is incomplete', () => {
-    expect(shellStates[locale].timeoutBody).toContain(incomplete);
+  it('has its own sentence for an incomplete answer', () => {
+    expect(shellStates[locale].incomplete).toBe(incomplete);
   });
 
   it('gives a next step when the answer did not come', () => {

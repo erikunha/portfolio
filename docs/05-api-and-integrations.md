@@ -153,7 +153,7 @@ A body stream that fails before it is fully read returns `invalid_body`, HTTP 40
 
 ## Rate limits & spend budget (`lib/rate-limit/rate-limit.ts`, `features/ask/server/budget.ts`)
 
-`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `features/ask`.
+`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `features/ask`.
 
 The limiters:
 
@@ -336,9 +336,10 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
 - **Report-only probe.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the two reporting directives.
   `disposition: report` with `effectiveDirective: connect-src` means a request went to a host the probe would refuse, such as the Vercel analytics hosts.
   `disposition: report` with `script-src-attr` means an inline event-handler attribute, and with `style-src-elem` an inline `<style>` element; the enforced policy allows both, and enforcing the probe would block them.
+  A Playwright screenshot in WebKit also raises a `style-src-elem` report, which [lesson 67](./handbook/lessons.md) explains.
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
-  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
+  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` loads its route list in Chromium and WebKit and fails on any violation. Only the Chromium pass scrolls each page, and it opens the menu on the two home pages.
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
   A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.
