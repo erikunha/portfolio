@@ -11,7 +11,7 @@ export type LiveMap = {
   ariaLabel: string;
   layout: PinLayout;
   erik: MapLabel;
-  you: MapLabel;
+  you: MapLabel | null;
 };
 
 const percentX = (point: MapPoint) => `${(point.x / MAP_WIDTH) * PERCENT}%`;
@@ -22,33 +22,9 @@ const pinStyle = (point: MapPoint): CSSProperties => ({
   top: percentY(point),
 });
 
-const labelStyle = (point: MapPoint): CSSProperties =>
-  ({ '--ctz-x': percentX(point), '--ctz-y': percentY(point) }) as CSSProperties;
-
-function Label({
-  id,
-  tone,
-  side,
-  place,
-  point,
-  label,
-}: {
-  id: string;
-  tone: string;
-  side: 'left' | 'right';
-  place: 'above' | 'below';
-  point: MapPoint;
-  label: MapLabel;
-}) {
+function Label({ id, tone, label }: { id: string; tone: string; label: MapLabel }) {
   return (
-    <div
-      className="ctz-label"
-      data-tone={tone}
-      data-side={side}
-      data-place={place}
-      data-testid={id}
-      style={labelStyle(point)}
-    >
+    <div className="ctz-label" data-tone={tone} data-testid={id}>
       <span className="ctz-label-caption">{label.caption}</span>
       <span className="ctz-label-time">{label.time}</span>
     </div>
@@ -100,7 +76,7 @@ export function ContactTimezoneMap({
             data-testid="ctz-pin-erik"
             style={pinStyle(erikPin)}
           />
-          {live ? (
+          {live?.layout.visitor ? (
             <span
               className="ctz-pin"
               data-tone="you"
@@ -114,22 +90,10 @@ export function ContactTimezoneMap({
       </div>
       {live ? (
         <div className="ctz-labels" aria-hidden="true">
-          <Label
-            id="ctz-label-erik"
-            tone="erik"
-            side="right"
-            place="below"
-            point={live.layout.erik}
-            label={live.erik}
-          />
-          <Label
-            id="ctz-label-you"
-            tone="you"
-            side={live.layout.near ? 'left' : 'right'}
-            place="above"
-            point={live.layout.visitor}
-            label={live.you}
-          />
+          <Label id="ctz-label-erik" tone="erik" label={live.erik} />
+          {live.layout.visitor && live.you ? (
+            <Label id="ctz-label-you" tone="you" label={live.you} />
+          ) : null}
         </div>
       ) : null}
     </div>

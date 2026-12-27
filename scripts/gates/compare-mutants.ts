@@ -118,7 +118,8 @@ const coverageSummarySchema = z.record(
 export function coveredFiles(coverageSummary: unknown, root: string): readonly string[] {
   const files = Object.entries(coverageSummarySchema.parse(coverageSummary))
     .filter(([file, { statements }]) => file !== SUMMARY_TOTAL_KEY && statements.covered > 0)
-    .map(([file]) => nativeFileKey(relative(root, file)));
+    .map(([file]) => nativeFileKey(relative(root, file)))
+    .filter((file) => !isTestPath(file));
   return [...new Set(files)].sort();
 }
 

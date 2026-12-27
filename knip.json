@@ -5,6 +5,7 @@
     "lib/mdx/{remark-gfm-wrapper,remark-preview-source,remark-table-caption}.mjs!",
     "scripts/eval/empty-module.ts",
     "scripts/e2e/webkit-stall-probe.mjs",
+    "scripts/ci/ci-full-reaper.ts!",
     "content/_validate-client-content.ts!",
     "scripts/boundaries/biome-plugin.mjs!"
   ],

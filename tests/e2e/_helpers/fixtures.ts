@@ -1,8 +1,8 @@
 import { installMockBackend } from './mock-backend';
 import { freezeMotion } from './motion';
-import { test as base, expect, type Page } from './test';
+import { test as base, expect, type Locator, type Page } from './test';
 
-export { expect };
+export { expect, type Locator };
 
 type Fixtures = {
   mockedPage: Page;
