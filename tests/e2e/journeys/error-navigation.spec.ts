@@ -6,6 +6,7 @@ import { SECTION_ID, sectionPath } from '@/content/section-registry';
 import { serverErrorPage } from '@/content/server-error-page';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
+import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { CRASH_SURFACE, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
@@ -15,6 +16,8 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const DESKTOP = VIEWPORTS.DESKTOP;
 const PHONE = VIEWPORTS.PHONE;
 const BLANK = 'about:blank';
+const TRAVERSALS_KEY = 'traversals';
+const DOCUMENTS_KEY = 'documents-seen';
 
 type SectionKey = 'home' | 'projects' | 'shell' | 'contact';
 type Route = { surface: 'header' | 'drawer' | 'dock'; key: SectionKey; width: number };
@@ -60,6 +63,7 @@ async function follow(page: Page, locale: SiteLocale, route: Route): Promise<voi
 
 async function expectArrival(page: Page, locale: SiteLocale, key: SectionKey): Promise<void> {
   await expect.poll(() => new URL(page.url()).pathname).toBe(homePath(locale));
+  await page.waitForLoadState('load');
   if (key === 'home') {
     const hero = page.locator(`#${SECTION_ID.home}, ${MOBILE_HERO_SELECTOR}`);
     await expect(hero.filter({ visible: true }).first()).toBeInViewport();
@@ -82,6 +86,12 @@ async function crashFirstLoadOnly(page: Page): Promise<void> {
   });
 }
 
+function onceHealed(failedAddress: string): string {
+  const url = new URL(failedAddress);
+  if (url.search === FAILED_ADDRESS_MARK) url.search = '';
+  return url.href;
+}
+
 async function goBackToTheStart(page: Page, start: string): Promise<void> {
   if (page.url() === start) {
     await page.goBack();
@@ -93,7 +103,7 @@ async function goBackToTheStart(page: Page, start: string): Promise<void> {
     return;
   }
   await page.goBack();
-  await expect(page).toHaveURL(start);
+  await expect(page).toHaveURL(onceHealed(start));
   await page.waitForLoadState('networkidle');
   await page.goBack();
   await expect(page).toHaveURL(BLANK);
@@ -116,6 +126,118 @@ const ERROR_SCREENS = {
 
 test.beforeEach(async ({ page }) => {
   await installMockBackend(page, { log: 'accept' });
+});
+
+test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () => {
+  const projects: Route = { surface: 'drawer', key: 'projects', width: DESKTOP.width };
+  const contact: Route = { surface: 'drawer', key: 'contact', width: DESKTOP.width };
+  const home = homePath(SITE_LOCALE.en);
+
+  const heading = (page: Page) =>
+    page.getByRole('heading', { level: 1, name: serverErrorPage[SITE_LOCALE.en].title });
+
+  async function countDocumentsSeen(page: Page): Promise<() => Promise<number>> {
+    await page.addInitScript((key) => {
+      const count = () =>
+        sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key)) + 1));
+      if (window !== window.top) return;
+      if ((document as Document & { prerendering?: boolean }).prerendering) {
+        document.addEventListener('prerenderingchange', count, { once: true });
+      } else count();
+    }, DOCUMENTS_KEY);
+    return () => page.evaluate((key) => Number(sessionStorage.getItem(key)), DOCUMENTS_KEY);
+  }
+
+  async function openFailedAt(page: Page, path: string): Promise<void> {
+    await crashFirstLoadOnly(page);
+    await page.goto(path);
+    await expect(heading(page)).toBeVisible();
+    await page.waitForLoadState('networkidle');
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await freezeMotion(page);
+    await page.setViewportSize(DESKTOP);
+  });
+
+  test('load one new document in one history step', async ({ page }) => {
+    await page.addInitScript((key) => {
+      window.addEventListener('popstate', () => {
+        sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key)) + 1));
+      });
+    }, TRAVERSALS_KEY);
+    const documentsSeen = await countDocumentsSeen(page);
+    await openFailedAt(page, home);
+    const entries = await page.evaluate(() => history.length);
+    const documents = await documentsSeen();
+
+    await follow(page, SITE_LOCALE.en, projects);
+    await expectArrival(page, SITE_LOCALE.en, 'projects');
+    await page.waitForLoadState('networkidle');
+
+    expect(await documentsSeen(), 'one new document').toBe(documents + 1);
+    expect(await page.evaluate(() => history.length), 'one new history entry').toBe(entries + 1);
+    const traversals = await page.evaluate(
+      (key) => Number(sessionStorage.getItem(key)),
+      TRAVERSALS_KEY,
+    );
+    expect(traversals, 'history steps the page saw').toBe(0);
+  });
+
+  test('load the section the page failed at', async ({ page }) => {
+    await openFailedAt(page, sectionPath(SITE_LOCALE.en, SECTION_ID.projects));
+    expect(new URL(page.url()).hash, 'the address keeps the section').toBe(
+      `#${SECTION_ID.projects}`,
+    );
+
+    await follow(page, SITE_LOCALE.en, projects);
+    await expectArrival(page, SITE_LOCALE.en, 'projects');
+  });
+
+  test('still work after Back from the section', async ({ page }) => {
+    await openFailedAt(page, home);
+    await follow(page, SITE_LOCALE.en, { ...projects, surface: 'header' });
+    await expectArrival(page, SITE_LOCALE.en, 'projects');
+
+    await page.goBack();
+    await page.waitForLoadState('networkidle');
+    await expect.poll(() => new URL(page.url()).search, 'a page that works').toBe('');
+    await follow(page, SITE_LOCALE.en, { ...contact, surface: 'header' });
+    await expectArrival(page, SITE_LOCALE.en, 'contact');
+  });
+
+  test('leave a clean address on a page that works', async ({ page, baseURL }) => {
+    await page.goto(`${home}?error`);
+
+    await expect(page).toHaveURL(new URL(home, baseURL).href);
+  });
+
+  test('leave a clean address once a retry works', async ({ page, baseURL }) => {
+    await openFailedAt(page, home);
+
+    await page.locator('.err-sentence button').first().click();
+    await expect(heading(page)).toHaveCount(0);
+
+    await expect(page).toHaveURL(new URL(home, baseURL).href);
+  });
+
+  test('load a new document each time when every document fails', async ({ page }) => {
+    const documentsSeen = await countDocumentsSeen(page);
+    await crashOnce(page, CRASH_SURFACE.route);
+    await page.goto(home);
+    await expect(heading(page)).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const documents = await documentsSeen();
+
+    await follow(page, SITE_LOCALE.en, projects);
+    await expect.poll(documentsSeen).toBe(documents + 1);
+    await expect(heading(page)).toBeVisible();
+    await page.waitForLoadState('networkidle');
+
+    await follow(page, SITE_LOCALE.en, contact);
+    await expect.poll(documentsSeen).toBe(documents + 2);
+    await expect(heading(page)).toBeVisible();
+  });
 });
 
 for (const locale of Object.values(SITE_LOCALE)) {

@@ -105,6 +105,14 @@ describe('ToTopButton', () => {
     expect(button.hasAttribute('inert')).toBe(true);
   });
 
+  it('keeps the section in the address when the page was never below the top', () => {
+    window.history.replaceState(null, '', '/#sec-contact');
+    renderButton(SITE_LOCALE.pt);
+    scrollTo(0);
+    expect(window.location.hash).toBe('#sec-contact');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('drops the section id from the address once the page is back at the top', () => {
     window.history.replaceState(null, '', '/pt?from=cv#sec-contact');
     renderButton(SITE_LOCALE.pt);

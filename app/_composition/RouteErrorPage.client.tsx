@@ -10,26 +10,33 @@ import {
   ServerErrorMain,
   useErrorReport,
 } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
+import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
 import { readText } from '@/lib/errors/read-thrown';
 
-function useLeaveOnAddressChange() {
+function useMarkedFailedAddress() {
   useEffect(() => {
-    const failedAddress = window.location.href;
-    const leave = () => {
-      const { hash, href: target } = window.location;
-      if (target === failedAddress || document.getElementById(hash.slice(1))) return;
-      window.history.replaceState(null, '', '?');
-      window.location.replace(target);
+    const failedPath = window.location.pathname;
+    const mark = () => {
+      const { pathname, search, hash } = window.location;
+      if (pathname !== failedPath) window.location.reload();
+      else if (!search) window.history.replaceState(null, '', `${FAILED_ADDRESS_MARK}${hash}`);
     };
-    window.addEventListener('popstate', leave);
-    return () => window.removeEventListener('popstate', leave);
+    mark();
+    window.addEventListener('popstate', mark);
+    return () => {
+      window.removeEventListener('popstate', mark);
+      const { pathname, search, hash } = window.location;
+      if (search === FAILED_ADDRESS_MARK) {
+        window.history.replaceState(null, '', `${pathname}${hash}`);
+      }
+    };
   }, []);
 }
 
 export function RouteErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
   useErrorReport('[RouteError]', error);
-  useLeaveOnAddressChange();
+  useMarkedFailedAddress();
 
   return (
     <SiteShell locale={locale}>
