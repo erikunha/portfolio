@@ -499,7 +499,7 @@ describe('docker availability', () => {
   });
 });
 
-describe('containers of a run that is gone', () => {
+describe('containers of a run that is gone', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('are removed, and those of a live run stay', () => {
     const calls: string[][] = [];
     sweepOrphanContainers(
