@@ -32,6 +32,7 @@ import {
   removeContainer,
   staleVolumes,
   sweepContainers,
+  sweepOrphanContainers,
 } from '../ci/ci-full-linux';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -495,5 +496,35 @@ describe('docker availability', () => {
       return { status: 0, stdout: '' };
     });
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('containers of a run that is gone', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it('are removed, and those of a live run stay', () => {
+    const calls: string[][] = [];
+    sweepOrphanContainers(
+      (args) => {
+        calls.push(args);
+        return { status: 0, stdout: args[0] === 'ps' ? 'aaa 11\nbbb 22\n' : '' };
+      },
+      (pid) => pid === 22,
+    );
+    expect(calls.slice(1)).toEqual([['rm', '--force', '--volumes', 'aaa']]);
+  });
+
+  it('are told by a process id that no longer exists, and nothing else counts as gone', () => {
+    const ended = spawnSync(process.execPath, ['--version']).pid;
+    const initProcess = 1;
+    const labels = [ended, process.pid, initProcess, 'by-hand', '999999999999'];
+    const calls: { args: string[]; options: DockerCallOptions | undefined }[] = [];
+    sweepOrphanContainers((args, options) => {
+      calls.push({ args, options });
+      const listed = labels.map((label, index) => `container${index} ${label}`).join('\n');
+      return { status: 0, stdout: args[0] === 'ps' ? listed : '' };
+    });
+    const removal = calls[1];
+    expect(calls).toHaveLength(2);
+    expect(removal?.args).toEqual(['rm', '--force', '--volumes', 'container0']);
+    expect(removal?.options?.timeoutMs).toBeGreaterThan(0);
   });
 });
