@@ -108,6 +108,8 @@ The pictures are served by `/menu-shots` from the GitHub release `menu-shots`.
 The workflow `menu-shots.yml` takes them from production after each deployment and once a day, and `menu-shots-freshness.yml` fails when they are older than 36 hours or behind the deployed commit.
 For a local preview, take them from your own build with `pnpm exec tsx scripts/menu-shots/run.ts <url> <directory>` and start the server with `MENU_SHOTS_DIR=<directory>`.
 The switch has no effect on a Vercel deployment.
+The workflow creates the release when it does not exist, uploads each set under new names and writes `manifest.json` last; the site reads the manifest to choose the set, so a failed run leaves the previous pictures in place.
+Without JavaScript a section link loads the page again (`?menu=<id>#<id>`), which closes the popover.
 
 ### The `Module` wrapper
 
