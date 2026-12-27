@@ -579,6 +579,7 @@ A change fails to merge if it regresses past a budget.
   It keeps the first LCP, INP and CLS report with attribution and sends each once with `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
   The send runs inside the hide event, after the library's own listeners, because a timer does not run once the visitor has navigated away.
   `pagehide` sends only when the document is already hidden: on a navigation it comes first, and the hide event that follows carries every metric in one beacon.
+  A tab switch before any interaction can still make two beacons: LCP and CLS on that hide, then INP on a later one.
   In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
   The route (`defineHandler`, 2,048 byte cap) validates with `features/measured/wire/schema.ts`, which reduces every tag and landmark to an allow list.
   No IP, hash, user agent, timestamp, query or URL is stored.
