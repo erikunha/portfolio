@@ -1,8 +1,14 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
-import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { CONTACT_FORM_SELECTOR } from '@/tests/e2e/_helpers/contact-journey';
+import { openSectionMenu, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
-import { mountDeferredIslands, scrollThroughPage } from '@/tests/e2e/_helpers/surfaces';
+import { SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
+import {
+  DEFERRED_ISLAND,
+  mountDeferredIslands,
+  scrollThroughPage,
+} from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const REPORT_ONLY_DISPOSITION = 'report';
@@ -21,7 +27,11 @@ const LOADABLE_IMAGE = '/icon.svg';
 const UNLOADABLE_IMAGE = 'data:,';
 const SCREENSHOT_REPORT_GONE =
   'Playwright no longer adds a style element before a WebKit screenshot: remove this case and lesson 67';
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
 const HOME_ROUTES: readonly string[] = PUBLIC_ROUTES.home;
+const NOT_FOUND_ROUTES: readonly string[] = PUBLIC_ROUTES.notFound;
+const HOME_ISLAND_CONTROLS = [CONTACT_FORM_SELECTOR, SHELL_SELECTOR.form] as const;
 const ROUTES = [...Object.values(PUBLIC_ROUTES).flat(), ...DS_ROUTES];
 
 interface Violation {
@@ -66,6 +76,23 @@ function probeReports(violations: readonly Violation[], directive: string): Viol
   );
 }
 
+async function walkLoadedPage(page: Page, isHome: boolean): Promise<void> {
+  await mountDeferredIslands(page);
+  if (!isHome) return;
+  await expect(page.locator(DEFERRED_ISLAND)).toBeAttached();
+  for (const selector of HOME_ISLAND_CONTROLS) {
+    await page.locator(selector).evaluate((element) => element.scrollIntoView());
+    await waitForHydration(page, selector);
+  }
+}
+
+async function walkWholePage(page: Page, isHome: boolean): Promise<void> {
+  await scrollThroughPage(page);
+  if (!isHome) return;
+  await expect(page.locator(DEFERRED_ISLAND)).toBeAttached();
+  await openSectionMenu(page);
+}
+
 function addImageWithInlineHandler(page: Page, source: string): Promise<void> {
   return page.evaluate((src) => {
     const host = document.createElement('div');
@@ -92,13 +119,11 @@ test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () =>
   for (const route of ROUTES) {
     test(`${route} raises no policy violation`, async ({ page, browserName }) => {
       await recordViolations(page);
-      await page.goto(route);
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(NOT_FOUND_ROUTES.includes(route) ? HTTP_NOT_FOUND : HTTP_OK);
       await expect(page.locator('#main-content')).toBeAttached();
-      if (browserName === 'webkit') await mountDeferredIslands(page);
-      else {
-        await scrollThroughPage(page);
-        if (HOME_ROUTES.includes(route)) await openSectionMenu(page);
-      }
+      const walk = browserName === 'webkit' ? walkLoadedPage : walkWholePage;
+      await walk(page, HOME_ROUTES.includes(route));
       const seen = await readPageLogAfterWindow<Violation>(
         page,
         VIOLATION_LOG,

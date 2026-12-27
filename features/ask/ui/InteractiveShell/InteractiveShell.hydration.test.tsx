@@ -44,6 +44,8 @@ describe('InteractiveShell hydrating over a command the visitor already typed', 
 
   it('runs an Enter pressed before hydration once, from the submit React queued', async () => {
     const queue: unknown[] = [];
+    const ask = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal('fetch', ask);
     Object.defineProperty(document, '$$reactFormReplay', { value: queue, configurable: true });
     try {
       mounted = await hydrateClient(
@@ -69,6 +71,7 @@ describe('InteractiveShell hydrating over a command the visitor already typed', 
         'a submit queued before hydration replays exactly once instead of navigating or being dropped',
       ).toHaveLength(1);
       expect(prompts[0]?.textContent).toContain(TYPED_COMMAND);
+      expect(ask).toHaveBeenCalledExactlyOnceWith('/api/ask', expect.anything());
     } finally {
       Reflect.deleteProperty(document, '$$reactFormReplay');
     }

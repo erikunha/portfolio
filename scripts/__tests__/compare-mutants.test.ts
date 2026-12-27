@@ -654,6 +654,15 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
     expect(errors).toEqual([]);
   });
 
+  it('leaves executed test support out of the scope', () => {
+    const summary = {
+      total: { statements: { covered: 6 } },
+      [join(root, 'features/a/a.setup.tsx')]: { statements: { covered: 3 } },
+      [join(root, OTHER)]: { statements: { covered: 3 } },
+    };
+    expect(coveredFiles(summary, root)).toEqual([OTHER]);
+  });
+
   it('exits 2 on a coverage summary with no executed file', async () => {
     const summary = {
       total: { statements: { covered: 3 } },

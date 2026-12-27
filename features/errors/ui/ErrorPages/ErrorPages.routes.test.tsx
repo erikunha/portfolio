@@ -314,6 +314,14 @@ describe.each([
   ['app/(en)/error.tsx', () => import('@/app/(en)/error')],
   ['app/(pt)/error.tsx', () => import('@/app/(pt)/error')],
 ])('%s', (_name, load) => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+  });
+  afterEach(async () => {
+    await act(() => vi.dynamicImportSettled());
+    vi.unstubAllGlobals();
+  });
+
   it('loads the 500 page on demand and still renders it for a route error', async () => {
     const { default: RouteError } = await load();
     render(<RouteError error={makeError()} retry={() => undefined} />);

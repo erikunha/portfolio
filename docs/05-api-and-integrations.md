@@ -339,7 +339,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
   A Playwright screenshot in WebKit also raises a `style-src-elem` report, which [lesson 67](./handbook/lessons.md) explains.
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
-  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` loads its route list in Chromium and WebKit and fails on any violation. Only the Chromium pass scrolls each page and opens the menu.
+  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` loads its route list in Chromium and WebKit and fails on any violation. Only the Chromium pass scrolls each page, and it opens the menu on the two home pages.
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
   A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.

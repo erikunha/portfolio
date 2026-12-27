@@ -203,7 +203,7 @@ The model budget cap fails closed.
 - `__tests__/api/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
   `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
   `__tests__/api/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
-  `tests/e2e/contracts/csp-inline-surface.spec.ts` fails when a route raises any policy violation, in Chromium and in WebKit.
+  `tests/e2e/contracts/csp-inline-surface.spec.ts` fails when a listed route raises any policy violation while it loads, in Chromium and WebKit. Only Chromium scrolls and opens the menu.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `features/ask/server/system-prompt.facts.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching a path listed in `scripts/ci/high-risk-paths.ts` is labelled `high-risk` by `high-risk-label.yml`, except from a fork or Dependabot.
