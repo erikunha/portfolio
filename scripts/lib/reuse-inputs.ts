@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitText } from './git.ts';
 import { importClosure } from './import-closure.ts';
+import { readOnce } from './read-once.ts';
 
 type InputGroup = 'lighthouse' | 'inp' | 'axe' | 'components';
 
@@ -91,14 +92,6 @@ export function changedFiles(from: string, to: string, root: string): string[] {
 
 export const protectedChanges = (files: readonly string[]): string[] =>
   files.filter((file) => PROTECTED_PATHS.some((path) => file.startsWith(path)));
-
-export function readOnce<Key, Value>(read: (key: Key) => Value): (key: Key) => Value {
-  const known = new Map<Key, Value>();
-  return (key) => {
-    if (!known.has(key)) known.set(key, read(key));
-    return known.get(key) as Value;
-  };
-}
 
 export type PageReach = { everything: string } | { specs: string[] };
 

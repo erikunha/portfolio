@@ -1,16 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { dirname, join } from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
+import { main } from '../ci/detect-changes';
 import { trackedFiles } from '../lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const REDIS_SUITES = trackedFiles(['*.redis.test.ts'], { cwd: process.cwd() });
-
-const runner = resolve(process.cwd(), 'scripts/ci/detect-changes.ts');
 
 let repo: string;
 const git = (args: string[]) =>
@@ -36,15 +35,18 @@ function runScenario(seed: () => void, mutate: () => void) {
   const head = git(['rev-parse', 'HEAD']).trim();
   const out = join(repo, 'gh_output');
   writeFileSync(out, '');
-  execFileSync('node', [runner], {
-    cwd: repo,
+  let failure = '';
+  const status = main({
     env: inheritedEnvWithIsolatedGit({
       EVENT_NAME: 'pull_request',
       BASE_SHA: base,
       HEAD_SHA: head,
       GITHUB_OUTPUT: out,
     }),
+    cwd: repo,
+    err: (text) => (failure += text),
   });
+  if (status !== 0) throw new Error(failure);
   const text = readFileSync(out, 'utf8');
   const get = (k: string) =>
     /true|false/.exec(text.split('\n').find((l) => l.startsWith(`${k}=`)) ?? '')?.[0];
@@ -55,11 +57,18 @@ const PKG = (extra: object = {}) =>
   JSON.stringify({ name: 'x', version: '1.0.0', browserslist: ['chrome >= 95'], ...extra });
 
 describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  beforeEach(() => {
-    repo = mkdtempSync(join(tmpdir(), 'dc-parity-'));
+  let emptyRepository = '';
+  beforeAll(() => {
+    emptyRepository = mkdtempSync(join(tmpdir(), 'dc-parity-seed-'));
+    repo = emptyRepository;
     git(['init', '-q']);
     git(['config', 'user.email', 't@t']);
     git(['config', 'user.name', 't']);
+  });
+  afterAll(() => rmSync(emptyRepository, { recursive: true, force: true }));
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), 'dc-parity-'));
+    cpSync(emptyRepository, repo, { recursive: true });
   });
   afterEach(() => rmSync(repo, { recursive: true, force: true }));
 

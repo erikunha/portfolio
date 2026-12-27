@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
+import { readOnce } from '../lib/read-once.ts';
 import {
   type Checkout,
   changedFiles,
@@ -8,7 +9,6 @@ import {
   LEGS,
   type Leg,
   protectedChanges,
-  readOnce,
 } from '../lib/reuse-inputs.ts';
 import {
   type ListShard,
