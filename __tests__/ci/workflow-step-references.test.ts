@@ -72,18 +72,21 @@ describe('the steps a workflow step refers to', () => {
   it('are missed when the timed browser step waits for an id nobody declares', () => {
     expect(brokenReferences(edited('ci.yml', '        id: server\n', ''))).toEqual([
       'e2e-functional / Run timed e2e specs alone (one worker, one shard): server',
+      'e2e-functional / Run selected timed page specs: server',
     ]);
   });
 });
 
 describe('the failures a workflow tolerates', () => {
-  it('are only report downloads, a comment, an upload and the search engine ping', () => {
+  it('are only report downloads, a comment, an upload, the page listing and the search engine ping', () => {
     const tolerated = files.flatMap((file) =>
       toleratedFailures(read(file)).map((where) => `${file}: ${where}`),
     );
     expect(tolerated.sort(), 'a check that tolerates its own failure blocks nothing').toEqual([
       'ci.yml: coverage-comment / Download coverage report',
       'ci.yml: coverage-comment / Post coverage comment',
+      'ci.yml: detect-changes / Install the dependencies the listing needs',
+      'ci.yml: detect-changes / Plan again, listing the shards that did not pass',
       'ci.yml: semgrep / Upload SARIF to code-scanning',
       'mutation.yml: changed-files / Download the part reports',
       'mutation.yml: mutation-score / Download the shard reports',

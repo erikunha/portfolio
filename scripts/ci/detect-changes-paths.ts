@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { trackedFiles } from '../lib/git.ts';
 import { importClosure } from '../lib/import-closure.ts';
 import { listFiles } from '../lib/walk.ts';
+import { AI_EVAL_PROMPT_BASELINE } from './ai-eval-inputs.ts';
 
 const REPOSITORY_ROOT = join(import.meta.dirname, '../..');
 const SOURCE_FILE = /\.tsx?$/;
@@ -39,6 +40,7 @@ export const AI_MANUAL_PATHS: readonly string[] = [
   '.github/workflows/ai-eval.yml',
   '.nvmrc',
   'tsconfig.json',
+  AI_EVAL_PROMPT_BASELINE,
 ];
 
 function sourceFilesUnder(directory: string, excluded: RegExp): string[] {
@@ -253,6 +255,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/__tests__/',
   'scripts/lib/',
   'scripts/ci/ai-eval-hash.ts',
+  'scripts/ci/ai-eval-inputs.ts',
   'scripts/ci/bump-tool.ts',
   'scripts/ci/ci-full-linux.ts',
   'scripts/ci/ci-full-run.ts',

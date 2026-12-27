@@ -108,7 +108,7 @@ Repository skills live in the canonical skills directory, one directory each wit
 | A performance gate fails, or a client change may cost JS | `perf-budget` |
 | A change may move a screenshot baseline (color, layout, typography, spacing) | `visual-baseline-regen` |
 | Routes, identity copy or metadata change, or the Lighthouse SEO score drops | `seo-discovery` |
-| The ask eval corpus, calibration, runner, system prompt or its facts (`content/ask-facts.ts`) change | `ai-eval-update` |
+| The ask eval corpus, calibration, runner, system prompt or its facts (`content/ask-facts.ts`) change, or a module joins what the runner imports | `ai-eval-update` |
 | The owner asks for static analysis of the diff | `semgrep` |
 
 A review of a diff follows `REVIEW.md` and runs every matching repository skill. A skill never decides the verdict on its own.
