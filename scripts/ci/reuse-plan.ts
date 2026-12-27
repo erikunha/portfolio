@@ -8,6 +8,7 @@ import {
   LEGS,
   type Leg,
   protectedChanges,
+  readOnce,
 } from '../lib/reuse-inputs.ts';
 import {
   type ListShard,
@@ -178,13 +179,17 @@ async function recordedRuns(request: PlanRequest, base: string): Promise<Recorde
 }
 
 function treeReader({ root }: PlanRequest, base: string) {
-  return (head: string, recordedBase: string): { comparable: boolean; tree: string | null } => {
-    if (succeeds(['merge-base', '--is-ancestor', recordedBase, base], root) === null) {
-      return { comparable: false, tree: null };
-    }
-    const tree = succeeds(['merge-tree', '--write-tree', recordedBase, head], root);
-    return { comparable: true, tree };
-  };
+  const held = readOnce(
+    (recordedBase: string) =>
+      succeeds(['merge-base', '--is-ancestor', recordedBase, base], root) !== null,
+  );
+  const mergedFrom = readOnce((recordedBase: string) =>
+    readOnce((head: string) => succeeds(['merge-tree', '--write-tree', recordedBase, head], root)),
+  );
+  return (head: string, recordedBase: string): { comparable: boolean; tree: string | null } =>
+    held(recordedBase)
+      ? { comparable: true, tree: mergedFrom(recordedBase)(head) }
+      : { comparable: false, tree: null };
 }
 
 function greenSteps(

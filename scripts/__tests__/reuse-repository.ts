@@ -83,10 +83,10 @@ function handle(root: string) {
 
 type Repository = ReturnType<typeof handle> & { main: string };
 
-export function repository(base: Files = {}): Repository {
+export function repository(base: Files = {}, common: Files = BASE_FILES): Repository {
   const repo = handle(temporary());
   repo.git('init', '-q', '-b', 'main');
-  const main = repo.commit({ ...BASE_FILES, ...base });
+  const main = repo.commit({ ...common, ...base });
   repo.git('checkout', '-q', '-b', BRANCH);
   return { ...repo, main };
 }
@@ -97,18 +97,22 @@ interface History {
   commits: string[];
 }
 
-function seed(base: Files): Repository {
-  const key = JSON.stringify(base);
-  const known = seeds.get(key) ?? repository(base);
+function seed(base: Files, common: Files): Repository {
+  const key = JSON.stringify([common, base]);
+  const known = seeds.get(key) ?? repository(base, common);
   seeds.set(key, known);
   return known;
 }
 
-export function history(base: Files = {}, changes: Files[] = []): History {
-  const key = JSON.stringify([base, changes]);
+export function history(
+  base: Files = {},
+  changes: Files[] = [],
+  common: Files = BASE_FILES,
+): History {
+  const key = JSON.stringify([common, base, changes]);
   const known = histories.get(key);
   if (known) return known;
-  const origin = seed(base);
+  const origin = seed(base, common);
   const repo = handle(temporary());
   cpSync(origin.root, repo.root, { recursive: true });
   const commits = changes.map((files) => repo.commit(files));
