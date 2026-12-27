@@ -9,10 +9,6 @@
     font-weight: 700;
   }
 
-  .module-name {
-    white-space: nowrap;
-  }
-
   #sec-hottest-takes > header h2 > span:last-child,
   #sec-hottest-takes > header h2 > span:nth-last-child(2) {
     min-width: 0;

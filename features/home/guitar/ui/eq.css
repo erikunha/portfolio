@@ -90,6 +90,10 @@
     .eq-axis-tick:nth-child(even) {
       visibility: hidden;
     }
+
+    .eq-axis-tick:last-child {
+      translate: 0;
+    }
   }
 
   @media print {

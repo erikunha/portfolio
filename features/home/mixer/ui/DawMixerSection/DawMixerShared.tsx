@@ -64,9 +64,7 @@ export function FaderBar({ pct, bright = false }: { pct: number; bright?: boolea
 export function SessionSummary({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <>
-      {copy.sessionLabel}{' '}
       <strong className="text-(color:--color-accent)">{mixer.sessionName}</strong> {copy.separator}{' '}
-      {mixer.channels.length - 1} {copy.tracksLabel} {copy.separator}{' '}
       <span className="text-(color:--color-accent)">{mixer.status}</span>
     </>
   );

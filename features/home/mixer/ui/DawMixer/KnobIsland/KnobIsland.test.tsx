@@ -19,35 +19,34 @@ function renderStatic(props: Parameters<typeof KnobIsland>[0]) {
 const defaults = {
   initialAngle: -30,
   label: 'GAIN',
-  channelName: 'LEAD GTR',
+  channelName: 'LEAD',
   degreesUnit: CONTROLS.degrees,
 };
 
 describe('KnobIsland: ARIA contract', () => {
   it('has role="slider"', () => {
     const doc = renderStatic(defaults);
-    expect(getByRole(doc, 'slider', { name: 'LEAD GTR GAIN' })).not.toBeNull();
+    expect(getByRole(doc, 'slider', { name: 'LEAD GAIN' })).not.toBeNull();
   });
 
   it('aria-valuenow equals initialAngle', () => {
     const doc = renderStatic(defaults);
-    expect(getByRole(doc, 'slider', { name: 'LEAD GTR GAIN' }).getAttribute('aria-valuenow')).toBe(
+    expect(getByRole(doc, 'slider', { name: 'LEAD GAIN' }).getAttribute('aria-valuenow')).toBe(
       '-30',
     );
   });
 
   it('aria-valuemin is -150, aria-valuemax is 150', () => {
     const doc = renderStatic(defaults);
-    const slider = getByRole(doc, 'slider', { name: 'LEAD GTR GAIN' });
+    const slider = getByRole(doc, 'slider', { name: 'LEAD GAIN' });
     expect(slider?.getAttribute('aria-valuemin')).toBe('-150');
     expect(slider?.getAttribute('aria-valuemax')).toBe('150');
   });
 
   it('aria-label includes channel name and label', () => {
     const doc = renderStatic(defaults);
-    const label =
-      getByRole(doc, 'slider', { name: 'LEAD GTR GAIN' }).getAttribute('aria-label') ?? '';
-    expect(label).toContain('LEAD GTR');
+    const label = getByRole(doc, 'slider', { name: 'LEAD GAIN' }).getAttribute('aria-label') ?? '';
+    expect(label).toContain('LEAD');
     expect(label).toContain('GAIN');
   });
 });

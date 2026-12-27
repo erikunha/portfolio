@@ -64,6 +64,7 @@
     color: var(--color-signal-400);
     font-size: var(--text-xs);
     letter-spacing: var(--guitar-label-tracking);
+    overflow-wrap: anywhere;
   }
 
   .guitar-signal-strip-live {
@@ -106,6 +107,7 @@
   }
 
   .guitar-bars {
+    min-width: 0;
     display: flex;
     gap: var(--guitar-bar-gap);
     margin-top: auto;

@@ -13,7 +13,7 @@ export const GUITAR_MODULE_MOBILE_HEADER = 'GUITAR_RIG + MIX';
 const eqSpectrumFor = (locale: SiteLocale): z.input<typeof GuitarRigSchema>['eqSpectrum'] => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    label: 'LEAD · Gretsch G5655TG → HX Stomp XL → IR cab → FOH',
+    label: `${pt ? 'SOLO' : 'LEAD'} · Gretsch → HX → IR → FOH`,
     ariaLabel: {
       prefix: pt
         ? 'Espectro ao vivo da guitarra solo sob sua curva de EQ'
@@ -56,7 +56,7 @@ const signalChainFor = (locale: SiteLocale): z.input<typeof GuitarRigSchema>['si
     {
       role: 'AMP',
       name: pt ? 'CAB MODELADO' : 'MODELED CAB',
-      subtitle: pt ? 'sem válvula · simulação de IR' : 'no tube · IR sim',
+      subtitle: pt ? 'sem válvula · IR' : 'no tube · IR sim',
       strengthDots: 3,
     },
     {
@@ -89,7 +89,7 @@ const rigStatsFor = (locale: SiteLocale): z.input<typeof GuitarRigSchema>['stats
     {
       label: pt ? 'SHOWS' : 'GIGS',
       value: pt ? 'eventos' : 'venues',
-      sub: pt ? 'igreja · casamento · open mic' : 'church · wedding · open mic',
+      sub: pt ? 'igreja · casamento' : 'church · wedding',
     },
   ];
 };
@@ -109,7 +109,7 @@ const guitarRigFor = (locale: SiteLocale): GuitarRig => {
     stats: rigStatsFor(locale),
     liveCam: {
       photo: '/images/guitar-live.jpg',
-      caption: './GIGS --LIVE · SACRED + SWORN · FEEL OVER NOISE',
+      caption: './GIGS --LIVE',
       status: pt ? '▶ REC · AO VIVO' : '▶ REC · LIVE',
       cameraLabel: pt ? 'CAM/01 · PALCO' : 'CAM/01 · STAGE',
     },
@@ -128,7 +128,7 @@ const guitarPresentationFor = (locale: SiteLocale): GuitarPresentation => {
   return GuitarPresentationSchema.parse({
     signalStrengthLabelTemplate: pt ? '{n} de {total}' : '{n} of {total}',
     signalStrip: {
-      live: pt ? '● SIGNAL_CHAIN.LIVE · SINAL OK' : '● SIGNAL_CHAIN.LIVE · SIGNAL OK',
+      live: pt ? '● SIGNAL_CHAIN · SINAL OK' : '● SIGNAL_CHAIN · SIGNAL OK',
       tail: 'TAIL -F ~/.RIG',
     },
     eqSpectrum: rig.eqSpectrum,

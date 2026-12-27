@@ -44,6 +44,12 @@
     opacity: 0;
   }
 
+  @supports (height: 1lh) {
+    .module-scroll-type::after {
+      height: calc(100% - 1lh + 1.05em);
+    }
+  }
+
   @supports (animation-timeline: view()) {
     .module-scroll-type-text {
       @variant motion-on {

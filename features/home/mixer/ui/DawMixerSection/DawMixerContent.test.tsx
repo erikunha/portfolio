@@ -43,10 +43,10 @@ describe('DawMixerContent: desktop', () => {
     }
   });
 
-  it('counts the guitar tracks in the session header', async () => {
+  it('gives only the session name and state on the session line', async () => {
     const doc = await renderDesktop();
-    expect(doc.querySelector('[data-testid="session-header"]')?.textContent).toContain(
-      '2 GTR TRACKS + MASTER',
+    expect(doc.querySelector('[data-testid="session-header"] > span')?.textContent).toBe(
+      'YELLOW_TAKE_03.ALS · MIXING',
     );
   });
 
@@ -77,7 +77,7 @@ describe('DawMixerContent: desktop', () => {
   it('each channel renders a VuMeter with correct initial level', async () => {
     const doc = await renderDesktop();
     const vu = getByRole(doc, 'slider', {
-      name: `RHYTHM GTR ${dawMixerCopy[SITE_LOCALE.en].controls.vuMeter}`,
+      name: `RHYTHM ${dawMixerCopy[SITE_LOCALE.en].controls.vuMeter}`,
     });
     expect(vu.getAttribute('aria-valuenow')).toBe('71');
   });
@@ -89,13 +89,11 @@ describe('DawMixerContent: mobile', () => {
     expect(doc.querySelectorAll('[data-testid^="channel-mobile-"]').length).toBe(3);
   });
 
-  it('counts the guitar tracks once, in the session header', async () => {
+  it('gives only the session name and state on the phone session line', async () => {
     const doc = await renderMobile();
-    expect(doc.querySelector('[data-testid="session-header-mobile"]')?.textContent).toContain(
-      '2 GTR TRACKS + MASTER',
+    expect(doc.querySelector('[data-testid="session-header-mobile"] > div')?.textContent).toBe(
+      'YELLOW_TAKE_03.ALS · MIXING',
     );
-    const whole = doc.querySelector('[data-testid="daw-mixer-mobile"]')?.textContent ?? '';
-    expect(whole.match(/GTR[^·]*MASTER/g)).toHaveLength(1);
   });
 
   it('renders mobile session header', async () => {
@@ -130,8 +128,7 @@ describe('DawMixerContent: copy per locale', () => {
   it('speaks Portuguese in the desktop session header and column labels', async () => {
     const doc = await renderDesktop(SITE_LOCALE.pt);
     const header = doc.querySelector('[data-testid="session-header"]')?.textContent ?? '';
-    expect(header).toContain('SESSÃO:');
-    expect(header).toContain('2 FAIXAS DE GTR + MASTER');
+    expect(header).toContain('YELLOW_TAKE_03.ALS · MIXAGEM');
     const labels = doc.querySelector('.daw-mixer-labels')?.textContent ?? '';
     expect(labels).toContain('CADEIA DE PLUGINS');
     expect(labels).not.toContain('PLUGIN CHAIN');
@@ -140,7 +137,7 @@ describe('DawMixerContent: copy per locale', () => {
   it('speaks Portuguese in the mobile header, signal flow title and lead legend', async () => {
     const doc = await renderMobile(SITE_LOCALE.pt);
     const header = doc.querySelector('[data-testid="session-header-mobile"]')?.textContent ?? '';
-    expect(header).toContain('SESSÃO:');
+    expect(header).toContain('YELLOW_TAKE_03.ALS · MIXAGEM');
     const whole = doc.querySelector('[data-testid="daw-mixer-mobile"]')?.textContent ?? '';
     expect(whole).toContain('// fluxo do sinal');
     expect(whole).toContain('CH 02 = principal');

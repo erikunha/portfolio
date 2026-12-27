@@ -71,7 +71,7 @@ function ChannelTitle({ ch }: { ch: DawMixerChannel }) {
           (ch.focused || isMaster) && 'text-(color:--color-accent)',
         )}
       >
-        {ch.desktopName ?? ch.name}
+        {ch.name}
       </span>
       <span
         className="daw-channel-desc text-xs text-signal-400 leading-ratio-1-3"
@@ -110,7 +110,7 @@ function ChannelDesktop({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy 
     <div
       className={cn(
         'daw-channel-row',
-        'border-b border-(color:--color-signal-quiet) px-panel-wide py-panel relative',
+        'border-b border-(color:--color-signal-quiet) px-(--mixer-gutter-wide) py-panel relative',
         ch.focused && ['channel-row-focused', 'bg-(color:--color-accent-tint-faint)'],
         isMaster && ['mx-master-gradient-desktop', 'border-t border-t-(color:--color-accent)'],
       )}
@@ -158,10 +158,10 @@ function SessionHeaderDesktop({ mixer, copy }: { mixer: DawMixer; copy: DawMixer
   return (
     <div
       className={cn(
-        'daw-mixer-row-min grid gap-panel-wide items-center px-panel-wide py-3',
+        'daw-mixer-row-min grid gap-panel-wide items-center px-(--mixer-gutter-wide) py-3',
         'border-b border-(color:--color-border)',
         'mx-session-header-tint',
-        'text-xs text-signal-400 tracking-3xl',
+        'text-xs text-signal-400 tracking-lg',
       )}
       data-testid="session-header"
     >
@@ -190,7 +190,7 @@ function TableHeader({ copy }: { copy: DawMixerCopy }) {
       className={cn(
         'daw-channel-row daw-mixer-labels',
         'text-xs text-signal-400 tracking-5xl uppercase',
-        'border-b border-(color:--color-signal-quiet) px-panel-wide py-chip',
+        'border-b border-(color:--color-signal-quiet) px-(--mixer-gutter-wide) py-chip',
         'bg-(color:--color-surface-tint-medium)',
       )}
       aria-hidden="true"
