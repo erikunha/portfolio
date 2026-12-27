@@ -647,7 +647,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--spacing-1) var(--spacing-2);
+    gap: var(--spacing-1) clamp(var(--spacing-1), calc((100cqi - 18rem) / 2), var(--spacing-3));
     color: var(--color-text);
   }
 
@@ -661,7 +661,7 @@
     overflow-wrap: normal;
   }
 
-  .ctz-clock:last-child {
+  .ctz-clock:first-child {
     justify-content: flex-end;
     text-align: end;
   }
@@ -1015,6 +1015,15 @@
 
     .ctz-axis {
       margin-left: 0;
+    }
+
+    .ctz-clock {
+      justify-content: center;
+    }
+
+    .ctz-clock:first-child {
+      justify-content: center;
+      text-align: center;
     }
   }
 
