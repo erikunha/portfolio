@@ -2,7 +2,7 @@ import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { MOTION_STATE_SEPARATOR } from '@/content/nav';
+import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';

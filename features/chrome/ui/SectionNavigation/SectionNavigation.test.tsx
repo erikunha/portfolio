@@ -16,7 +16,8 @@ import {
   Trigger,
   toggleState,
 } from '@/__tests__/helpers/SectionNavigation.setup';
-import { HIRE_ACCESSIBLE_NAME, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
+import { HIRE_ACCESSIBLE_NAME } from '@/content/nav';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { DesktopTopbar } from '@/features/chrome/ui/DesktopTopbar/DesktopTopbar.client';

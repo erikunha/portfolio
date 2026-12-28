@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { brandByLocale } from '@/content/brand';
+import { TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
 import {
   HIRE_ACCESSIBLE_NAME,
   TOPBAR_HIRE_LINK,
-  TOPBAR_MOTION_LABEL,
   TOPBAR_NAV,
   TOPBAR_READING_LINK,
 } from '@/content/nav';
