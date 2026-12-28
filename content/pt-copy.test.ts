@@ -94,6 +94,8 @@ describe('every text a page can show has both languages', () => {
     'erik@portfolio · contact',
     '(HEAD -> main, tag: v8.0)',
     'kernel: ',
+    'cert/',
+    'edu/',
     'qrencode -o links.png',
   ])('reads "%s" as written like a command', (line) => {
     expect(isKeptAsWritten(line)).toBe(true);

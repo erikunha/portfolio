@@ -426,6 +426,7 @@ const COMMAND_LINE: readonly RegExp[] = [
   /^[\w-]+@[\w-]+ · /,
   /^\((?:HEAD -> |tag: )/,
   /^(?:kernel|systemd):/,
+  /^(?:cert|edu)\/$/,
 ];
 
 const isWrittenAsCommand = (text: string): boolean =>
