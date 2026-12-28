@@ -203,7 +203,7 @@ importers:
         specifier: ^8.5.33
         version: 8.5.35
       sharp:
-        specifier: ~0.35.6
+        specifier: ^0.35.0
         version: 0.35.6(@types/node@26.6.12)
       smol-toml:
         specifier: ^1.9.1
