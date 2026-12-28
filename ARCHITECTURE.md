@@ -581,7 +581,7 @@ A change fails to merge if it regresses past a budget.
 - Vercel Web Analytics mounts in `app/_composition/RootShell.tsx` only when `VERCEL=1`.
 - **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`features/measured/ui/report.client.ts`) after `load` and idle.
   It keeps the newest LCP, INP and CLS report with attribution and sends it with `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
-  A later hide sends a metric again when its value changed, in at most two beacons per page view. A first value is always sent.
+  A later hide sends a metric again when its value changed, in at most two update beacons per page view. A first value is always sent, so a view makes four beacons at most.
   Each metric carries `id`, the 13 random digits of the library metric id, without its timestamp. It joins the updates of one metric and nothing else.
   A second measurement of a metric already sent, such as after a back/forward cache restore, is not sent.
   `path` is the pathname of the measured document (`metric.navigationURL`), not of the address bar.

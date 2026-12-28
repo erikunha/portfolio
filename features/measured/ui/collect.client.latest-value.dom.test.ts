@@ -118,6 +118,22 @@ describe('collectVitals after the first hide', () => {
     expect(sentValues()).toEqual([120]);
   });
 
+  it('carries an update and a first value in one beacon that spends one update', () => {
+    handlers.INP?.(inp(100));
+    hide();
+    handlers.INP?.(inp(200));
+    handlers.CLS?.(cls(0.1));
+    hide();
+    for (const value of [300, 400]) {
+      handlers.INP?.(inp(value));
+      hide();
+    }
+
+    expect(
+      bodies().map((body) => body.metrics.map((metric: { value: number }) => metric.value)),
+    ).toEqual([[100], [200, 0.1], [300]]);
+  });
+
   it('stops resending after two updates of a page view', () => {
     for (const value of [100, 200, 300, 400, 500]) {
       handlers.INP?.(inp(value));
