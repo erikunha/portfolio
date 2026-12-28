@@ -102,7 +102,7 @@ export async function follow(panel: HTMLElement, source: string, closed = () => 
     options,
   );
 
-  show(here);
+  show(idOf(document.activeElement, PICKABLE) ?? here);
   zoom(panel, 'normal');
   if (closed()) listening.abort();
   else fetchAhead(panel, listening.signal).catch(reportError);
