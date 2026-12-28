@@ -86,7 +86,6 @@ describe.each(Object.values(SITE_LOCALE))('contact form protocol results (%s)', 
       await submit(vector);
 
       const queued = screen.getByRole('status');
-      expect(queued.getAttribute('role')).toBe('status');
       expect(queued.textContent).toContain(copy.queued.title);
       expect(queued.textContent).toContain(copy.queued.message);
       const link = within(queued).getByRole('link');

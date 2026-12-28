@@ -1,4 +1,5 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MOBILE = VIEWPORTS.PHONE;
@@ -8,7 +9,7 @@ const ROW_TOLERANCE_PX = 1;
 async function takeGeometry(page: import('@playwright/test').Page) {
   await page.goto('/');
   const takes = page.locator('#sec-hottest-takes [data-testid="hottest-takes-list"] h3');
-  await takes.first().scrollIntoViewIfNeeded();
+  await scrollToCenter(takes.first());
   return takes.evaluateAll((headings) =>
     headings.map((heading) => {
       const tag = heading.querySelector('span') as HTMLElement;

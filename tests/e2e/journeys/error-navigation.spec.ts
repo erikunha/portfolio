@@ -8,6 +8,11 @@ import { localizedPath, SITE_LOCALE, type SiteLocale } from '@/content/site-loca
 import { MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
 import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import {
+  COMMIT_POLL_MS,
+  COMMITTED_CONSTANTS,
+  isCommittedToReact,
+} from '@/tests/e2e/_helpers/hydration';
 import { CRASH_SURFACE, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
@@ -46,6 +51,21 @@ async function openDrawer(page: Page, locale: SiteLocale, width: number): Promis
       : page.getByRole('button', { name: copy.openMenu });
   await trigger.click();
   await expect(page.locator('#section-nav')).toBeVisible();
+}
+
+const COMMIT_TIMEOUT_MS = 15_000;
+
+async function settled(page: Page): Promise<void> {
+  await page.waitForLoadState('load');
+  try {
+    await page.waitForFunction(
+      isCommittedToReact as (args: unknown) => boolean,
+      ['main', ...COMMITTED_CONSTANTS],
+      { timeout: COMMIT_TIMEOUT_MS, polling: COMMIT_POLL_MS },
+    );
+  } catch (cause) {
+    throw new Error(`\`main\` did not commit to React within ${COMMIT_TIMEOUT_MS} ms`, { cause });
+  }
 }
 
 async function follow(page: Page, locale: SiteLocale, route: Route): Promise<void> {
@@ -97,7 +117,7 @@ async function goBackToTheStart(page: Page, start: string): Promise<void> {
   if (page.url() === start) {
     await page.goBack();
     if (page.url() !== BLANK) {
-      await page.waitForLoadState('networkidle');
+      await settled(page);
       await page.goBack();
     }
     await expect(page).toHaveURL(BLANK);
@@ -105,7 +125,7 @@ async function goBackToTheStart(page: Page, start: string): Promise<void> {
   }
   await page.goBack();
   await expect(page).toHaveURL(onceHealed(start));
-  await page.waitForLoadState('networkidle');
+  await settled(page);
   await page.goBack();
   await expect(page).toHaveURL(BLANK);
 }
@@ -113,7 +133,7 @@ async function goBackToTheStart(page: Page, start: string): Promise<void> {
 const ERROR_SCREENS = {
   '404': async (page: Page, locale: SiteLocale) => {
     await page.goto(localizedPath(locale, '/no-such-page'));
-    await page.waitForLoadState('networkidle');
+    await settled(page);
   },
   '500': async (page: Page, locale: SiteLocale) => {
     await crashFirstLoadOnly(page);
@@ -121,7 +141,7 @@ const ERROR_SCREENS = {
     await expect(
       page.getByRole('heading', { level: 1, name: serverErrorPage[locale].title }),
     ).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await settled(page);
   },
 };
 
@@ -153,7 +173,7 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
     await crashFirstLoadOnly(page);
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await settled(page);
   }
 
   test.beforeEach(async ({ page }) => {
@@ -174,7 +194,7 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
 
     await follow(page, SITE_LOCALE.en, projects);
     await expectArrival(page, SITE_LOCALE.en, 'projects');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     expect(await documentsSeen(), 'one new document').toBe(documents + 1);
     expect(await page.evaluate(() => history.length), 'one new history entry').toBe(entries + 1);
@@ -201,7 +221,7 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
     await expectArrival(page, SITE_LOCALE.en, 'projects');
 
     await page.goBack();
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     await expect.poll(() => new URL(page.url()).search, 'a page that works').toBe('');
     await follow(page, SITE_LOCALE.en, { ...contact, surface: 'header' });
     await expectArrival(page, SITE_LOCALE.en, 'contact');
@@ -227,13 +247,13 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
     await crashOnce(page, CRASH_SURFACE.route);
     await page.goto(home);
     await expect(heading(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     const documents = await documentsSeen();
 
     await follow(page, SITE_LOCALE.en, projects);
     await expect.poll(documentsSeen).toBe(documents + 1);
     await expect(heading(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     await follow(page, SITE_LOCALE.en, contact);
     await expect.poll(documentsSeen).toBe(documents + 2);
@@ -288,7 +308,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
           await follow(page, locale, route);
           await expectArrival(page, locale, route.key);
 
-          await page.waitForLoadState('networkidle');
+          await settled(page);
           await goBackToTheStart(page, start);
         });
       }
@@ -311,7 +331,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
           await freezeMotion(page);
           await page.setViewportSize(viewportFor(route.width));
           await page.goto(path);
-          await page.waitForLoadState('networkidle');
+          await settled(page);
 
           await follow(page, locale, route);
           await expectArrival(page, locale, 'home');
@@ -329,7 +349,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
       }) => {
         await page.setViewportSize(viewportFor(route.width));
         await page.goto(homePath(locale));
-        await page.waitForLoadState('networkidle');
+        await settled(page);
         await page.evaluate((id) => {
           document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
           const scrollTo = window.scrollTo.bind(window);

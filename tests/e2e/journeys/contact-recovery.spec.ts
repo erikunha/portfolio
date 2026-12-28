@@ -4,6 +4,7 @@ import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, type MockState } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -28,7 +29,7 @@ async function openForm(page: Page, locale: SiteLocale) {
   await page.goto(HOME_PATHS[locale]);
   await revealDeferredContent(page);
   const form = page.getByTestId('contact-form');
-  await form.scrollIntoViewIfNeeded();
+  await scrollToCenter(form);
   await expect(form).toBeVisible();
   await waitForHydration(page, FORM_SELECTOR);
   return form;

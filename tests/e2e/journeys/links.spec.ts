@@ -5,6 +5,8 @@ import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { injectCss } from '@/tests/e2e/_helpers/inject-css';
 import { freezeMotion, MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/tests/e2e/_helpers/motion';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -234,12 +236,12 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
       const rows = page.locator('ol img');
       const total = await rows.count();
       for (let i = 0; i < total; i++) {
-        await rows.nth(i).scrollIntoViewIfNeeded();
+        await scrollToCenter(rows.nth(i));
       }
       await expect
         .poll(thumbnails, {
           message:
-            'VideoHistory images are lazy: networkidle alone does not load rows below the fold, so each row is scrolled into view to trigger its request. Every thumbnail must decode after scrolling. A partial regression (one shard host 400ing in /_next/image while another still loads) fails here instead of hiding behind the one image that worked.',
+            'VideoHistory images are lazy: a finished load alone does not load rows below the fold, so each row is scrolled into view to trigger its request. Every thumbnail must decode after scrolling. A partial regression (one shard host 400ing in /_next/image while another still loads) fails here instead of hiding behind the one image that worked.',
         })
         .toEqual({ total, loaded: total });
 
@@ -255,10 +257,12 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
         .toBeGreaterThan(0);
     }
 
-    await page.goto('/links', { waitUntil: 'networkidle' });
-    await assertThumbnailsRendered();
-    await page.goto('/links/en', { waitUntil: 'networkidle' });
-    await assertThumbnailsRendered();
+    const requests = trackPendingRequests(page);
+    for (const path of ['/links', '/links/en']) {
+      await page.goto(path);
+      await assertThumbnailsRendered();
+      await requests.answered();
+    }
 
     expect(
       consoleErrors,
@@ -332,7 +336,10 @@ async function fontFacesRequested(page: Page, path: string): Promise<string[]> {
     const match = FONT_REQUEST.exec(request.url());
     faces.push(match ? `${match[1]}:${match[2] ?? ''}` : `unrecognised:${request.url()}`);
   });
-  await page.goto(path, { waitUntil: 'networkidle' });
+  const requests = trackPendingRequests(page);
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+  await requests.answered();
   return faces;
 }
 

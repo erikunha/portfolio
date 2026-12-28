@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -17,7 +18,7 @@ for (const path of ['/', '/pt']) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, path);
       const descriptions = page.locator('.project-receipts:visible .receipt-context');
-      await descriptions.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(descriptions.first());
 
       const measures = await descriptions.evaluateAll((nodes) =>
         nodes.map(
@@ -39,7 +40,7 @@ for (const path of ['/', '/pt']) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, path);
       const rows = page.locator('.project-receipts:visible li');
-      await rows.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(rows.first());
 
       const counts = await rows.evaluateAll((nodes) =>
         nodes.map((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length),
@@ -63,7 +64,7 @@ for (const text of ['150%', '200%']) {
           document.documentElement.style.fontSize = size;
         }, text);
         const rows = page.locator('.project-receipts:visible li');
-        await rows.first().scrollIntoViewIfNeeded();
+        await scrollToCenter(rows.first());
 
         const faults = await rows.evaluateAll(
           (nodes, readableEms) =>

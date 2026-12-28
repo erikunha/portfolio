@@ -16,8 +16,6 @@ export type { DawMixerCopy };
 const dawMixerCopyFor = (locale: SiteLocale): DawMixerCopy => {
   const pt = locale === SITE_LOCALE.pt;
   return DawMixerCopySchema.parse({
-    sessionLabel: pt ? 'SESSÃO:' : 'SESSION:',
-    tracksLabel: pt ? 'FAIXAS DE GTR + MASTER' : 'GTR TRACKS + MASTER',
     skipLabel: pt ? 'Pular os controles do mixer' : 'Skip the mixer controls',
     separator: '·',
     transportSeparator: '|',
@@ -48,8 +46,8 @@ const dawMixerCopyFor = (locale: SiteLocale): DawMixerCopy => {
         : 'drag, use the arrow keys, or click the top half to raise and the bottom half to lower',
       buttons: {
         R: pt ? 'armar gravação' : 'record arm',
-        M: pt ? 'mudo' : 'mute',
-        S: 'solo',
+        M: pt ? 'silenciar (M)' : 'mute',
+        S: pt ? 'isolar (S)' : 'solo',
       },
     },
   });
@@ -59,10 +57,8 @@ const rhythmChannelFor = (locale: SiteLocale): DawMixerChannel => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     id: 'CH 01',
-    name: 'RHYTHM GTR',
-    desc: pt
-      ? 'Gretsch · palhetadas limpas · base principal · verso + refrão'
-      : 'Gretsch · clean strums · main bed · verse + chorus',
+    name: pt ? 'BASE' : 'RHYTHM',
+    desc: pt ? 'Gretsch · palhetada limpa' : 'Gretsch · clean strums',
     plugins: [
       { name: 'COMP', active: true, strength: 3 },
       { name: 'EQ', active: true, strength: 2 },
@@ -83,16 +79,14 @@ const leadChannelFor = (locale: SiteLocale): DawMixerChannel => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     id: 'CH 02',
-    name: 'LEAD GTR',
+    name: pt ? 'SOLO' : 'LEAD',
     focused: true,
-    desc: pt
-      ? 'Gretsch · linhas solo com OD · **a voz** · refrão + ponte'
-      : 'Gretsch · OD lead lines · **the voice** · chorus + bridge',
+    desc: pt ? 'solo com drive · **a voz**' : 'lead with drive · **the voice**',
     plugins: [
       { name: 'COMP', active: true, strength: 5 },
-      { name: 'OD KLON', active: true, strength: 5 },
+      { name: 'DRIVE', active: true, strength: 5 },
       { name: 'BOOST', active: true, strength: 4 },
-      { name: 'TAPE DLY', active: true, strength: 4 },
+      { name: 'DELAY', active: true, strength: 4 },
       { name: 'REV', active: true, strength: 5 },
     ],
     faderPct: 72,
@@ -110,15 +104,12 @@ const masterChannelFor = (locale: SiteLocale): DawMixerChannel => {
   return {
     id: MASTER_CHANNEL_ID,
     name: '2-BUSS',
-    desktopName: '2-BUSS · STEREO OUT',
-    desc: pt
-      ? 'soma de **2 faixas de gtr** · cadeia de masterização · feel over noise'
-      : 'sum of **2 gtr tracks** · mastering chain · feel over noise',
+    desc: pt ? '**2 faixas** · masterização' : '**2 tracks** · mastering',
     plugins: [
-      { name: 'SSL BUSS', active: true, strength: 3 },
+      { name: 'SSL', active: true, strength: 3 },
       { name: 'PULTEC', active: true, strength: 2 },
-      { name: 'TAPE SAT', active: true, strength: 3 },
-      { name: 'LIMITER', active: true, strength: 4 },
+      { name: 'TAPE', active: true, strength: 3 },
+      { name: 'LIMIT', active: true, strength: 4 },
       { name: 'METER', active: true, strength: 5 },
     ],
     faderPct: 62,

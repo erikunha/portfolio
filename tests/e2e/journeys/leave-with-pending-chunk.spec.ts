@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const HOME_PATH = '/pt';
@@ -52,7 +53,7 @@ async function leaveWithPendingSectionScript(
 
   try {
     await page.goto(HOME_PATH, { waitUntil: 'domcontentloaded' });
-    await page.locator(LAST_SECTION).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(LAST_SECTION));
     await lazyScriptRequested.promise;
     const reacted = oldPageReacted(page, cancelsScriptOnLeaving);
     const left = page.goto(NEXT_PATH, { waitUntil: 'domcontentloaded' });
@@ -93,7 +94,7 @@ test('shows a working section when the visitor comes back', {
   const documents = await leaveWithPendingSectionScript(page, homeHtml, browserName);
 
   await page.goBack({ waitUntil: 'load' });
-  await page.locator(LAST_SECTION).scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(LAST_SECTION));
   await waitForHydration(page, CONTACT_FORM);
 
   await expect(page.locator(CONTACT_FORM)).toBeVisible();

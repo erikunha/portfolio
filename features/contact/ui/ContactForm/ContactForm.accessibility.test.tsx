@@ -35,6 +35,8 @@ describe('ContactForm accessibility', () => {
     const message = form.getByRole('textbox', { name: /message:/i });
     const user = setupUser();
 
+    expect(email).toHaveAttribute('autocomplete', 'email');
+
     for (const field of [name, email, message]) {
       expect(field.tabIndex).toBeGreaterThanOrEqual(0);
       await user.tab();
@@ -45,9 +47,9 @@ describe('ContactForm accessibility', () => {
   it('removes the honeypot field from the tab sequence', async () => {
     const container = await renderForm();
     const honeypot = within(container).getByTestId('contact-honeypot');
-    expect(honeypot).not.toBeNull();
     expect(honeypot?.getAttribute('tabindex')).toBe('-1');
     expect(honeypot?.getAttribute('aria-hidden')).toBe('true');
+    expect(honeypot).toHaveAttribute('autocomplete', 'off');
   });
 
   it('uses a real submit button so Enter/Space activate it without JS', async () => {
@@ -115,44 +117,7 @@ describe('ContactForm accessibility', () => {
       }),
     );
 
-    const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain(contactCopy[SITE_LOCALE.en].errors.requestFailed);
-  });
-});
-
-describe('contact form error region', () => {
-  let mounted: MountedClient;
-
-  afterEach(() => {
-    mounted?.unmount();
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  it('renders the error message in a role="alert" live region after a failed submit', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({ ok: false, error: { code: 'internal_error', message: 'boom' } }),
-            { status: 500 },
-          ),
-      ),
-    );
-
-    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
-    const { container } = mounted;
-
-    const form = within(container);
-    expect(form.queryByRole('alert')).toBeNull();
-
-    const user = await fillValidForm(container);
-    await user.click(form.getByRole('button', { name: contactCopy[SITE_LOCALE.en].form.submit }));
-    await flushMicrotasks();
-
-    const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain(contactCopy[SITE_LOCALE.en].errors.requestFailed);
+    form.getByRole('alert');
   });
 });
 

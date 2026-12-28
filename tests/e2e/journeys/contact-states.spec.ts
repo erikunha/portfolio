@@ -7,6 +7,7 @@ import { installMockBackend, UUID_V4 } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { installCommitOracle, isNodeCommitted } from '@/tests/e2e/_helpers/react-commit-oracle';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -155,7 +156,7 @@ test.describe('contact form before it hydrates', { tag: '@cross-browser' }, () =
       await page.goto('/', { waitUntil: 'commit' });
       const form = page.getByTestId('contact-form');
       await form.waitFor({ state: 'attached' });
-      await form.scrollIntoViewIfNeeded();
+      await scrollToCenter(form);
       await fillValid(page);
       expect(
         await isNodeCommitted(page, FORM_SELECTOR),
@@ -204,7 +205,7 @@ test.describe('contact form before it hydrates', { tag: '@cross-browser' }, () =
     try {
       await page.goto('/', { waitUntil: 'commit' });
       await form.waitFor({ state: 'attached' });
-      await form.scrollIntoViewIfNeeded();
+      await scrollToCenter(form);
       await page.locator(FIELD_SELECTORS.name).pressSequentially(typed.name);
       await page.locator(FIELD_SELECTORS.email).pressSequentially(typed.email);
       await page.locator(FIELD_SELECTORS.message).pressSequentially(typed.message);

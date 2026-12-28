@@ -1,5 +1,6 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -80,6 +81,7 @@ for (const motion of ['on', 'off'] as const) {
   for (const { cue, show } of CUES) {
     test(`a typed link title is underlined on ${cue} with motion ${motion}`, async ({ page }) => {
       if (motion === 'off') await freezeMotion(page);
+      const requests = trackPendingRequests(page);
       await gotoSettled(page, '/');
       await page.waitForFunction(() =>
         document.documentElement.classList.contains('type-reveal-ready'),
@@ -90,7 +92,7 @@ for (const motion of ['on', 'off'] as const) {
       for (const link of await links.all()) {
         await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await expect(link.locator('[data-type-reveal]')).toHaveClass(/is-typed/);
-        await page.waitForLoadState('networkidle');
+        await requests.answered();
 
         const rows = await changedRows(page, link, () => show(page, link));
 

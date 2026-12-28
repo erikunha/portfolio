@@ -2,6 +2,7 @@ import { aboutContent } from '@/content/about';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { lastLineOrphansIn } from '@/tests/e2e/_helpers/line-words';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const DESKTOP = { width: WIDTH.DESKTOP, height: 900 };
@@ -15,7 +16,7 @@ test.describe('About', () => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/');
     const panel = page.locator('.ab-code');
-    await panel.scrollIntoViewIfNeeded();
+    await scrollToCenter(panel);
     await expect(panel).toBeVisible();
 
     await expect(
@@ -67,7 +68,7 @@ test.describe('About', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       const region = page.locator('.ab-code-scroll');
-      await region.scrollIntoViewIfNeeded();
+      await scrollToCenter(region);
       const fit = await region.evaluate((element) => ({
         region: element.scrollWidth - element.clientWidth,
       }));
@@ -83,7 +84,7 @@ test.describe('About', () => {
     test(`no line of the retry code ends on a lone short token at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
-      await page.locator('.ab-code-scroll').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator('.ab-code-scroll'));
       expect(
         await lastLineOrphansIn(page, '.ab-code .ab-line', SHORT_TAIL_MAX_CHARS),
         'a wrapped line keeps its last short token with the word before it',

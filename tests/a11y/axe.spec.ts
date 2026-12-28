@@ -1,5 +1,6 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { scanAxeProfile, scanLabelInName } from '../e2e/_helpers/axe-profile';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { openSectionMenu, waitForHydration } from '../e2e/_helpers/hydration';
@@ -133,7 +134,7 @@ test.describe('axe-core a11y scan', () => {
   test('the contact form error state at 390 has no violations', async ({ page }) => {
     await page.setViewportSize(NARROW_VIEWPORT);
     await page.goto('/');
-    await page.locator('#sec-contact').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('#sec-contact'));
     await expect(page.locator(CONTACT_FORM)).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
     await waitForHydration(page, CONTACT_FORM);
     await page.locator(`${CONTACT_FORM} button[type="submit"]`).click();
@@ -144,7 +145,7 @@ test.describe('axe-core a11y scan', () => {
 
   test('the open timezone combobox has no violations', async ({ page }) => {
     await page.goto('/');
-    await page.locator('.contact-timezone').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('.contact-timezone'));
     await expect(page.locator(TIMEZONE_PANEL)).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
     const combobox = page.locator(COMBOBOX);
     await combobox.click();

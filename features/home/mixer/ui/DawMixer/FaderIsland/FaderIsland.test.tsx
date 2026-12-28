@@ -16,26 +16,24 @@ function renderStatic(props: Parameters<typeof FaderIsland>[0]) {
   return container;
 }
 
-const defaults = { initialPct: 72, channelName: 'RHYTHM GTR', label: CONTROLS.fader };
+const defaults = { initialPct: 72, channelName: 'RHYTHM', label: CONTROLS.fader };
 
 describe('FaderIsland: ARIA contract', () => {
   it('has role="slider"', () => {
     const doc = renderStatic(defaults);
-    expect(getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` })).not.toBeNull();
+    expect(getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` })).not.toBeNull();
   });
 
   it('aria-valuenow equals initialPct', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` }).getAttribute(
-        'aria-valuenow',
-      ),
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` }).getAttribute('aria-valuenow'),
     ).toBe('72');
   });
 
   it('aria-valuemin is 0 and aria-valuemax is 100', () => {
     const doc = renderStatic(defaults);
-    const slider = getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` });
+    const slider = getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` });
     expect(slider?.getAttribute('aria-valuemin')).toBe('0');
     expect(slider?.getAttribute('aria-valuemax')).toBe('100');
   });
@@ -43,17 +41,16 @@ describe('FaderIsland: ARIA contract', () => {
   it('aria-label includes channel name and "fader"', () => {
     const doc = renderStatic(defaults);
     const label =
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` }).getAttribute(
-        'aria-label',
-      ) ?? '';
-    expect(label).toContain('RHYTHM GTR');
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` }).getAttribute('aria-label') ??
+      '';
+    expect(label).toContain('RHYTHM');
     expect(label.toLowerCase()).toContain('fader');
   });
 
   it('is focusable (tabIndex 0)', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` }).getAttribute('tabindex'),
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` }).getAttribute('tabindex'),
     ).toBe('0');
   });
 
@@ -66,9 +63,7 @@ describe('FaderIsland: ARIA contract', () => {
   it('aria-valuetext shows initialPct as percentage', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.fader}` }).getAttribute(
-        'aria-valuetext',
-      ),
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.fader}` }).getAttribute('aria-valuetext'),
     ).toBe('72%');
   });
 });

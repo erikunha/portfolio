@@ -9,6 +9,7 @@ import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const CHUNK_GLOB = '**/_next/static/chunks/**/*.js';
@@ -102,7 +103,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
 
       const probe = probeAnswered(page);
       loss.resolve();
-      await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator(CONTACT_SECTION));
       expect((await probe).status()).toBe(NOT_FOUND_STATUS);
       await expect(
         page
@@ -125,7 +126,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
     await loseChunk(page, CLOCK_CHUNK_MARKER, loss.promise);
     const documents = documentsAsked(page);
     await page.goto('/');
-    await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(CONTACT_SECTION));
     await waitForHydration(page, CONTACT_FORM);
     const form = page.locator(CONTACT_FORM);
     await fillVisitorMessage(form);
@@ -162,7 +163,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
 
     const probe = probeAnswered(page);
     loss.resolve();
-    await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(CONTACT_SECTION));
     expect((await probe).status()).toBe(NOT_FOUND_STATUS);
     await expect(
       page
@@ -249,7 +250,7 @@ test.describe('the warning about what a reload loses fits the screen', {
         for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, DESKTOP_WIDTH]) {
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           if (home === CLOCK_PANEL) await scrollToClockPanel(page);
-          else await region.scrollIntoViewIfNeeded();
+          else await scrollToCenter(region);
           await expect(notice).toBeVisible({ timeout: ISLAND_TIMEOUT_MS });
 
           const overflow = await notice.evaluate((node) => {

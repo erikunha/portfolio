@@ -263,3 +263,22 @@ describe('GuitarSection module', () => {
     expect(pair?.nextElementSibling?.className).toBe('guitar-mixer');
   });
 });
+
+describe('GuitarSection short words', () => {
+  it.each([
+    [EN, 'church · wedding'],
+    [PT, 'igreja · casamento'],
+  ])('%s: shows the camera caption and the gig line', (locale, gigs) => {
+    const doc = renderContent(locale);
+    expect(getByText(doc, './GIGS --LIVE')).not.toBeNull();
+    expect(getByText(doc, gigs)).not.toBeNull();
+  });
+});
+
+describe('GuitarSection rig words', () => {
+  it('gives the Portuguese chain label and amp line in the short words', () => {
+    const doc = renderContent(PT);
+    expect(getByText(doc, 'SOLO · Gretsch → HX → FOH')).not.toBeNull();
+    expect(getByText(doc, 'sem válvula · IR')).not.toBeNull();
+  });
+});
