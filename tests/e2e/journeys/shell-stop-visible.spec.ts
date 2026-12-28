@@ -1,6 +1,7 @@
 import { NARROW_PHONE_WIDTHS, settleFrames } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const VIEWPORT_HEIGHT = 844;
@@ -18,7 +19,7 @@ for (const width of NARROW_PHONE_WIDTHS) {
     await freezeMotion(page);
     await page.route('**/api/ask', () => new Promise(() => undefined));
     await page.goto('/');
-    await page.getByTestId('shell-form').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.getByTestId('shell-form'));
     await waitForHydration(page, '[data-testid="shell-form"]');
     const input = page.locator(SHELL_INPUT);
     const feed = page.locator(FEED);

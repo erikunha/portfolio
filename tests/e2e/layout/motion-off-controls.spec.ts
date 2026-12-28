@@ -9,6 +9,7 @@ import {
   waitForHydration,
 } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { askShell, SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 import { revealToTop } from '@/tests/e2e/_helpers/to-top';
@@ -45,7 +46,7 @@ test.describe('main controls with motion off', () => {
       await copy.click();
       await expect(copy).toHaveText(section.copyEmailCopied);
 
-      await page.getByTestId('shell-form').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.getByTestId('shell-form'));
       await waitForHydration(page, SHELL_SELECTOR.form);
       await askShell(page, 'help');
       await expect(page.locator(SHELL_SELECTOR.output).last()).toBeVisible();

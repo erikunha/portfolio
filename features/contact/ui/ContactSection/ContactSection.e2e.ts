@@ -2,6 +2,7 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { boxOf, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const PHONE = VIEWPORTS.PHONE;
@@ -105,7 +106,7 @@ test.describe('ContactSection', () => {
       await page.setViewportSize(DESKTOP);
       await page.goto(path);
       const facts = page.locator('#sec-contact .contact-fact');
-      await facts.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(facts.first());
       const layout = await facts.evaluateAll((rows) =>
         rows.map((row) => {
           const dt = row.querySelector('dt') as HTMLElement;

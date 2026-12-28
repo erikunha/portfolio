@@ -1,5 +1,6 @@
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const ISLAND_DELAY_MS = 2500;
@@ -58,7 +59,7 @@ for (const island of ISLANDS) {
       Object.assign(node, { [key]: true });
     }, IDENTITY_KEY);
 
-    await page.locator(`#${island.sectionId}`).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(`#${island.sectionId}`));
     await page.waitForFunction(
       ([selector, id]) => document.querySelector(selector)?.getAttribute('href')?.endsWith(id),
       [CURRENT_ITEM_SELECTOR, `#${island.sectionId}`] as const,

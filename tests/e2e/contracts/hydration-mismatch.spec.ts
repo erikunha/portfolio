@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForCommit, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { collectHydrationMismatches } from '@/tests/e2e/_helpers/hydration-health';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -16,12 +17,13 @@ const FAR_FROM_SERVER_TIME_ZONE = 'Pacific/Kiritimati';
 const NON_LATIN_DIGIT_LOCALE = 'ar-EG';
 
 async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
+  const requests = trackPendingRequests(page);
   await page.goto(route);
   await waitForHydration(page, LAST_SERVER_RENDERED_LANDMARK);
   for (const island of LAZY_ISLANDS) await waitForCommit(page, island);
   await mountDeferredIslands(page);
-  await page.waitForLoadState('networkidle');
-  await settleFrames(page, 1, 'the frame after the hydrated page went idle');
+  await requests.answered();
+  await settleFrames(page, 1, 'the frame after every script of the hydrated page arrived');
   await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 }
 

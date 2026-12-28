@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -18,7 +19,7 @@ for (const text of TEXT_SIZES) {
           document.documentElement.style.fontSize = size;
         }, text);
         const mixer = page.getByTestId('daw-mixer-desktop');
-        await mixer.scrollIntoViewIfNeeded();
+        await scrollToCenter(mixer);
 
         const descriptions = mixer.getByTestId('mixer-desc');
         expect(await descriptions.count()).toBeGreaterThan(0);
@@ -92,7 +93,7 @@ for (const path of ['/', '/pt']) {
     await page.setViewportSize({ width: BELOW_TABLET_WINDOW, height: VIEWPORT_HEIGHT });
     await gotoSettled(page, path);
     const descriptions = page.getByTestId('daw-mixer-desktop').getByTestId('mixer-desc');
-    await descriptions.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(descriptions.first());
 
     const gaps = await descriptions.evaluateAll((nodes) =>
       nodes.map((node) =>

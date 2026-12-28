@@ -1,5 +1,6 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { runningAnimations } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const animationNames = async (page: Page) =>
@@ -7,7 +8,7 @@ const animationNames = async (page: Page) =>
 
 const reach = async (page: Page, selector: string) => {
   const target = page.locator(selector).first();
-  await target.scrollIntoViewIfNeeded();
+  await scrollToCenter(target);
   await expect(target).toBeVisible();
 };
 
@@ -33,7 +34,7 @@ test.describe('decorative animations run while motion is on', () => {
       .toContain('eq-bounce');
     await expect.poll(() => animationNames(page)).toContain('guitar-scan-beam');
 
-    await page.locator('#contact-timezone-title').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('#contact-timezone-title'));
     await reach(page, '.ctz-route');
     await expect
       .poll(() => animationNames(page), {

@@ -1,5 +1,6 @@
 import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 import { revealToTop, TO_TOP_NUDGE_PX } from '@/tests/e2e/_helpers/to-top';
@@ -75,7 +76,7 @@ test.describe('the back-to-top button never covers shell or contact content', {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         await freezeMotion(page);
         await gotoSettled(page, '/');
-        await page.locator(selector).first().scrollIntoViewIfNeeded();
+        await scrollToCenter(page.locator(selector).first());
         await scrollIntoButtonRow(page, selector);
         await revealToTop(page);
         expect(

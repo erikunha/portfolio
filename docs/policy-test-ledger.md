@@ -23,6 +23,7 @@ The files below match it but read only their own fixtures or temporary directori
 This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
+scripts/__tests__/compare-mutants-stryker.test.ts
 scripts/__tests__/baseline-docs.test.ts
 scripts/__tests__/blind-fixtures.test.ts
 scripts/__tests__/check-doc-drift.paths.test.ts
@@ -124,6 +125,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/policy-test-ledger.test.ts` | this ledger: its rows, outcome counts and printed number match its own command | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/bump-tool.test.ts` | bump command: moves every copy of a pinned tool in a copy of the real files, and writes nothing when it refuses | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-credentials.test.ts` | workflow checkouts: none keeps the job token in the git config | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/checkout-history.test.ts` | workflow checkouts: only the secret scan downloads old file contents with the whole history | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-stall.test.ts` | workflows with a required check: git abandons a stalled fetch, so checkout can try again inside the job timeout | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generated-files-check.test.ts` | discovery files and sitemap dates: a stale committed file fails its check before the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |

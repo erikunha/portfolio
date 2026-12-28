@@ -14,6 +14,7 @@ import { SITE_HTML_LANG, SITE_LOCALES, type SiteLocale } from '@/content/site-lo
 import { localizedPath } from '@/content/site-locale-core';
 import { HOME_SECTION_ID, MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 
 const HIDE_RAIN = fileURLToPath(
@@ -262,7 +263,7 @@ async function settleSection(page: Page, id: string) {
   const selector =
     id === HOME_SECTION_ID ? `[id="${id}"], ${MOBILE_HERO_SELECTOR}` : `[id="${id}"]`;
   const section = page.locator(selector).filter({ visible: true }).first();
-  await section.scrollIntoViewIfNeeded();
+  await scrollToCenter(section);
   await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
   await page.waitForLoadState('networkidle');
   const box = await section.evaluate((node) => {

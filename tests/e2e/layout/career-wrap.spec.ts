@@ -1,4 +1,5 @@
 import { FULL_SWEEP_WIDTHS, horizontalOverflow } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -101,7 +102,7 @@ for (const path of ROUTES) {
   }, async ({ page }) => {
     await gotoSettled(page, path);
     const rows = page.locator('.career-tag-list li');
-    await rows.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(rows.first());
     await expect(rows.first()).toBeVisible();
     for (const width of FULL_SWEEP_WIDTHS) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
