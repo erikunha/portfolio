@@ -65,6 +65,7 @@ export const AI_EVAL_CLASSIFICATION = {
     'content/community.ts',
     'content/company-link.ts',
     'content/contact-copy.ts',
+    'content/retry-action.ts',
     'content/contact-types.ts',
     'content/credentials.ts',
     'content/education.ts',

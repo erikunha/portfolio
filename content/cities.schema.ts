@@ -16,7 +16,7 @@ export const CitiesSchema = z
       zone: z.string().min(1),
       lat: z.number().min(-LATITUDE_LIMIT).max(LATITUDE_LIMIT),
       lon: z.number().min(-LONGITUDE_LIMIT).max(LONGITUDE_LIMIT),
-      region: LocalizedNameSchema.optional(),
+      region: z.union([z.string().min(1), LocalizedNameSchema]).optional(),
       size: z.number().int().min(1).max(SMALLEST_SIZE),
       also: z.array(z.string().min(1)).optional(),
       zoneDefault: z.literal(true).optional(),

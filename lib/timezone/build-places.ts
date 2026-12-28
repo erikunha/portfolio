@@ -9,10 +9,11 @@ const DISPLAY_LOCALES: Record<PlaceLanguage, string> = { en: 'en', pt: 'pt-BR' }
 
 function countryNames(language: PlaceLanguage, codes: readonly string[]): Record<string, string> {
   const names = new Intl.DisplayNames(DISPLAY_LOCALES[language], { type: 'region' });
-  const corrections: Readonly<Record<string, string>> = COUNTRY_NAME_CORRECTIONS[language];
-  return Object.fromEntries(
-    codes.map((code) => [code, corrections[code] ?? names.of(code) ?? code]),
-  );
+  const corrected = (code: string) => {
+    const name = COUNTRY_NAME_CORRECTIONS[code];
+    return typeof name === 'string' ? name : name?.[language];
+  };
+  return Object.fromEntries(codes.map((code) => [code, corrected(code) ?? names.of(code) ?? code]));
 }
 
 function otherNames(row: City, language: PlaceLanguage): string {
@@ -22,8 +23,11 @@ function otherNames(row: City, language: PlaceLanguage): string {
     .join(NAME_SEPARATOR);
 }
 
+const regionIn = ({ region }: City, language: PlaceLanguage) =>
+  typeof region === 'string' ? region : region?.[language];
+
 function regionNames(row: City, language: PlaceLanguage): string {
-  const names = [row.region?.[language], row.region?.[language === 'en' ? 'pt' : 'en']];
+  const names = [regionIn(row, language), regionIn(row, language === 'en' ? 'pt' : 'en')];
   return [...new Set(names)].filter(Boolean).join(NAME_SEPARATOR);
 }
 
@@ -39,7 +43,7 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
   const cities: Record<string, CityEntry> = {};
   const zones: Record<string, string> = {};
   for (const row of [...rows].sort(bySizeThenZoneDefault)) {
-    const region = row.region?.[language];
+    const region = regionIn(row, language);
     const repeated = (namesakes.get(`${row.country} ${row[language]}`) ?? 0) > 1;
     const city = repeated && region ? `${row[language]}, ${region}` : row[language];
     const otherName = otherNames(row, language);

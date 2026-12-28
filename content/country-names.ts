@@ -1,4 +1,8 @@
-export const COUNTRY_NAME_CORRECTIONS = {
-  en: { AE: 'UAE', HK: 'Hong Kong', MO: 'Macau', TT: 'Trinidad and Tobago' },
-  pt: { AE: 'Emirados', HK: 'Hong Kong', MO: 'Macau' },
-} as const;
+export const COUNTRY_NAME_CORRECTIONS: Readonly<
+  Record<string, string | { readonly en: string; readonly pt: string }>
+> = {
+  AE: { en: 'UAE', pt: 'Emirados' },
+  HK: 'Hong Kong',
+  MO: 'Macau',
+  TT: { en: 'Trinidad and Tobago', pt: 'Trinidad e Tobago' },
+};

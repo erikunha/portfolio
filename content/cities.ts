@@ -536,7 +536,7 @@ export const CITIES: readonly City[] = [
     lat: -37.8,
     lon: 145.0,
     size: 1,
-    region: { en: 'Victoria', pt: 'Victoria' },
+    region: 'Victoria',
     zoneDefault: true,
   },
   {
@@ -548,7 +548,7 @@ export const CITIES: readonly City[] = [
     lat: -27.5,
     lon: 153.0,
     size: 2,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
     zoneDefault: true,
   },
   {
@@ -560,7 +560,7 @@ export const CITIES: readonly City[] = [
     lat: -23.4,
     lon: 150.5,
     size: 3,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
   },
   {
     id: 'au-townsville',
@@ -571,7 +571,7 @@ export const CITIES: readonly City[] = [
     lat: -19.3,
     lon: 146.8,
     size: 2,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
   },
   {
     id: 'au-mount-isa',
@@ -582,7 +582,7 @@ export const CITIES: readonly City[] = [
     lat: -20.7,
     lon: 139.5,
     size: 3,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
   },
   {
     id: 'au-hamilton-island',
@@ -593,7 +593,7 @@ export const CITIES: readonly City[] = [
     lat: -20.4,
     lon: 149.0,
     size: 4,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
     zoneDefault: true,
   },
   {
@@ -1074,7 +1074,7 @@ export const CITIES: readonly City[] = [
     lat: -10.0,
     lon: -67.8,
     size: 3,
-    region: { en: 'Acre', pt: 'Acre' },
+    region: 'Acre',
     zoneDefault: true,
   },
   {
@@ -1086,7 +1086,7 @@ export const CITIES: readonly City[] = [
     lat: -7.6,
     lon: -72.7,
     size: 3,
-    region: { en: 'Acre', pt: 'Acre' },
+    region: 'Acre',
   },
   {
     id: 'br-maceio',
@@ -1097,7 +1097,7 @@ export const CITIES: readonly City[] = [
     lat: -9.7,
     lon: -35.7,
     size: 2,
-    region: { en: 'Alagoas', pt: 'Alagoas' },
+    region: 'Alagoas',
     zoneDefault: true,
   },
   {
@@ -1109,7 +1109,7 @@ export const CITIES: readonly City[] = [
     lat: 0.0,
     lon: -51.1,
     size: 3,
-    region: { en: 'Amapá', pt: 'Amapá' },
+    region: 'Amapá',
   },
   {
     id: 'br-manaus',
@@ -1120,7 +1120,7 @@ export const CITIES: readonly City[] = [
     lat: -3.1,
     lon: -60.0,
     size: 2,
-    region: { en: 'Amazonas', pt: 'Amazonas' },
+    region: 'Amazonas',
     zoneDefault: true,
   },
   {
@@ -1132,7 +1132,7 @@ export const CITIES: readonly City[] = [
     lat: -3.4,
     lon: -64.7,
     size: 3,
-    region: { en: 'Amazonas', pt: 'Amazonas' },
+    region: 'Amazonas',
   },
   {
     id: 'br-eirunepe',
@@ -1143,7 +1143,7 @@ export const CITIES: readonly City[] = [
     lat: -6.7,
     lon: -69.9,
     size: 3,
-    region: { en: 'Amazonas', pt: 'Amazonas' },
+    region: 'Amazonas',
     zoneDefault: true,
   },
   {
@@ -1155,7 +1155,7 @@ export const CITIES: readonly City[] = [
     lat: -13.0,
     lon: -38.5,
     size: 2,
-    region: { en: 'Bahia', pt: 'Bahia' },
+    region: 'Bahia',
     zoneDefault: true,
   },
   {
@@ -1167,7 +1167,7 @@ export const CITIES: readonly City[] = [
     lat: -12.2,
     lon: -45.0,
     size: 3,
-    region: { en: 'Bahia', pt: 'Bahia' },
+    region: 'Bahia',
   },
   {
     id: 'br-porto-seguro',
@@ -1178,7 +1178,7 @@ export const CITIES: readonly City[] = [
     lat: -16.4,
     lon: -39.1,
     size: 2,
-    region: { en: 'Bahia', pt: 'Bahia' },
+    region: 'Bahia',
   },
   {
     id: 'br-fortaleza',
@@ -1189,7 +1189,7 @@ export const CITIES: readonly City[] = [
     lat: -3.7,
     lon: -38.5,
     size: 2,
-    region: { en: 'Ceará', pt: 'Ceará' },
+    region: 'Ceará',
     zoneDefault: true,
   },
   {
@@ -1201,7 +1201,7 @@ export const CITIES: readonly City[] = [
     lat: -7.2,
     lon: -39.3,
     size: 2,
-    region: { en: 'Ceará', pt: 'Ceará' },
+    region: 'Ceará',
   },
   {
     id: 'br-brasilia',
@@ -1223,7 +1223,7 @@ export const CITIES: readonly City[] = [
     lat: -20.3,
     lon: -40.3,
     size: 2,
-    region: { en: 'Espírito Santo', pt: 'Espírito Santo' },
+    region: 'Espírito Santo',
   },
   {
     id: 'br-goiania',
@@ -1234,7 +1234,7 @@ export const CITIES: readonly City[] = [
     lat: -16.7,
     lon: -49.3,
     size: 2,
-    region: { en: 'Goiás', pt: 'Goiás' },
+    region: 'Goiás',
   },
   {
     id: 'br-sao-luis',
@@ -1245,7 +1245,7 @@ export const CITIES: readonly City[] = [
     lat: -2.5,
     lon: -44.3,
     size: 2,
-    region: { en: 'Maranhão', pt: 'Maranhão' },
+    region: 'Maranhão',
   },
   {
     id: 'br-imperatriz',
@@ -1256,7 +1256,7 @@ export const CITIES: readonly City[] = [
     lat: -5.5,
     lon: -47.5,
     size: 2,
-    region: { en: 'Maranhão', pt: 'Maranhão' },
+    region: 'Maranhão',
   },
   {
     id: 'br-cuiaba',
@@ -1267,7 +1267,7 @@ export const CITIES: readonly City[] = [
     lat: -15.6,
     lon: -56.1,
     size: 2,
-    region: { en: 'Mato Grosso', pt: 'Mato Grosso' },
+    region: 'Mato Grosso',
     zoneDefault: true,
   },
   {
@@ -1279,7 +1279,7 @@ export const CITIES: readonly City[] = [
     lat: -11.9,
     lon: -55.5,
     size: 3,
-    region: { en: 'Mato Grosso', pt: 'Mato Grosso' },
+    region: 'Mato Grosso',
   },
   {
     id: 'br-barra-do-garcas',
@@ -1290,7 +1290,7 @@ export const CITIES: readonly City[] = [
     lat: -15.9,
     lon: -52.3,
     size: 3,
-    region: { en: 'Mato Grosso', pt: 'Mato Grosso' },
+    region: 'Mato Grosso',
   },
   {
     id: 'br-campo-grande',
@@ -1301,7 +1301,7 @@ export const CITIES: readonly City[] = [
     lat: -20.4,
     lon: -54.6,
     size: 2,
-    region: { en: 'Mato Grosso do Sul', pt: 'Mato Grosso do Sul' },
+    region: 'Mato Grosso do Sul',
     zoneDefault: true,
   },
   {
@@ -1313,7 +1313,7 @@ export const CITIES: readonly City[] = [
     lat: -22.2,
     lon: -54.8,
     size: 2,
-    region: { en: 'Mato Grosso do Sul', pt: 'Mato Grosso do Sul' },
+    region: 'Mato Grosso do Sul',
   },
   {
     id: 'br-corumba',
@@ -1324,7 +1324,7 @@ export const CITIES: readonly City[] = [
     lat: -19.0,
     lon: -57.7,
     size: 3,
-    region: { en: 'Mato Grosso do Sul', pt: 'Mato Grosso do Sul' },
+    region: 'Mato Grosso do Sul',
   },
   {
     id: 'br-belo-horizonte',
@@ -1335,7 +1335,7 @@ export const CITIES: readonly City[] = [
     lat: -19.9,
     lon: -43.9,
     size: 2,
-    region: { en: 'Minas Gerais', pt: 'Minas Gerais' },
+    region: 'Minas Gerais',
     also: ['BH'],
   },
   {
@@ -1347,7 +1347,7 @@ export const CITIES: readonly City[] = [
     lat: -18.9,
     lon: -48.3,
     size: 2,
-    region: { en: 'Minas Gerais', pt: 'Minas Gerais' },
+    region: 'Minas Gerais',
   },
   {
     id: 'br-montes-claros',
@@ -1358,7 +1358,7 @@ export const CITIES: readonly City[] = [
     lat: -16.7,
     lon: -43.9,
     size: 3,
-    region: { en: 'Minas Gerais', pt: 'Minas Gerais' },
+    region: 'Minas Gerais',
   },
   {
     id: 'br-belem',
@@ -1369,7 +1369,7 @@ export const CITIES: readonly City[] = [
     lat: -1.5,
     lon: -48.5,
     size: 2,
-    region: { en: 'Pará', pt: 'Pará' },
+    region: 'Pará',
     zoneDefault: true,
   },
   {
@@ -1381,7 +1381,7 @@ export const CITIES: readonly City[] = [
     lat: -5.4,
     lon: -49.1,
     size: 2,
-    region: { en: 'Pará', pt: 'Pará' },
+    region: 'Pará',
   },
   {
     id: 'br-santarem',
@@ -1392,7 +1392,7 @@ export const CITIES: readonly City[] = [
     lat: -2.4,
     lon: -54.7,
     size: 3,
-    region: { en: 'Pará', pt: 'Pará' },
+    region: 'Pará',
     zoneDefault: true,
   },
   {
@@ -1404,7 +1404,7 @@ export const CITIES: readonly City[] = [
     lat: -7.1,
     lon: -34.9,
     size: 2,
-    region: { en: 'Paraíba', pt: 'Paraíba' },
+    region: 'Paraíba',
   },
   {
     id: 'br-curitiba',
@@ -1415,7 +1415,7 @@ export const CITIES: readonly City[] = [
     lat: -25.4,
     lon: -49.3,
     size: 2,
-    region: { en: 'Paraná', pt: 'Paraná' },
+    region: 'Paraná',
   },
   {
     id: 'br-londrina',
@@ -1426,7 +1426,7 @@ export const CITIES: readonly City[] = [
     lat: -23.3,
     lon: -51.2,
     size: 2,
-    region: { en: 'Paraná', pt: 'Paraná' },
+    region: 'Paraná',
   },
   {
     id: 'br-foz-do-iguacu',
@@ -1437,7 +1437,7 @@ export const CITIES: readonly City[] = [
     lat: -25.5,
     lon: -54.6,
     size: 2,
-    region: { en: 'Paraná', pt: 'Paraná' },
+    region: 'Paraná',
   },
   {
     id: 'br-recife',
@@ -1448,7 +1448,7 @@ export const CITIES: readonly City[] = [
     lat: -8.1,
     lon: -34.9,
     size: 2,
-    region: { en: 'Pernambuco', pt: 'Pernambuco' },
+    region: 'Pernambuco',
     zoneDefault: true,
   },
   {
@@ -1460,7 +1460,7 @@ export const CITIES: readonly City[] = [
     lat: -3.9,
     lon: -32.4,
     size: 3,
-    region: { en: 'Pernambuco', pt: 'Pernambuco' },
+    region: 'Pernambuco',
     zoneDefault: true,
   },
   {
@@ -1472,7 +1472,7 @@ export const CITIES: readonly City[] = [
     lat: -5.1,
     lon: -42.8,
     size: 2,
-    region: { en: 'Piauí', pt: 'Piauí' },
+    region: 'Piauí',
   },
   {
     id: 'br-rio-de-janeiro',
@@ -1483,7 +1483,7 @@ export const CITIES: readonly City[] = [
     lat: -22.9,
     lon: -43.2,
     size: 1,
-    region: { en: 'Rio de Janeiro', pt: 'Rio de Janeiro' },
+    region: 'Rio de Janeiro',
     also: ['Rio'],
   },
   {
@@ -1495,7 +1495,7 @@ export const CITIES: readonly City[] = [
     lat: -5.8,
     lon: -35.2,
     size: 2,
-    region: { en: 'Rio Grande do Norte', pt: 'Rio Grande do Norte' },
+    region: 'Rio Grande do Norte',
   },
   {
     id: 'br-porto-alegre',
@@ -1506,7 +1506,7 @@ export const CITIES: readonly City[] = [
     lat: -30.0,
     lon: -51.2,
     size: 2,
-    region: { en: 'Rio Grande do Sul', pt: 'Rio Grande do Sul' },
+    region: 'Rio Grande do Sul',
   },
   {
     id: 'br-pelotas',
@@ -1517,7 +1517,7 @@ export const CITIES: readonly City[] = [
     lat: -31.8,
     lon: -52.3,
     size: 2,
-    region: { en: 'Rio Grande do Sul', pt: 'Rio Grande do Sul' },
+    region: 'Rio Grande do Sul',
   },
   {
     id: 'br-santa-maria',
@@ -1528,7 +1528,7 @@ export const CITIES: readonly City[] = [
     lat: -29.7,
     lon: -53.8,
     size: 2,
-    region: { en: 'Rio Grande do Sul', pt: 'Rio Grande do Sul' },
+    region: 'Rio Grande do Sul',
   },
   {
     id: 'br-uruguaiana',
@@ -1539,7 +1539,7 @@ export const CITIES: readonly City[] = [
     lat: -29.8,
     lon: -57.1,
     size: 3,
-    region: { en: 'Rio Grande do Sul', pt: 'Rio Grande do Sul' },
+    region: 'Rio Grande do Sul',
   },
   {
     id: 'br-porto-velho',
@@ -1550,7 +1550,7 @@ export const CITIES: readonly City[] = [
     lat: -8.8,
     lon: -63.9,
     size: 3,
-    region: { en: 'Rondônia', pt: 'Rondônia' },
+    region: 'Rondônia',
     zoneDefault: true,
   },
   {
@@ -1562,7 +1562,7 @@ export const CITIES: readonly City[] = [
     lat: -10.9,
     lon: -61.9,
     size: 3,
-    region: { en: 'Rondônia', pt: 'Rondônia' },
+    region: 'Rondônia',
   },
   {
     id: 'br-boa-vista',
@@ -1573,7 +1573,7 @@ export const CITIES: readonly City[] = [
     lat: 2.8,
     lon: -60.7,
     size: 3,
-    region: { en: 'Roraima', pt: 'Roraima' },
+    region: 'Roraima',
     zoneDefault: true,
   },
   {
@@ -1585,7 +1585,7 @@ export const CITIES: readonly City[] = [
     lat: -27.6,
     lon: -48.5,
     size: 2,
-    region: { en: 'Santa Catarina', pt: 'Santa Catarina' },
+    region: 'Santa Catarina',
     also: ['Floripa'],
   },
   {
@@ -1597,7 +1597,7 @@ export const CITIES: readonly City[] = [
     lat: -23.6,
     lon: -46.6,
     size: 1,
-    region: { en: 'São Paulo', pt: 'São Paulo' },
+    region: 'São Paulo',
     zoneDefault: true,
   },
   {
@@ -1609,7 +1609,7 @@ export const CITIES: readonly City[] = [
     lat: -21.2,
     lon: -47.8,
     size: 2,
-    region: { en: 'São Paulo', pt: 'São Paulo' },
+    region: 'São Paulo',
   },
   {
     id: 'br-sao-jose-do-rio-preto',
@@ -1620,7 +1620,7 @@ export const CITIES: readonly City[] = [
     lat: -20.8,
     lon: -49.4,
     size: 2,
-    region: { en: 'São Paulo', pt: 'São Paulo' },
+    region: 'São Paulo',
   },
   {
     id: 'br-aracaju',
@@ -1631,7 +1631,7 @@ export const CITIES: readonly City[] = [
     lat: -10.9,
     lon: -37.1,
     size: 2,
-    region: { en: 'Sergipe', pt: 'Sergipe' },
+    region: 'Sergipe',
   },
   {
     id: 'br-palmas',
@@ -1642,7 +1642,7 @@ export const CITIES: readonly City[] = [
     lat: -10.2,
     lon: -48.3,
     size: 3,
-    region: { en: 'Tocantins', pt: 'Tocantins' },
+    region: 'Tocantins',
   },
   {
     id: 'br-araguaina',
@@ -1653,7 +1653,7 @@ export const CITIES: readonly City[] = [
     lat: -7.2,
     lon: -48.2,
     size: 3,
-    region: { en: 'Tocantins', pt: 'Tocantins' },
+    region: 'Tocantins',
     zoneDefault: true,
   },
   {
@@ -1761,7 +1761,7 @@ export const CITIES: readonly City[] = [
     lat: 51.0,
     lon: -114.1,
     size: 2,
-    region: { en: 'Alberta', pt: 'Alberta' },
+    region: 'Alberta',
   },
   {
     id: 'ca-edmonton',
@@ -1772,7 +1772,7 @@ export const CITIES: readonly City[] = [
     lat: 53.5,
     lon: -113.5,
     size: 2,
-    region: { en: 'Alberta', pt: 'Alberta' },
+    region: 'Alberta',
     zoneDefault: true,
   },
   {
@@ -1784,7 +1784,7 @@ export const CITIES: readonly City[] = [
     lat: 56.7,
     lon: -111.4,
     size: 3,
-    region: { en: 'Alberta', pt: 'Alberta' },
+    region: 'Alberta',
   },
   {
     id: 'ca-vancouver',
@@ -1854,7 +1854,7 @@ export const CITIES: readonly City[] = [
     lat: 49.9,
     lon: -97.1,
     size: 2,
-    region: { en: 'Manitoba', pt: 'Manitoba' },
+    region: 'Manitoba',
     zoneDefault: true,
   },
   {
@@ -1866,7 +1866,7 @@ export const CITIES: readonly City[] = [
     lat: 55.7,
     lon: -97.9,
     size: 3,
-    region: { en: 'Manitoba', pt: 'Manitoba' },
+    region: 'Manitoba',
   },
   {
     id: 'ca-churchill',
@@ -1877,7 +1877,7 @@ export const CITIES: readonly City[] = [
     lat: 58.8,
     lon: -94.2,
     size: 3,
-    region: { en: 'Manitoba', pt: 'Manitoba' },
+    region: 'Manitoba',
   },
   {
     id: 'ca-moncton',
@@ -1984,7 +1984,7 @@ export const CITIES: readonly City[] = [
     lat: 63.7,
     lon: -68.5,
     size: 3,
-    region: { en: 'Nunavut', pt: 'Nunavut' },
+    region: 'Nunavut',
     zoneDefault: true,
   },
   {
@@ -1996,7 +1996,7 @@ export const CITIES: readonly City[] = [
     lat: 62.8,
     lon: -92.1,
     size: 4,
-    region: { en: 'Nunavut', pt: 'Nunavut' },
+    region: 'Nunavut',
     zoneDefault: true,
   },
   {
@@ -2008,7 +2008,7 @@ export const CITIES: readonly City[] = [
     lat: 69.1,
     lon: -105.1,
     size: 4,
-    region: { en: 'Nunavut', pt: 'Nunavut' },
+    region: 'Nunavut',
     zoneDefault: true,
   },
   {
@@ -2020,7 +2020,7 @@ export const CITIES: readonly City[] = [
     lat: 74.7,
     lon: -94.8,
     size: 4,
-    region: { en: 'Nunavut', pt: 'Nunavut' },
+    region: 'Nunavut',
     zoneDefault: true,
   },
   {
@@ -2111,7 +2111,7 @@ export const CITIES: readonly City[] = [
     lat: 45.5,
     lon: -73.6,
     size: 1,
-    region: { en: 'Quebec', pt: 'Quebec' },
+    region: 'Quebec',
   },
   {
     id: 'ca-quebec-city',
@@ -2122,7 +2122,7 @@ export const CITIES: readonly City[] = [
     lat: 46.8,
     lon: -71.2,
     size: 2,
-    region: { en: 'Quebec', pt: 'Quebec' },
+    region: 'Quebec',
     also: ['Ville de Québec'],
   },
   {
@@ -2134,7 +2134,7 @@ export const CITIES: readonly City[] = [
     lat: 50.2,
     lon: -66.4,
     size: 3,
-    region: { en: 'Quebec', pt: 'Quebec' },
+    region: 'Quebec',
   },
   {
     id: 'ca-blanc-sablon',
@@ -2145,7 +2145,7 @@ export const CITIES: readonly City[] = [
     lat: 51.4,
     lon: -57.1,
     size: 4,
-    region: { en: 'Quebec', pt: 'Quebec' },
+    region: 'Quebec',
     zoneDefault: true,
   },
   {
@@ -2157,7 +2157,7 @@ export const CITIES: readonly City[] = [
     lat: 50.4,
     lon: -104.6,
     size: 3,
-    region: { en: 'Saskatchewan', pt: 'Saskatchewan' },
+    region: 'Saskatchewan',
     zoneDefault: true,
   },
   {
@@ -2169,7 +2169,7 @@ export const CITIES: readonly City[] = [
     lat: 52.1,
     lon: -106.7,
     size: 3,
-    region: { en: 'Saskatchewan', pt: 'Saskatchewan' },
+    region: 'Saskatchewan',
   },
   {
     id: 'ca-swift-current',
@@ -2180,7 +2180,7 @@ export const CITIES: readonly City[] = [
     lat: 50.3,
     lon: -107.8,
     size: 4,
-    region: { en: 'Saskatchewan', pt: 'Saskatchewan' },
+    region: 'Saskatchewan',
     zoneDefault: true,
   },
   {
@@ -2192,7 +2192,7 @@ export const CITIES: readonly City[] = [
     lat: 60.7,
     lon: -135.1,
     size: 3,
-    region: { en: 'Yukon', pt: 'Yukon' },
+    region: 'Yukon',
     zoneDefault: true,
   },
   {
@@ -2204,7 +2204,7 @@ export const CITIES: readonly City[] = [
     lat: 64.1,
     lon: -139.4,
     size: 4,
-    region: { en: 'Yukon', pt: 'Yukon' },
+    region: 'Yukon',
     zoneDefault: true,
   },
   {
@@ -4727,7 +4727,7 @@ export const CITIES: readonly City[] = [
     lat: 17.7,
     lon: 83.2,
     size: 3,
-    region: { en: 'Andhra Pradesh', pt: 'Andhra Pradesh' },
+    region: 'Andhra Pradesh',
     also: ['Vizag'],
   },
   {
@@ -4739,7 +4739,7 @@ export const CITIES: readonly City[] = [
     lat: 26.1,
     lon: 91.7,
     size: 2,
-    region: { en: 'Assam', pt: 'Assam' },
+    region: 'Assam',
   },
   {
     id: 'in-dibrugarh',
@@ -4750,7 +4750,7 @@ export const CITIES: readonly City[] = [
     lat: 27.5,
     lon: 94.9,
     size: 3,
-    region: { en: 'Assam', pt: 'Assam' },
+    region: 'Assam',
   },
   {
     id: 'in-patna',
@@ -4761,7 +4761,7 @@ export const CITIES: readonly City[] = [
     lat: 25.6,
     lon: 85.1,
     size: 2,
-    region: { en: 'Bihar', pt: 'Bihar' },
+    region: 'Bihar',
   },
   {
     id: 'in-raipur',
@@ -4772,7 +4772,7 @@ export const CITIES: readonly City[] = [
     lat: 21.3,
     lon: 81.6,
     size: 2,
-    region: { en: 'Chhattisgarh', pt: 'Chhattisgarh' },
+    region: 'Chhattisgarh',
   },
   {
     id: 'in-panaji',
@@ -4783,7 +4783,7 @@ export const CITIES: readonly City[] = [
     lat: 15.5,
     lon: 73.8,
     size: 3,
-    region: { en: 'Goa', pt: 'Goa' },
+    region: 'Goa',
     also: ['Panjim', 'Goa'],
   },
   {
@@ -4795,7 +4795,7 @@ export const CITIES: readonly City[] = [
     lat: 23.0,
     lon: 72.6,
     size: 2,
-    region: { en: 'Gujarat', pt: 'Gujarat' },
+    region: 'Gujarat',
   },
   {
     id: 'in-surat',
@@ -4806,7 +4806,7 @@ export const CITIES: readonly City[] = [
     lat: 21.2,
     lon: 72.8,
     size: 2,
-    region: { en: 'Gujarat', pt: 'Gujarat' },
+    region: 'Gujarat',
   },
   {
     id: 'in-ranchi',
@@ -4817,7 +4817,7 @@ export const CITIES: readonly City[] = [
     lat: 23.3,
     lon: 85.3,
     size: 2,
-    region: { en: 'Jharkhand', pt: 'Jharkhand' },
+    region: 'Jharkhand',
   },
   {
     id: 'in-bengaluru',
@@ -4828,7 +4828,7 @@ export const CITIES: readonly City[] = [
     lat: 13.0,
     lon: 77.6,
     size: 1,
-    region: { en: 'Karnataka', pt: 'Karnataka' },
+    region: 'Karnataka',
   },
   {
     id: 'in-kochi',
@@ -4839,7 +4839,7 @@ export const CITIES: readonly City[] = [
     lat: 10.0,
     lon: 76.3,
     size: 2,
-    region: { en: 'Kerala', pt: 'Kerala' },
+    region: 'Kerala',
     also: ['Cochin', 'Cochim'],
   },
   {
@@ -4851,7 +4851,7 @@ export const CITIES: readonly City[] = [
     lat: 8.5,
     lon: 76.9,
     size: 2,
-    region: { en: 'Kerala', pt: 'Kerala' },
+    region: 'Kerala',
     also: ['Trivandrum'],
   },
   {
@@ -4863,7 +4863,7 @@ export const CITIES: readonly City[] = [
     lat: 22.7,
     lon: 75.9,
     size: 2,
-    region: { en: 'Madhya Pradesh', pt: 'Madhya Pradesh' },
+    region: 'Madhya Pradesh',
   },
   {
     id: 'in-bhopal',
@@ -4874,7 +4874,7 @@ export const CITIES: readonly City[] = [
     lat: 23.3,
     lon: 77.4,
     size: 2,
-    region: { en: 'Madhya Pradesh', pt: 'Madhya Pradesh' },
+    region: 'Madhya Pradesh',
   },
   {
     id: 'in-mumbai',
@@ -4885,7 +4885,7 @@ export const CITIES: readonly City[] = [
     lat: 19.1,
     lon: 72.9,
     size: 1,
-    region: { en: 'Maharashtra', pt: 'Maharashtra' },
+    region: 'Maharashtra',
     also: ['Bombay', 'Bombaim'],
   },
   {
@@ -4897,7 +4897,7 @@ export const CITIES: readonly City[] = [
     lat: 18.5,
     lon: 73.9,
     size: 1,
-    region: { en: 'Maharashtra', pt: 'Maharashtra' },
+    region: 'Maharashtra',
     also: ['Poona'],
   },
   {
@@ -4909,7 +4909,7 @@ export const CITIES: readonly City[] = [
     lat: 21.1,
     lon: 79.1,
     size: 2,
-    region: { en: 'Maharashtra', pt: 'Maharashtra' },
+    region: 'Maharashtra',
   },
   {
     id: 'in-bhubaneswar',
@@ -4920,7 +4920,7 @@ export const CITIES: readonly City[] = [
     lat: 20.3,
     lon: 85.8,
     size: 3,
-    region: { en: 'Odisha', pt: 'Odisha' },
+    region: 'Odisha',
   },
   {
     id: 'in-amritsar',
@@ -4931,7 +4931,7 @@ export const CITIES: readonly City[] = [
     lat: 31.6,
     lon: 74.9,
     size: 2,
-    region: { en: 'Punjab', pt: 'Punjab' },
+    region: 'Punjab',
   },
   {
     id: 'in-jaipur',
@@ -4953,7 +4953,7 @@ export const CITIES: readonly City[] = [
     lat: 27.3,
     lon: 88.6,
     size: 3,
-    region: { en: 'Sikkim', pt: 'Sikkim' },
+    region: 'Sikkim',
   },
   {
     id: 'in-chennai',
@@ -4964,7 +4964,7 @@ export const CITIES: readonly City[] = [
     lat: 13.1,
     lon: 80.3,
     size: 2,
-    region: { en: 'Tamil Nadu', pt: 'Tamil Nadu' },
+    region: 'Tamil Nadu',
     also: ['Madras', 'Madrasta'],
   },
   {
@@ -4976,7 +4976,7 @@ export const CITIES: readonly City[] = [
     lat: 9.9,
     lon: 78.1,
     size: 2,
-    region: { en: 'Tamil Nadu', pt: 'Tamil Nadu' },
+    region: 'Tamil Nadu',
   },
   {
     id: 'in-hyderabad',
@@ -4987,7 +4987,7 @@ export const CITIES: readonly City[] = [
     lat: 17.4,
     lon: 78.5,
     size: 2,
-    region: { en: 'Telangana', pt: 'Telangana' },
+    region: 'Telangana',
   },
   {
     id: 'in-lucknow',
@@ -4998,7 +4998,7 @@ export const CITIES: readonly City[] = [
     lat: 26.8,
     lon: 80.9,
     size: 2,
-    region: { en: 'Uttar Pradesh', pt: 'Uttar Pradesh' },
+    region: 'Uttar Pradesh',
   },
   {
     id: 'in-agra',
@@ -5009,7 +5009,7 @@ export const CITIES: readonly City[] = [
     lat: 27.2,
     lon: 78.0,
     size: 2,
-    region: { en: 'Uttar Pradesh', pt: 'Uttar Pradesh' },
+    region: 'Uttar Pradesh',
   },
   {
     id: 'in-varanasi',
@@ -5020,7 +5020,7 @@ export const CITIES: readonly City[] = [
     lat: 25.3,
     lon: 83.0,
     size: 2,
-    region: { en: 'Uttar Pradesh', pt: 'Uttar Pradesh' },
+    region: 'Uttar Pradesh',
     also: ['Benares'],
   },
   {
@@ -5057,7 +5057,7 @@ export const CITIES: readonly City[] = [
     lat: 30.7,
     lon: 76.8,
     size: 2,
-    region: { en: 'Chandigarh', pt: 'Chandigarh' },
+    region: 'Chandigarh',
   },
   {
     id: 'in-new-delhi',
@@ -5091,7 +5091,7 @@ export const CITIES: readonly City[] = [
     lat: 10.6,
     lon: 72.6,
     size: 3,
-    region: { en: 'Lakshadweep', pt: 'Lakshadweep' },
+    region: 'Lakshadweep',
   },
   {
     id: 'io-diego-garcia',
@@ -6561,7 +6561,7 @@ export const CITIES: readonly City[] = [
     lat: 16.8,
     lon: -93.1,
     size: 2,
-    region: { en: 'Chiapas', pt: 'Chiapas' },
+    region: 'Chiapas',
   },
   {
     id: 'mx-chihuahua',
@@ -6572,7 +6572,7 @@ export const CITIES: readonly City[] = [
     lat: 28.6,
     lon: -106.1,
     size: 3,
-    region: { en: 'Chihuahua', pt: 'Chihuahua' },
+    region: 'Chihuahua',
     zoneDefault: true,
   },
   {
@@ -6584,7 +6584,7 @@ export const CITIES: readonly City[] = [
     lat: 31.7,
     lon: -106.5,
     size: 2,
-    region: { en: 'Chihuahua', pt: 'Chihuahua' },
+    region: 'Chihuahua',
     zoneDefault: true,
   },
   {
@@ -6596,7 +6596,7 @@ export const CITIES: readonly City[] = [
     lat: 29.6,
     lon: -104.4,
     size: 4,
-    region: { en: 'Chihuahua', pt: 'Chihuahua' },
+    region: 'Chihuahua',
     zoneDefault: true,
   },
   {
@@ -6621,7 +6621,7 @@ export const CITIES: readonly City[] = [
     lat: 25.5,
     lon: -103.4,
     size: 3,
-    region: { en: 'Coahuila', pt: 'Coahuila' },
+    region: 'Coahuila',
   },
   {
     id: 'mx-piedras-negras',
@@ -6632,7 +6632,7 @@ export const CITIES: readonly City[] = [
     lat: 28.7,
     lon: -100.5,
     size: 3,
-    region: { en: 'Coahuila', pt: 'Coahuila' },
+    region: 'Coahuila',
   },
   {
     id: 'mx-leon',
@@ -6643,7 +6643,7 @@ export const CITIES: readonly City[] = [
     lat: 21.1,
     lon: -101.7,
     size: 2,
-    region: { en: 'Guanajuato', pt: 'Guanajuato' },
+    region: 'Guanajuato',
   },
   {
     id: 'mx-acapulco',
@@ -6654,7 +6654,7 @@ export const CITIES: readonly City[] = [
     lat: 16.9,
     lon: -99.9,
     size: 2,
-    region: { en: 'Guerrero', pt: 'Guerrero' },
+    region: 'Guerrero',
   },
   {
     id: 'mx-guadalajara',
@@ -6665,7 +6665,7 @@ export const CITIES: readonly City[] = [
     lat: 20.7,
     lon: -103.3,
     size: 2,
-    region: { en: 'Jalisco', pt: 'Jalisco' },
+    region: 'Jalisco',
   },
   {
     id: 'mx-nuevo-vallarta',
@@ -6676,7 +6676,7 @@ export const CITIES: readonly City[] = [
     lat: 20.7,
     lon: -105.3,
     size: 4,
-    region: { en: 'Nayarit', pt: 'Nayarit' },
+    region: 'Nayarit',
     zoneDefault: true,
   },
   {
@@ -6688,7 +6688,7 @@ export const CITIES: readonly City[] = [
     lat: 25.7,
     lon: -100.3,
     size: 2,
-    region: { en: 'Nuevo León', pt: 'Nuevo León' },
+    region: 'Nuevo León',
     zoneDefault: true,
   },
   {
@@ -6700,7 +6700,7 @@ export const CITIES: readonly City[] = [
     lat: 17.1,
     lon: -96.7,
     size: 2,
-    region: { en: 'Oaxaca', pt: 'Oaxaca' },
+    region: 'Oaxaca',
   },
   {
     id: 'mx-puebla',
@@ -6711,7 +6711,7 @@ export const CITIES: readonly City[] = [
     lat: 19.0,
     lon: -98.2,
     size: 1,
-    region: { en: 'Puebla', pt: 'Puebla' },
+    region: 'Puebla',
   },
   {
     id: 'mx-cancun',
@@ -6722,7 +6722,7 @@ export const CITIES: readonly City[] = [
     lat: 21.2,
     lon: -86.9,
     size: 2,
-    region: { en: 'Quintana Roo', pt: 'Quintana Roo' },
+    region: 'Quintana Roo',
     zoneDefault: true,
   },
   {
@@ -6734,7 +6734,7 @@ export const CITIES: readonly City[] = [
     lat: 18.5,
     lon: -88.3,
     size: 3,
-    region: { en: 'Quintana Roo', pt: 'Quintana Roo' },
+    region: 'Quintana Roo',
   },
   {
     id: 'mx-culiacan',
@@ -6745,7 +6745,7 @@ export const CITIES: readonly City[] = [
     lat: 24.8,
     lon: -107.4,
     size: 2,
-    region: { en: 'Sinaloa', pt: 'Sinaloa' },
+    region: 'Sinaloa',
   },
   {
     id: 'mx-mazatlan',
@@ -6756,7 +6756,7 @@ export const CITIES: readonly City[] = [
     lat: 23.2,
     lon: -106.4,
     size: 3,
-    region: { en: 'Sinaloa', pt: 'Sinaloa' },
+    region: 'Sinaloa',
     zoneDefault: true,
   },
   {
@@ -6768,7 +6768,7 @@ export const CITIES: readonly City[] = [
     lat: 29.1,
     lon: -111.0,
     size: 3,
-    region: { en: 'Sonora', pt: 'Sonora' },
+    region: 'Sonora',
     zoneDefault: true,
   },
   {
@@ -6780,7 +6780,7 @@ export const CITIES: readonly City[] = [
     lat: 25.9,
     lon: -97.5,
     size: 3,
-    region: { en: 'Tamaulipas', pt: 'Tamaulipas' },
+    region: 'Tamaulipas',
     zoneDefault: true,
   },
   {
@@ -6792,7 +6792,7 @@ export const CITIES: readonly City[] = [
     lat: 22.3,
     lon: -97.9,
     size: 3,
-    region: { en: 'Tamaulipas', pt: 'Tamaulipas' },
+    region: 'Tamaulipas',
   },
   {
     id: 'mx-veracruz',
@@ -6803,7 +6803,7 @@ export const CITIES: readonly City[] = [
     lat: 19.2,
     lon: -96.1,
     size: 2,
-    region: { en: 'Veracruz', pt: 'Veracruz' },
+    region: 'Veracruz',
   },
   {
     id: 'mx-merida',
@@ -6814,7 +6814,7 @@ export const CITIES: readonly City[] = [
     lat: 21.0,
     lon: -89.6,
     size: 2,
-    region: { en: 'Yucatán', pt: 'Yucatán' },
+    region: 'Yucatán',
     zoneDefault: true,
   },
   {
@@ -9669,7 +9669,7 @@ export const CITIES: readonly City[] = [
     lat: 33.5,
     lon: -86.8,
     size: 3,
-    region: { en: 'Alabama', pt: 'Alabama' },
+    region: 'Alabama',
   },
   {
     id: 'us-anchorage',
@@ -9775,7 +9775,7 @@ export const CITIES: readonly City[] = [
     lat: 33.4,
     lon: -112.1,
     size: 2,
-    region: { en: 'Arizona', pt: 'Arizona' },
+    region: 'Arizona',
     zoneDefault: true,
   },
   {
@@ -9787,7 +9787,7 @@ export const CITIES: readonly City[] = [
     lat: 32.2,
     lon: -110.9,
     size: 2,
-    region: { en: 'Arizona', pt: 'Arizona' },
+    region: 'Arizona',
   },
   {
     id: 'us-little-rock',
@@ -9798,7 +9798,7 @@ export const CITIES: readonly City[] = [
     lat: 34.7,
     lon: -92.3,
     size: 3,
-    region: { en: 'Arkansas', pt: 'Arkansas' },
+    region: 'Arkansas',
   },
   {
     id: 'us-los-angeles',
@@ -9844,7 +9844,7 @@ export const CITIES: readonly City[] = [
     lat: 39.7,
     lon: -105.0,
     size: 2,
-    region: { en: 'Colorado', pt: 'Colorado' },
+    region: 'Colorado',
     zoneDefault: true,
   },
   {
@@ -9856,7 +9856,7 @@ export const CITIES: readonly City[] = [
     lat: 39.1,
     lon: -108.6,
     size: 3,
-    region: { en: 'Colorado', pt: 'Colorado' },
+    region: 'Colorado',
   },
   {
     id: 'us-hartford',
@@ -9867,7 +9867,7 @@ export const CITIES: readonly City[] = [
     lat: 41.8,
     lon: -72.7,
     size: 3,
-    region: { en: 'Connecticut', pt: 'Connecticut' },
+    region: 'Connecticut',
   },
   {
     id: 'us-wilmington-delaware',
@@ -9878,7 +9878,7 @@ export const CITIES: readonly City[] = [
     lat: 39.7,
     lon: -75.5,
     size: 3,
-    region: { en: 'Delaware', pt: 'Delaware' },
+    region: 'Delaware',
   },
   {
     id: 'us-washington',
@@ -9979,7 +9979,7 @@ export const CITIES: readonly City[] = [
     lat: 43.6,
     lon: -116.2,
     size: 3,
-    region: { en: 'Idaho', pt: 'Idaho' },
+    region: 'Idaho',
     zoneDefault: true,
   },
   {
@@ -9991,7 +9991,7 @@ export const CITIES: readonly City[] = [
     lat: 43.5,
     lon: -112.0,
     size: 3,
-    region: { en: 'Idaho', pt: 'Idaho' },
+    region: 'Idaho',
   },
   {
     id: 'us-chicago',
@@ -10002,7 +10002,7 @@ export const CITIES: readonly City[] = [
     lat: 41.9,
     lon: -87.6,
     size: 1,
-    region: { en: 'Illinois', pt: 'Illinois' },
+    region: 'Illinois',
     zoneDefault: true,
   },
   {
@@ -10014,7 +10014,7 @@ export const CITIES: readonly City[] = [
     lat: 39.8,
     lon: -86.2,
     size: 2,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10026,7 +10026,7 @@ export const CITIES: readonly City[] = [
     lat: 41.3,
     lon: -86.6,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10038,7 +10038,7 @@ export const CITIES: readonly City[] = [
     lat: 38.4,
     lon: -86.3,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10050,7 +10050,7 @@ export const CITIES: readonly City[] = [
     lat: 38.5,
     lon: -87.3,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10062,7 +10062,7 @@ export const CITIES: readonly City[] = [
     lat: 38.0,
     lon: -86.8,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10074,7 +10074,7 @@ export const CITIES: readonly City[] = [
     lat: 38.7,
     lon: -85.1,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10086,7 +10086,7 @@ export const CITIES: readonly City[] = [
     lat: 38.7,
     lon: -87.5,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10098,7 +10098,7 @@ export const CITIES: readonly City[] = [
     lat: 41.1,
     lon: -86.6,
     size: 4,
-    region: { en: 'Indiana', pt: 'Indiana' },
+    region: 'Indiana',
     zoneDefault: true,
   },
   {
@@ -10110,7 +10110,7 @@ export const CITIES: readonly City[] = [
     lat: 41.6,
     lon: -93.6,
     size: 3,
-    region: { en: 'Iowa', pt: 'Iowa' },
+    region: 'Iowa',
   },
   {
     id: 'us-wichita',
@@ -10121,7 +10121,7 @@ export const CITIES: readonly City[] = [
     lat: 37.7,
     lon: -97.3,
     size: 3,
-    region: { en: 'Kansas', pt: 'Kansas' },
+    region: 'Kansas',
   },
   {
     id: 'us-louisville',
@@ -10132,7 +10132,7 @@ export const CITIES: readonly City[] = [
     lat: 38.3,
     lon: -85.8,
     size: 3,
-    region: { en: 'Kentucky', pt: 'Kentucky' },
+    region: 'Kentucky',
     zoneDefault: true,
   },
   {
@@ -10144,7 +10144,7 @@ export const CITIES: readonly City[] = [
     lat: 36.8,
     lon: -84.8,
     size: 4,
-    region: { en: 'Kentucky', pt: 'Kentucky' },
+    region: 'Kentucky',
     zoneDefault: true,
   },
   {
@@ -10156,7 +10156,7 @@ export const CITIES: readonly City[] = [
     lat: 30.0,
     lon: -90.1,
     size: 2,
-    region: { en: 'Louisiana', pt: 'Louisiana' },
+    region: 'Louisiana',
     also: ['Nova Orleães', 'NOLA'],
   },
   {
@@ -10168,7 +10168,7 @@ export const CITIES: readonly City[] = [
     lat: 43.7,
     lon: -70.3,
     size: 3,
-    region: { en: 'Maine', pt: 'Maine' },
+    region: 'Maine',
   },
   {
     id: 'us-baltimore',
@@ -10179,7 +10179,7 @@ export const CITIES: readonly City[] = [
     lat: 39.3,
     lon: -76.6,
     size: 2,
-    region: { en: 'Maryland', pt: 'Maryland' },
+    region: 'Maryland',
   },
   {
     id: 'us-boston',
@@ -10190,7 +10190,7 @@ export const CITIES: readonly City[] = [
     lat: 42.4,
     lon: -71.1,
     size: 1,
-    region: { en: 'Massachusetts', pt: 'Massachusetts' },
+    region: 'Massachusetts',
   },
   {
     id: 'us-detroit',
@@ -10201,7 +10201,7 @@ export const CITIES: readonly City[] = [
     lat: 42.3,
     lon: -83.0,
     size: 2,
-    region: { en: 'Michigan', pt: 'Michigan' },
+    region: 'Michigan',
     zoneDefault: true,
   },
   {
@@ -10213,7 +10213,7 @@ export const CITIES: readonly City[] = [
     lat: 45.1,
     lon: -87.6,
     size: 4,
-    region: { en: 'Michigan', pt: 'Michigan' },
+    region: 'Michigan',
     zoneDefault: true,
   },
   {
@@ -10225,7 +10225,7 @@ export const CITIES: readonly City[] = [
     lat: 45.0,
     lon: -93.3,
     size: 2,
-    region: { en: 'Minnesota', pt: 'Minnesota' },
+    region: 'Minnesota',
   },
   {
     id: 'us-jackson-mississippi',
@@ -10236,7 +10236,7 @@ export const CITIES: readonly City[] = [
     lat: 32.3,
     lon: -90.2,
     size: 3,
-    region: { en: 'Mississippi', pt: 'Mississippi' },
+    region: 'Mississippi',
   },
   {
     id: 'us-kansas-city-missouri',
@@ -10247,7 +10247,7 @@ export const CITIES: readonly City[] = [
     lat: 39.1,
     lon: -94.5,
     size: 2,
-    region: { en: 'Missouri', pt: 'Missouri' },
+    region: 'Missouri',
   },
   {
     id: 'us-st-louis',
@@ -10258,7 +10258,7 @@ export const CITIES: readonly City[] = [
     lat: 38.6,
     lon: -90.2,
     size: 2,
-    region: { en: 'Missouri', pt: 'Missouri' },
+    region: 'Missouri',
     also: ['Saint Louis'],
   },
   {
@@ -10270,7 +10270,7 @@ export const CITIES: readonly City[] = [
     lat: 45.8,
     lon: -108.5,
     size: 3,
-    region: { en: 'Montana', pt: 'Montana' },
+    region: 'Montana',
   },
   {
     id: 'us-omaha',
@@ -10281,7 +10281,7 @@ export const CITIES: readonly City[] = [
     lat: 41.3,
     lon: -95.9,
     size: 3,
-    region: { en: 'Nebraska', pt: 'Nebraska' },
+    region: 'Nebraska',
   },
   {
     id: 'us-north-platte',
@@ -10292,7 +10292,7 @@ export const CITIES: readonly City[] = [
     lat: 41.1,
     lon: -100.8,
     size: 3,
-    region: { en: 'Nebraska', pt: 'Nebraska' },
+    region: 'Nebraska',
   },
   {
     id: 'us-las-vegas',
@@ -10303,7 +10303,7 @@ export const CITIES: readonly City[] = [
     lat: 36.2,
     lon: -115.1,
     size: 1,
-    region: { en: 'Nevada', pt: 'Nevada' },
+    region: 'Nevada',
   },
   {
     id: 'us-reno',
@@ -10314,7 +10314,7 @@ export const CITIES: readonly City[] = [
     lat: 39.5,
     lon: -119.8,
     size: 2,
-    region: { en: 'Nevada', pt: 'Nevada' },
+    region: 'Nevada',
   },
   {
     id: 'us-elko',
@@ -10325,7 +10325,7 @@ export const CITIES: readonly City[] = [
     lat: 40.8,
     lon: -115.8,
     size: 3,
-    region: { en: 'Nevada', pt: 'Nevada' },
+    region: 'Nevada',
   },
   {
     id: 'us-manchester',
@@ -10336,7 +10336,7 @@ export const CITIES: readonly City[] = [
     lat: 43.0,
     lon: -71.5,
     size: 3,
-    region: { en: 'New Hampshire', pt: 'New Hampshire' },
+    region: 'New Hampshire',
   },
   {
     id: 'us-newark',
@@ -10462,7 +10462,7 @@ export const CITIES: readonly City[] = [
     lat: 40.0,
     lon: -83.0,
     size: 2,
-    region: { en: 'Ohio', pt: 'Ohio' },
+    region: 'Ohio',
   },
   {
     id: 'us-cleveland',
@@ -10473,7 +10473,7 @@ export const CITIES: readonly City[] = [
     lat: 41.5,
     lon: -81.7,
     size: 1,
-    region: { en: 'Ohio', pt: 'Ohio' },
+    region: 'Ohio',
   },
   {
     id: 'us-cincinnati',
@@ -10484,7 +10484,7 @@ export const CITIES: readonly City[] = [
     lat: 39.1,
     lon: -84.5,
     size: 1,
-    region: { en: 'Ohio', pt: 'Ohio' },
+    region: 'Ohio',
   },
   {
     id: 'us-oklahoma-city',
@@ -10495,7 +10495,7 @@ export const CITIES: readonly City[] = [
     lat: 35.5,
     lon: -97.5,
     size: 3,
-    region: { en: 'Oklahoma', pt: 'Oklahoma' },
+    region: 'Oklahoma',
   },
   {
     id: 'us-portland-oregon',
@@ -10506,7 +10506,7 @@ export const CITIES: readonly City[] = [
     lat: 45.5,
     lon: -122.7,
     size: 2,
-    region: { en: 'Oregon', pt: 'Oregon' },
+    region: 'Oregon',
   },
   {
     id: 'us-medford',
@@ -10517,7 +10517,7 @@ export const CITIES: readonly City[] = [
     lat: 42.3,
     lon: -122.9,
     size: 3,
-    region: { en: 'Oregon', pt: 'Oregon' },
+    region: 'Oregon',
   },
   {
     id: 'us-philadelphia',
@@ -10550,7 +10550,7 @@ export const CITIES: readonly City[] = [
     lat: 41.8,
     lon: -71.4,
     size: 3,
-    region: { en: 'Rhode Island', pt: 'Rhode Island' },
+    region: 'Rhode Island',
   },
   {
     id: 'us-charleston-south-carolina',
@@ -10594,7 +10594,7 @@ export const CITIES: readonly City[] = [
     lat: 36.2,
     lon: -86.8,
     size: 2,
-    region: { en: 'Tennessee', pt: 'Tennessee' },
+    region: 'Tennessee',
   },
   {
     id: 'us-memphis',
@@ -10605,7 +10605,7 @@ export const CITIES: readonly City[] = [
     lat: 35.1,
     lon: -90.0,
     size: 2,
-    region: { en: 'Tennessee', pt: 'Tennessee' },
+    region: 'Tennessee',
   },
   {
     id: 'us-houston',
@@ -10616,7 +10616,7 @@ export const CITIES: readonly City[] = [
     lat: 29.8,
     lon: -95.4,
     size: 1,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-san-antonio',
@@ -10627,7 +10627,7 @@ export const CITIES: readonly City[] = [
     lat: 29.4,
     lon: -98.5,
     size: 1,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-dallas',
@@ -10638,7 +10638,7 @@ export const CITIES: readonly City[] = [
     lat: 32.8,
     lon: -96.8,
     size: 2,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-austin',
@@ -10649,7 +10649,7 @@ export const CITIES: readonly City[] = [
     lat: 30.3,
     lon: -97.7,
     size: 1,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-mcallen',
@@ -10660,7 +10660,7 @@ export const CITIES: readonly City[] = [
     lat: 26.2,
     lon: -98.2,
     size: 3,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-lubbock',
@@ -10671,7 +10671,7 @@ export const CITIES: readonly City[] = [
     lat: 33.6,
     lon: -101.9,
     size: 3,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-el-paso',
@@ -10682,7 +10682,7 @@ export const CITIES: readonly City[] = [
     lat: 31.8,
     lon: -106.5,
     size: 2,
-    region: { en: 'Texas', pt: 'Texas' },
+    region: 'Texas',
   },
   {
     id: 'us-salt-lake-city',
@@ -10693,7 +10693,7 @@ export const CITIES: readonly City[] = [
     lat: 40.8,
     lon: -111.9,
     size: 2,
-    region: { en: 'Utah', pt: 'Utah' },
+    region: 'Utah',
   },
   {
     id: 'us-burlington',
@@ -10704,7 +10704,7 @@ export const CITIES: readonly City[] = [
     lat: 44.5,
     lon: -73.2,
     size: 3,
-    region: { en: 'Vermont', pt: 'Vermont' },
+    region: 'Vermont',
   },
   {
     id: 'us-richmond',
@@ -10726,7 +10726,7 @@ export const CITIES: readonly City[] = [
     lat: 47.6,
     lon: -122.3,
     size: 2,
-    region: { en: 'Washington', pt: 'Washington' },
+    region: 'Washington',
   },
   {
     id: 'us-spokane',
@@ -10737,7 +10737,7 @@ export const CITIES: readonly City[] = [
     lat: 47.7,
     lon: -117.4,
     size: 2,
-    region: { en: 'Washington', pt: 'Washington' },
+    region: 'Washington',
   },
   {
     id: 'us-charleston-west-virginia',
@@ -10759,7 +10759,7 @@ export const CITIES: readonly City[] = [
     lat: 43.0,
     lon: -87.9,
     size: 2,
-    region: { en: 'Wisconsin', pt: 'Wisconsin' },
+    region: 'Wisconsin',
   },
   {
     id: 'us-cheyenne',
@@ -10770,7 +10770,7 @@ export const CITIES: readonly City[] = [
     lat: 41.1,
     lon: -104.8,
     size: 3,
-    region: { en: 'Wyoming', pt: 'Wyoming' },
+    region: 'Wyoming',
   },
   {
     id: 'uy-montevideo',
@@ -11256,7 +11256,7 @@ export const CITIES: readonly City[] = [
     lat: -16.9,
     lon: 145.8,
     size: 3,
-    region: { en: 'Queensland', pt: 'Queensland' },
+    region: 'Queensland',
   },
   {
     id: 'kh-siem-reap',
@@ -11509,7 +11509,7 @@ export const CITIES: readonly City[] = [
     lat: 34.2,
     lon: 77.6,
     size: 3,
-    region: { en: 'Ladakh', pt: 'Ladakh' },
+    region: 'Ladakh',
   },
   {
     id: 'in-jodhpur',
