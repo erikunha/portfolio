@@ -19,7 +19,10 @@ describe('GET /shell-answers/[locale]', () => {
     expect(response.headers.get('x-robots-tag')).toBe('noindex');
   });
 
-  it('has no file for any other language', async () => {
-    expect((await answer('fr')).status).toBe(404);
-  });
+  it.each(['fr', 'toString', 'constructor', '__proto__'])(
+    'has no file for "%s", which is not a language of the site',
+    async (name) => {
+      expect((await answer(name)).status).toBe(404);
+    },
+  );
 });

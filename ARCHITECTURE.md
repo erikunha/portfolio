@@ -20,7 +20,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 - Live Lighthouse score from the PSI API, cached daily.
 - `MOTION` switch: the one control for every animation. A first visit starts with motion on, whatever the operating system asks. Without JavaScript, a reduced-motion setting stops CSS animations and transitions.
 - Machine-readable surfaces: `/api/erik.json`, `/api/mcp`, `/llms.txt`, `/.well-known/{agent.json,ard.json,security.txt}`, `/robots.txt`, `/sitemap.xml`, and an IndexNow key file with a post-deploy ping.
-- Static `/og.png` (`pnpm generate:og`, inputs recorded in `scripts/codegen/og-image-record.json`) and the app icons (`pnpm generate:icons`).
+- Static `/og.png` and `/og-pt.png` (`pnpm generate:og`, inputs recorded in `scripts/codegen/og-image-record.json` and `og-image-record-pt.json`) and the app icons (`pnpm generate:icons`).
 
 ### Non-functional
 
@@ -809,7 +809,8 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |
 | `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
 | `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/meta/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
-| `/og.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`                      | Static social image and the downloadable CV, English and Portuguese                                                              |
+| `/shell-answers/[locale]`                                                      | Prerendered JSON with the terminal's local answers in one language, kept out of search |
+| `/og.png`, `/og-pt.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`        | Static social images and the downloadable CV, English and Portuguese                                                              |
 | `/speculation-rules.json`, `/site.webmanifest`, `/b0fc20498b39f01ee4f87967b9bad487.txt` | Static prerender rule, web app manifest and IndexNow key                                                                         |
 
 ---

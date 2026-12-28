@@ -17,6 +17,8 @@ const SPEC_TIMEOUT_MS = 180_000;
 const MAX_WORDS_KEPT_AS_WRITTEN = 12;
 const NOT_OUR_COPY = '[data-from-feed], .ctz';
 const SOURCE_CODE = 'pre, code, kbd';
+const SUBJECT_KEYS: readonly string[] = ['knowsAbout', 'skills'];
+const SUBJECT_SEPARATOR = ', ';
 
 const LOCAL_COMMANDS: readonly string[] = Object.values(ShellCommand).filter(
   (command) => command !== ShellCommand.Clear && command !== ShellCommand.AskPrefix,
@@ -27,6 +29,7 @@ const WRONG_NUMBER_FORMAT: Record<SiteLocale, readonly RegExp[]> = {
   [SITE_LOCALE.pt]: [
     /\d\.\d{1,2}(?![\d.])\s?(dB|kHz|Hz|ms|s|%|mi|bi|M|B|KB|kB)(?![\p{L}])/u,
     /(?<!US|R|[\p{L}\d])\$\s?\d/u,
+    /(?<![\p{L}\d.])-\d+\.\d+(?![\d.])/u,
   ],
 };
 
@@ -91,7 +94,7 @@ async function runLocalCommands(page: Page): Promise<void> {
 
 const collect = (page: Page): Promise<Found[]> =>
   page.evaluate(
-    ({ notOurCopy, sourceCode }) => {
+    ({ notOurCopy, sourceCode, subjectKeys, separator }) => {
       const ATTRIBUTES = [
         'aria-label',
         'aria-valuetext',
@@ -172,7 +175,11 @@ const collect = (page: Page): Promise<Found[]> =>
         if (!node || typeof node !== 'object') return;
         for (const [key, value] of Object.entries(node)) {
           if (key === 'description' && typeof value === 'string') add(value, 'json-ld', null);
-          else descriptions(value);
+          else if (subjectKeys.includes(key)) {
+            for (const subject of [value].flat().join(separator).split(separator)) {
+              add(subject, `json-ld ${key}`, null);
+            }
+          } else descriptions(value);
         }
       };
       for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
@@ -180,7 +187,12 @@ const collect = (page: Page): Promise<Found[]> =>
       }
       return found;
     },
-    { notOurCopy: NOT_OUR_COPY, sourceCode: SOURCE_CODE },
+    {
+      notOurCopy: NOT_OUR_COPY,
+      sourceCode: SOURCE_CODE,
+      subjectKeys: SUBJECT_KEYS,
+      separator: SUBJECT_SEPARATOR,
+    },
   );
 
 async function readPage(page: Page, route: string, requests: PendingRequests) {
@@ -200,8 +212,8 @@ const unique = (lines: string[]): string[] => [...new Set(lines)].sort();
 
 const readsInBoth = (entry: Found): boolean =>
   entry.sourceCode ||
-  isKeptAsWritten(entry.text) ||
-  entry.wholes.some((whole) => isKeptWithin(entry.text, whole));
+  isKeptAsWritten(entry.text, entry.keptAsWritten) ||
+  entry.wholes.some((whole) => isKeptWithin(entry.text, whole, entry.keptAsWritten));
 
 const sameInBoth = (mine: Found[], other: Found[]): Found[] => {
   const theirs = new Set(other.filter((entry) => !entry.sourceCode).map((entry) => entry.text));

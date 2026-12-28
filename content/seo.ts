@@ -230,6 +230,50 @@ const LANGUAGE_WORD_PT: Record<string, string> = {
 
 const languageWordPt = (word: string): string => LANGUAGE_WORD_PT[word] ?? word;
 
+const SUBJECT_PT: Readonly<Record<string, string>> = {
+  'LLM Engineering': 'Engenharia de LLM',
+  'LLM Evaluation': 'Avaliação de LLM',
+  'LLM-as-Judge Calibration': 'Calibração de LLM-as-judge',
+  'Prompt-Injection Defense': 'Defesa contra injeção de prompt',
+  'Agent Orchestration': 'Orquestração de Agentes',
+  'Retrieval-Augmented Generation (RAG)': 'Geração Aumentada por Recuperação (RAG)',
+  'Generative AI': 'IA Generativa',
+  'Multi-Agent Orchestration': 'Orquestração Multiagente',
+  'AI Application Architecture': 'Arquitetura de Aplicações de IA',
+  'Prompt Engineering': 'Engenharia de Prompt',
+  'Prompt Caching': 'Cache de Prompt',
+  'Streaming LLM Responses': 'Respostas de LLM em Streaming',
+  'Function Calling': 'Chamada de Funções',
+  'Context Window Management': 'Gestão de Janela de Contexto',
+  'LLM Cost Optimization': 'Otimização de Custo de LLM',
+  'AI Evaluation': 'Avaliação de IA',
+  'TypeScript Strict Mode': 'Modo Estrito do TypeScript',
+  'Micro-Frontend Architecture': 'Arquitetura de Micro-Frontends',
+  'REST API Design': 'Design de APIs REST',
+  'Rate Limiting Architecture': 'Arquitetura de Limitação de Taxa',
+  'Nx Monorepo': 'Monorepo Nx',
+  'Component-Driven Architecture': 'Arquitetura Orientada a Componentes',
+  'PCI-DSS Systems': 'Sistemas PCI-DSS',
+  'Financial Technology': 'Tecnologia Financeira',
+  'Private Markets Technology': 'Tecnologia para Mercados Privados',
+  'AI-native SaaS': 'SaaS AI-native',
+  'Banking Technology': 'Tecnologia Bancária',
+  'E-commerce Platforms': 'Plataformas de E-commerce',
+  'Performance Engineering': 'Engenharia de Performance',
+  'Web Accessibility (WCAG 2.2 AA)': 'Acessibilidade Web (WCAG 2.2 AA)',
+  'CI/CD Pipelines': 'Pipelines de CI/CD',
+  'Incremental Static Regeneration (ISR)': 'Regeneração Estática Incremental (ISR)',
+  'Internationalization (i18n)': 'Internacionalização (i18n)',
+  'Stryker Mutation Testing': 'Testes de Mutação com Stryker',
+  'ETL Pipelines': 'Pipelines de ETL',
+  'Technical SEO': 'SEO Técnico',
+  'Progressive Web Apps (PWA)': 'Aplicações Web Progressivas (PWA)',
+  'LLM Systems and Evaluation': 'Sistemas de LLM e Evals',
+  Agents: 'Agentes',
+};
+
+const subjectPt = (subject: string): string => SUBJECT_PT[subject] ?? subject;
+
 export const personSchemas = {
   [SITE_LOCALE.en]: personSchema,
   [SITE_LOCALE.pt]: {
@@ -237,6 +281,7 @@ export const personSchemas = {
     image: `${social.site}${OG_IMAGE_PATHS[SITE_LOCALE.pt]}`,
     description: personDescriptionPt,
     jobTitle: profilePresentation[SITE_LOCALE.pt].title,
+    knowsAbout: personSchema.knowsAbout.map(subjectPt),
     knowsLanguage: personSchema.knowsLanguage.map((language) => ({
       ...language,
       name: languageWordPt(language.name),
@@ -250,10 +295,7 @@ export const personSchemas = {
         ...personSchema.hasOccupation.occupationLocation,
         name: profilePresentation[SITE_LOCALE.pt].country,
       },
-      skills: personSchema.hasOccupation.skills.replace(
-        'LLM Systems and Evaluation, Agents',
-        'Sistemas de LLM e Evals, Agentes',
-      ),
+      skills: personSchema.hasOccupation.skills.split(', ').map(subjectPt).join(', '),
       experienceRequirements: `mais de ${YEARS_OF_EXPERIENCE} anos`,
     },
     memberOf: {

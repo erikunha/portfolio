@@ -36,6 +36,14 @@ describe('every text a page can show has both languages', () => {
     ]);
   });
 
+  it('reports a signed number written with a point on the Portuguese side', () => {
+    expect(planted({ peak: '-0.3' }, { peak: '-0.3' })).toEqual([
+      'planted.peak: decimal point in "-0.3"',
+    ]);
+    expect(planted({ peak: '-0.3' }, { peak: '-0,3' })).toEqual([]);
+    expect(planted({ loudness: '-14' }, { loudness: '-14' })).toEqual([]);
+  });
+
   it('calls a text that takes the language to build it', () => {
     const greeting = (locale: string) => (locale === 'pt' ? 'Close' : 'Shut');
 
@@ -48,9 +56,42 @@ describe('every text a page can show has both languages', () => {
     expect(isKeptAsWritten('React · Node.js · 40 ms')).toBe(true);
     expect(isKeptAsWritten('$ git log --oneline')).toBe(true);
     expect(isKeptAsWritten('React is fast')).toBe(false);
-    expect(isKeptAsWritten('clear')).toBe(true);
-    expect(isKeptAsWritten('Clear')).toBe(false);
+    expect(isKeptAsWritten('clear', true)).toBe(true);
+    expect(isKeptAsWritten('Clear', true)).toBe(false);
     expect(isKeptAsWritten('timeout')).toBe(false);
+  });
+
+  it.each([
+    'Master',
+    'Limit',
+    'Room',
+    'Rest',
+    'contact',
+    'privacy',
+    'history',
+    'date',
+    'community',
+  ])(
+    'reports the English label "%s" on both pages, though a name or a command has those letters',
+    (label) => {
+      expect(planted(label, label)).toEqual([`planted: not translated: "${label}"`]);
+    },
+  );
+
+  it('accepts a command word only where the text is marked or written as a command', () => {
+    expect(planted({ command: 'contact' }, { command: 'contact' })).toEqual([]);
+    expect(planted({ label: 'contact' }, { label: 'contact' })).toEqual([
+      'planted.label: not translated: "contact"',
+    ]);
+    expect(isKeptAsWritten('LS -LA ~/RESPONSIBILITIES')).toBe(true);
+    expect(isKeptAsWritten('privacy forget --all')).toBe(true);
+    expect(isKeptAsWritten('contact')).toBe(false);
+  });
+
+  it('accepts a technology in its own case, in capitals or in a line with no capital', () => {
+    expect(isKeptAsWritten('Express · EXPRESS · MASTER · REST')).toBe(true);
+    expect(isKeptAsWritten('fastify, express, next.js')).toBe(true);
+    expect(isKeptAsWritten('Fastify and Rest')).toBe(false);
   });
 
   it('accepts a piece of a longer name, and no other piece of that text', () => {

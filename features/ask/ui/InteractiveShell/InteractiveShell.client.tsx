@@ -51,12 +51,12 @@ type Prompt = ReturnType<typeof usePrompt>;
 type DraftLine<T extends Line = Line> = T extends unknown ? Omit<T, 'id'> : never;
 
 type CommandActions = {
-  print: (line: DraftLine) => void;
+  print: (line: DraftLine, after?: number) => number;
   announce: (text: string) => void;
   follow: () => void;
   clear: () => void;
   runPrivacy: ReturnType<typeof usePrivacyCommands>;
-  runLocal: (name: string) => void;
+  runLocal: (name: string, askedBy: number) => void;
 };
 
 function welcomeLines(ui: ShellUi, nextId: () => number): Line[] {
@@ -80,11 +80,11 @@ function createLocalRunner(
   { print, announce }: Pick<CommandActions, 'print' | 'announce'>,
   clears: RefObject<number>,
 ) {
-  return (name: string) => {
+  return (name: string, askedBy: number) => {
     const clearsWhenAsked = clears.current;
     const reply = (line: DraftLine, spoken: string) => {
       if (clears.current !== clearsWhenAsked) return;
-      print(line);
+      print(line, askedBy);
       announce(spoken);
     };
     const fail = () =>
@@ -197,7 +197,7 @@ function createCommandRunner(
     actions.follow();
     prompt.commands.record(command, !fromField);
     window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
-    print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
+    const askedBy = print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
     prompt.reset(raw);
     if (parsed.kind === ShellInputKind.Privacy) {
       void actions.runPrivacy(parsed.privacy);
@@ -210,7 +210,7 @@ function createCommandRunner(
     if (parsed.kind === ShellInputKind.Clear) {
       actions.clear();
       announce(ui.cleared);
-    } else actions.runLocal(parsed.name);
+    } else actions.runLocal(parsed.name, askedBy);
     prompt.focus();
   };
 }
@@ -362,8 +362,11 @@ export function InteractiveShell({
   });
   const feed = useFeed(history, stream.typedFrom);
   const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
-  const print: CommandActions['print'] = (line) =>
-    dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] });
+  const print: CommandActions['print'] = (line, after) => {
+    const id = nextId();
+    dispatch({ type: TranscriptAction.Append, after, lines: [{ id, ...line }] });
+    return id;
+  };
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,

@@ -127,6 +127,8 @@ const KEPT_TERMS = {
     open-source
     design systems
     context engineering
+    Deep Learning
+    Machine Learning
     workflows
     kill switches
     mutation testing
@@ -164,6 +166,26 @@ const KEPT_TERMS = {
     eval
     X-Request-Id
     ask:eval:latest
+    Model Context Protocol (MCP)
+    Anthropic Claude
+    React Server Components
+    Next.js App Router
+    Express.js
+    Amazon S3
+    SQL
+    PCI-DSS
+    Backend for Frontend (BFF)
+    EdTech
+    ARIA
+    Vercel AI Gateway
+    Zod
+    TanStack Table
+    TanStack Query
+    Plate
+    Radix UI
+    Redux Toolkit
+    Monorepo
+    zsh
   `),
   'company or person': [
     ...education.en.map((entry) => entry.institution),
@@ -269,9 +291,6 @@ const KEPT_TERMS = {
     INTERACTIVE
     BIN
     SH
-    bash
-    zsh
-    ZSH
     CAT
     LS
     NPM LIST
@@ -373,22 +392,37 @@ const KEPT_TERMS = {
 const escapePattern = (term: string): string => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const UNITS = new Set<string>(KEPT_TERMS.unit);
-const NAMES = new Set<string>([
-  ...KEPT_TERMS.technology,
-  ...KEPT_TERMS['company or person'],
-  ...KEPT_TERMS['job title'],
-]);
+const NAMES = new Set<string>([...KEPT_TERMS['company or person'], ...KEPT_TERMS['job title']]);
 
-const termPattern = (term: string): RegExp => {
+const TECHNOLOGIES = new Set<string>(KEPT_TERMS.technology);
+const COMMANDS = new Set<string>(KEPT_TERMS.command);
+
+const writtenForms = (term: string): string =>
+  TECHNOLOGIES.has(term)
+    ? `(?:${escapePattern(term)}|${escapePattern(term.toUpperCase())})`
+    : escapePattern(term);
+
+const termPattern = (term: string, forms = writtenForms(term)): RegExp => {
   const before = UNITS.has(term) ? '(?<!\\p{L})' : '(?<![\\p{L}\\p{N}])';
   const flags = NAMES.has(term) ? 'giu' : 'gu';
-  return new RegExp(`${before}${escapePattern(term)}(?![\\p{L}\\p{N}])`, flags);
+  return new RegExp(`${before}${forms}(?![\\p{L}\\p{N}])`, flags);
 };
 
-const TERM_PATTERNS: readonly RegExp[] = Object.values(KEPT_TERMS)
+const ALL_TERMS = Object.values(KEPT_TERMS)
   .flat()
-  .sort((a, b) => b.length - a.length)
-  .map(termPattern);
+  .sort((a, b) => b.length - a.length);
+
+const AS_COMMAND: readonly RegExp[] = ALL_TERMS.map((term) => termPattern(term));
+const AS_PROSE: readonly RegExp[] = ALL_TERMS.filter((term) => !COMMANDS.has(term)).map((term) =>
+  termPattern(term),
+);
+const IN_LOWER_CASE: readonly RegExp[] = ALL_TERMS.filter((term) => TECHNOLOGIES.has(term)).map(
+  (term) => termPattern(term, escapePattern(term.toLowerCase())),
+);
+
+const COMMAND_LINE =
+  /^(?:[$#] )?(?:cat|ls|git|npm|date|tail|netstat|shutdown|sudo|run|privacy|whois|whoami)\b.*(?:\s--?[a-z]|\s~|[\w-]\.(?:md|ts|exe)\b)/i;
+const CAPITAL = /\p{Lu}/u;
 
 const WRITTEN_SYNTAX: readonly RegExp[] = [
   /https?:\/\/\S+/g,
@@ -402,11 +436,17 @@ const WRITTEN_SYNTAX: readonly RegExp[] = [
   /\bv\d+(?:\.\d+)*\b/g,
 ];
 
-export function withoutKeptTerms(text: string): string {
-  return [...WRITTEN_SYNTAX, ...TERM_PATTERNS].reduce(
+const blank = (text: string, patterns: readonly RegExp[]): string =>
+  patterns.reduce(
     (rest, pattern) => rest.replace(pattern, (kept) => ' '.repeat(kept.length)),
     text,
   );
+
+export function withoutKeptTerms(text: string, markedAsCommand = false): string {
+  const terms = markedAsCommand || COMMAND_LINE.test(text) ? AS_COMMAND : AS_PROSE;
+  const rest = blank(text, [...WRITTEN_SYNTAX, ...terms]);
+  return CAPITAL.test(rest) ? rest : blank(rest, IN_LOWER_CASE);
 }
 
-export const isKeptAsWritten = (text: string): boolean => !/\p{L}/u.test(withoutKeptTerms(text));
+export const isKeptAsWritten = (text: string, markedAsCommand = false): boolean =>
+  !/\p{L}/u.test(withoutKeptTerms(text, markedAsCommand));

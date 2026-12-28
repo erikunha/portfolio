@@ -6,7 +6,7 @@ export function generateStaticParams(): { locale: SiteLocale }[] {
   return Object.values(SITE_LOCALE).map((locale) => ({ locale }));
 }
 
-const isSiteLocale = (value: string): value is SiteLocale => value in shellResponses;
+const isSiteLocale = (value: string): value is SiteLocale => Object.hasOwn(shellResponses, value);
 
 export async function GET(
   _request: Request,

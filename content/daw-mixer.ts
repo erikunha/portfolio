@@ -120,7 +120,7 @@ const masterChannelFor = (locale: SiteLocale): DawMixerChannel => {
     knob2: { label: 'LIMIT', angleDeg: -45 },
     buttons: ['FX', 'EQ'],
     activeButtons: [],
-    footer: { lufs: '-14', pk: '-0.3' },
+    footer: { lufs: '-14', pk: pt ? '-0,3' : '-0.3' },
     terminalLines: pt
       ? [
           '> headroom -3,2 · lufs -14 · pk -0,3 · masterizado para streaming.',

@@ -65,7 +65,6 @@ const NOT_TEXT_KEYS = new Set([
   'className',
   'credentialCategory',
   'emailHref',
-  'knowsAbout',
   'href',
   'icon',
   'id',
@@ -93,7 +92,20 @@ const DATA_NOT_SHOWN_AS_WRITTEN: readonly RegExp[] = [
   /^(?:credentials\.localizedCredentials|education\.educationTags)\.\d+\.label$/,
 ];
 
+const MARKED_AS_COMMAND: readonly RegExp[] = [
+  /[cC]ommand$/,
+  /\.(?:commands|suggestions|mobileSuggestions)\.\d+(?:\.\d+)?$/,
+  /\.(?:deco|prefix)$/,
+  /^footer\..*\.(?:protocol|state)$/,
+  /^privacy\..*\.code$/,
+  /^about\..*\.whoami\.title$/,
+  /^terminal-chrome\..*\.promptLabel$/,
+];
+
 const PLACEHOLDER = /\{\w+\}/g;
+const LISTED_IN_ONE_TEXT = /\.hasOccupation\.skills$/;
+const LIST_SEPARATOR = ', ';
+const SIGNED_POINT_DECIMAL = /^-\d+\.\d+$/;
 const CODE_TOKENS = /\.code\.tokens\.\d+$/;
 const CODE_COMMENT = '//';
 
@@ -109,15 +121,27 @@ const isLocaleRecord = (value: Record<string, unknown>): boolean => {
 };
 
 function compareCopy(english: unknown, portuguese: unknown, path: string): string[] {
+  if (typeof english === 'string' && LISTED_IN_ONE_TEXT.test(path)) {
+    return compareCopy(
+      english.split(LIST_SEPARATOR),
+      String(portuguese).split(LIST_SEPARATOR),
+      path,
+    );
+  }
   if (typeof english === 'string') {
-    if (!/\p{L}/u.test(english.replace(PLACEHOLDER, ''))) return [];
+    if (!/\p{L}/u.test(english.replace(PLACEHOLDER, ''))) {
+      return SIGNED_POINT_DECIMAL.test(String(portuguese))
+        ? [`${path}: decimal point in "${portuguese}"`]
+        : [];
+    }
     if (DATA_NOT_SHOWN_AS_WRITTEN.some((pattern) => pattern.test(path))) return [];
     if (typeof portuguese !== 'string') return [`${path}: no Portuguese for "${english}"`];
     const words = portuguese.replace(PLACEHOLDER, ' ');
-    if (english === portuguese && !isKeptAsWritten(words)) {
+    const marked = MARKED_AS_COMMAND.some((pattern) => pattern.test(path));
+    if (english === portuguese && !isKeptAsWritten(words, marked)) {
       return [`${path}: not translated: "${portuguese}"`];
     }
-    const word = ENGLISH_WORD.exec(withoutKeptTerms(words))?.[0];
+    const word = ENGLISH_WORD.exec(withoutKeptTerms(words, marked))?.[0];
     return word ? [`${path}: English word "${word}" in "${portuguese}"`] : [];
   }
   if (!isRecord(english) || isProgramCode(path, english)) return [];
@@ -147,8 +171,8 @@ export function byLocale(exported: unknown): unknown {
   };
 }
 
-export function isKeptWithin(part: string, whole: string): boolean {
-  const rest = withoutKeptTerms(whole);
+export function isKeptWithin(part: string, whole: string, markedAsCommand = false): boolean {
+  const rest = withoutKeptTerms(whole, markedAsCommand);
   const starts: number[] = [];
   for (let at = whole.indexOf(part); at >= 0; at = whole.indexOf(part, at + 1)) starts.push(at);
   return (
