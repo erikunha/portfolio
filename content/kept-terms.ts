@@ -420,8 +420,17 @@ const IN_LOWER_CASE: readonly RegExp[] = ALL_TERMS.filter((term) => TECHNOLOGIES
   (term) => termPattern(term, escapePattern(term.toLowerCase())),
 );
 
-const COMMAND_LINE =
-  /^(?:[$#] )?(?:cat|ls|git|npm|date|tail|netstat|shutdown|sudo|run|privacy|whois|whoami)\b.*(?:\s--?[a-z]|\s~|[\w-]\.(?:md|ts|exe)\b)/i;
+const COMMAND_LINE: readonly RegExp[] = [
+  /^(?:cat|ls|git|npm|date|tail|netstat|shutdown|sudo|run|privacy|whois|whoami|qrencode)\b.*(?:\s--?[a-z]|\s~|[\w-]\.(?:md|ts|exe)\b)/i,
+  /^[$#] /,
+  /^[\w-]+@[\w-]+ · /,
+  /^\((?:HEAD -> |tag: )/,
+  /^(?:kernel|systemd):/,
+];
+
+const isWrittenAsCommand = (text: string): boolean =>
+  COMMAND_LINE.some((pattern) => pattern.test(text));
+
 const CAPITAL = /\p{Lu}/u;
 
 const WRITTEN_SYNTAX: readonly RegExp[] = [
@@ -443,7 +452,7 @@ const blank = (text: string, patterns: readonly RegExp[]): string =>
   );
 
 export function withoutKeptTerms(text: string, markedAsCommand = false): string {
-  const terms = markedAsCommand || COMMAND_LINE.test(text) ? AS_COMMAND : AS_PROSE;
+  const terms = markedAsCommand || isWrittenAsCommand(text) ? AS_COMMAND : AS_PROSE;
   const rest = blank(text, [...WRITTEN_SYNTAX, ...terms]);
   return CAPITAL.test(rest) ? rest : blank(rest, IN_LOWER_CASE);
 }

@@ -88,6 +88,17 @@ describe('every text a page can show has both languages', () => {
     expect(isKeptAsWritten('contact')).toBe(false);
   });
 
+  it.each([
+    '$ history -5',
+    '# Whoami',
+    'erik@portfolio · contact',
+    '(HEAD -> main, tag: v8.0)',
+    'kernel: ',
+    'qrencode -o links.png',
+  ])('reads "%s" as written like a command', (line) => {
+    expect(isKeptAsWritten(line)).toBe(true);
+  });
+
   it('accepts a technology in its own case, in capitals or in a line with no capital', () => {
     expect(isKeptAsWritten('Express · EXPRESS · MASTER · REST')).toBe(true);
     expect(isKeptAsWritten('fastify, express, next.js')).toBe(true);

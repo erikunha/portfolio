@@ -136,7 +136,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
               >
                 <thead {...TABLE_ROLES.rowgroup}>
                   <tr {...TABLE_ROLES.row}>
-                    <th scope="col" {...TABLE_ROLES.columnheader}>
+                    <th scope="col" translate="no" {...TABLE_ROLES.columnheader}>
                       {content.connectionLabels.protocol}
                     </th>
                     <th scope="col" {...TABLE_ROLES.columnheader}>
@@ -150,8 +150,11 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                 <tbody {...TABLE_ROLES.rowgroup}>
                   {content.connections.map((connection) => (
                     <tr key={connection.href} {...TABLE_ROLES.row}>
-                      <td {...TABLE_ROLES.cell}>{connection.protocol}</td>
+                      <td translate="no" {...TABLE_ROLES.cell}>
+                        {connection.protocol}
+                      </td>
                       <td
+                        translate="no"
                         {...TABLE_ROLES.cell}
                         className={CONNECTION_STATE_CLASS[connection.state]}
                       >
