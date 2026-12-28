@@ -102,6 +102,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 **Rule.** Every dependency in `package.json` is pinned to a major-locked range (`^x.y.z`, or `~x.y.z` where a minor bump would break a build-time invariant).
 Never `latest`, `*` or a bare dist-tag. A prerelease is pinned exactly.
 `next` takes a tilde range because `patches/next@<version>.patch` is keyed to one Next version.
+`web-vitals` takes one for the same reason: `patches/web-vitals@<version>.patch`.
 `zod` is `~`-pinned (patch updates only: its minor bumps break type inference).
 `typescript` is 7.x, which has no JS API. A script or test that parses source imports the compiler API from `@typescript/typescript6`.
 The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
@@ -203,6 +204,7 @@ The model budget cap fails closed.
 - `__tests__/api/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
   `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
   `__tests__/api/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
+  `tests/e2e/contracts/csp-inline-surface.spec.ts` fails when a listed route raises any policy violation while it loads, in Chromium and WebKit. Only Chromium scrolls and opens the menu.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `features/ask/server/system-prompt.facts.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching a path listed in `scripts/ci/high-risk-paths.ts` is labelled `high-risk` by `high-risk-label.yml`, except from a fork or Dependabot.

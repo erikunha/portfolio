@@ -177,7 +177,8 @@ Vercel Analytics (no pageview for a page nobody opened), the hero boot, the type
 ### Performance budgets in code
 
 - `pnpm route-js-check` fails a route above **165.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **132.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
-- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB.
+- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page does not ship in exactly one chunk.
+- `instrumentation-client.ts` imports the global error page. Every route already downloads it, and the import puts it in the startup code that every later chunk reuses. Without it, the separate root that Next builds for `global-error.tsx`, and the lazy chunks, each carry their own copy of its modules.
 - `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.
 - `pnpm gates:critical-bytes` gates per-route document and render-blocking CSS bytes.
 
@@ -274,7 +275,7 @@ lib/dom/prerender.client.ts          # afterActivation: defers load-time effects
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
 instrumentation.ts                   # onRequestError: logs each server error and stores it for the daily digest
-instrumentation-client.ts            # client startup: chunk-load recovery, last-resort error reporter
+instrumentation-client.ts            # client startup: chunk-load recovery, last-resort error reporter, global error page
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -577,6 +578,9 @@ A change fails to merge if it regresses past a budget.
 - Vercel Web Analytics mounts in `app/_composition/RootShell.tsx` only when `VERCEL=1`.
 - **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`features/measured/ui/report.client.ts`) after `load` and idle.
   It keeps the first LCP, INP and CLS report with attribution and sends each once with `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
+  The send runs inside the hide event, after the library's own listeners, because a timer does not run once the visitor has navigated away.
+  `pagehide` sends only when the document is already hidden: on a navigation it comes first, and the hide event that follows carries every metric in one beacon.
+  A tab switch before any interaction can still make two beacons: LCP and CLS on that hide, then INP on a later one.
   In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
   The route (`defineHandler`, 2,048 byte cap) validates with `features/measured/wire/schema.ts`, which reduces every tag and landmark to an allow list.
   No IP, hash, user agent, timestamp, query or URL is stored.

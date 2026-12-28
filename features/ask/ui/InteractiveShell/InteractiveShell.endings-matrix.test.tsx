@@ -81,7 +81,11 @@ type Outcome =
   | { kind: 'ended'; partial: string; words: string; line: string }
   | { kind: 'gone' };
 
-const answered = (text = ANSWER): Outcome => ({ kind: 'answered', text, completionSaid: true });
+const answered = (text = ANSWER): Outcome => ({
+  kind: 'answered',
+  text,
+  completionSaid: text !== '',
+});
 const ended = (words: string, partial = '', line = words): Outcome => ({
   kind: 'ended',
   partial,
@@ -90,12 +94,14 @@ const ended = (words: string, partial = '', line = words): Outcome => ({
 });
 const failed = (words: string, partial = ''): Outcome =>
   ended(words, partial, `${ui.errorPrefix} ${words}`);
-const gaveUp = (partial: string): Outcome =>
-  ended(
-    timedOut,
+const gaveUp = (partial: string): Outcome => {
+  const words = partial ? `${timedOut} ${states.incomplete}` : timedOut;
+  return ended(
+    words,
     partial,
-    `${states.stderrCommand} ${states.timeoutName} ${timedOut} ${states.retry}`,
+    `${states.stderrCommand} ${states.timeoutName} ${words} ${states.retry}`,
   );
+};
 
 const receivedAt = (moment: Moment) =>
   ({
@@ -328,6 +334,13 @@ const replyOf = (name: string, response: () => Response, outcome: Outcome): Endi
 
 const limited = `${fillShellState(states.slowDown, { left: `${LIMIT_WAIT_S} ${states.secondsUnit}` })}. ${states.localCommands}`;
 const hint = `${states.tryPrefix} ${states.tryCommand} ${states.trySuffix} ${ui.email}`;
+const unanswered = ended(
+  ui.bodyUnavailable,
+  '',
+  `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}${hint}`,
+);
+const cutShort = (partial: string): Outcome =>
+  ended(FAILURE, partial, `${ui.errorPrefix} ${FAILURE} ${states.retry}`);
 
 const ENDINGS: Ending[] = [
   replyOf(
@@ -351,7 +364,7 @@ const ENDINGS: Ending[] = [
       `${states.stderrCommand} ${HTTP_STATUS.internalServerError} ${ui.serverError}${hint}`,
     ),
   ),
-  replyOf('an empty body', () => new Response(null), failed(ui.bodyUnavailable)),
+  replyOf('an empty body', () => new Response(null), unanswered),
   {
     name: 'the network going offline',
     keepsStreamOpenWhileTyping: true,
@@ -365,8 +378,7 @@ const ENDINGS: Ending[] = [
   {
     name: 'a complete answer',
     keepsStreamOpenWhileTyping: true,
-    expected: (moment) =>
-      moment === Moment.Silent ? { kind: 'answered', text: '', completionSaid: true } : answered(),
+    expected: (moment) => answered(moment === Moment.Silent ? '' : ANSWER),
     happen: async (moment, stage) => {
       if (moment === Moment.Unanswered) await stage.act(() => stage.wire().respond(ANSWER));
       else {
@@ -380,8 +392,11 @@ const ENDINGS: Ending[] = [
   {
     name: 'an error frame',
     keepsStreamOpenWhileTyping: true,
-    expected: (moment) =>
-      moment === Moment.After ? answered() : failed(FAILURE, receivedAt(moment)),
+    expected: (moment) => {
+      if (moment === Moment.After) return answered();
+      const partial = receivedAt(moment);
+      return partial ? cutShort(partial) : unanswered;
+    },
     happen: async (moment, stage) => {
       if (moment === Moment.Unanswered) await stage.act(() => stage.wire().respond(errorFrame));
       else {
@@ -490,7 +505,7 @@ function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage
     expect(stage.result()).toBe(outcome.text ? `${ui.aiLabel}: ${outcome.text}` : ui.empty);
     expect(said(outcome.text || ui.empty)).toHaveLength(1);
     expect(said(ui.complete)).toEqual(outcome.completionSaid ? [ui.complete] : []);
-    expect(stage.input().value).toBe('');
+    expect(stage.input().value).toBe(outcome.text ? '' : QUESTION);
     return;
   }
   const partial = outcome.partial ? `${ui.aiLabel}: ${outcome.partial.trimEnd()}` : '';

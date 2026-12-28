@@ -37,3 +37,4 @@ overrides:
   proxy-agent: ^8.0.1
 patchedDependencies:
   'next@16.5.2': patches/next@16.5.2.patch
+  'web-vitals@6.2.3': patches/web-vitals@6.2.3.patch

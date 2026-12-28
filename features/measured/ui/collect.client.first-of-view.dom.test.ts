@@ -45,6 +45,7 @@ describe('collectVitals marks only the first beacon of a page view', () => {
     for (const key of Object.keys(handlers)) delete handlers[key];
     Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: beacon });
     vi.stubGlobal('Blob', RecordingBlob);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
   });
 
   afterEach(() => {
