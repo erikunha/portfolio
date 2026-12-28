@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
@@ -28,32 +29,47 @@ const LOSSLESS_EFFORT = 6;
 const PICTURE_SIDE_LIMIT = 16_383;
 const BEST_QUALITY = 65;
 const MIDDLE_QUALITY = 55;
-const LOWEST_QUALITY = 45;
-const QUALITIES = [BEST_QUALITY, MIDDLE_QUALITY, LOWEST_QUALITY];
+const QUALITIES = [BEST_QUALITY, MIDDLE_QUALITY];
+const LONGEST_SLIDE_SECONDS = 40;
+const SLIDE_PX_PER_SECOND = 45;
 const LOSSLESS_ALLOWANCE = 1.15;
 const BUDGET_KB = 230;
 const BYTES_PER_KB = 1024;
 const PICTURE_BUDGET_BYTES = BUDGET_KB * BYTES_PER_KB;
 const VIEW_HEIGHT = 900;
+const UNAVAILABLE = '[data-unavailable], .measured-error';
+const UNAVAILABLE_RETRIES = 3;
+const UNAVAILABLE_PAUSE_MS = 65_000;
 const NARROW: Record<ShotSize, number> = { desktop: 1024, phone: 320 };
 const WIDE_DESKTOP = 1280;
 const WINDOW_WIDTH = 816;
 const WINDOW_HEIGHT = 387;
 const WINDOW_SHAPE = WINDOW_HEIGHT / WINDOW_WIDTH;
 const WHOLE_LIMIT = 1.12;
+const PHONE_WINDOW = { width: 396, height: 227 };
+const SLIDING_WINDOW: Record<ShotSize, { width: number; height: number }> = {
+  desktop: { width: WINDOW_WIDTH, height: WINDOW_HEIGHT },
+  phone: PHONE_WINDOW,
+};
 const STRIP_WIDTH: Record<ShotSize, number> = { desktop: 320, phone: 128 };
 const LIT_CHANNEL = 48;
 const MIN_LIT_SHARE = 0.005;
 const RGBA_CHANNELS = 4;
 const GREEN_OFFSET = 1;
 
-type Shot = { asset: string; bytes: Buffer; width: number; height: number };
+type Encoded = { bytes: Buffer; quality: number | 'lossless' };
+type Shot = Encoded & { asset: string; width: number; height: number };
+type Span = { top: number; bottom: number };
 type Box = { x: number; y: number; width: number; height: number };
 export type Capture = {
   shots: Shot[];
   heights: Record<ShotSize, Record<string, number>>;
   frames: Record<string, { section: Box; content: number; clip: Box }>;
+  leftOut: string[];
 };
+type Retries = { retries: number };
+type Subject = { unavailable: () => Promise<boolean>; retry: () => Promise<unknown> };
+type Patience = Retries & { pause: () => Promise<unknown> };
 
 async function assertPainted(page: Page, asset: string, data: string) {
   const picture = await page.evaluate(
@@ -86,20 +102,30 @@ export function pickEncoding(lossless: Buffer | undefined, avif: Buffer): Buffer
   return avif.length <= PICTURE_BUDGET_BYTES ? avif : undefined;
 }
 
-async function encode(asset: string, png: Buffer): Promise<Buffer> {
+export function completeEnd(limit: number, blocks: Span[], lines: Span[]): number {
+  const cuts = (end: number) => lines.some(({ top, bottom }) => top < end && bottom > end + 1);
+  const ends = blocks.map(({ bottom }) => bottom).filter((end) => end <= limit && !cuts(end));
+  return ends.length > 0 ? Math.max(...ends) : limit;
+}
+
+async function encode(asset: string, png: Buffer): Promise<Encoded> {
   const { width = 0, height = 0 } = await sharp(png).metadata();
   const lossless =
     Math.max(width, height) <= PICTURE_SIDE_LIMIT
       ? await sharp(png).webp({ lossless: true, effort: LOSSLESS_EFFORT }).toBuffer()
       : undefined;
+  let weight = 0;
   for (const quality of QUALITIES) {
     const avif = await sharp(png)
       .avif({ ...AVIF, quality })
       .toBuffer();
+    weight = avif.length;
     const picked = pickEncoding(lossless, avif);
-    if (picked) return picked;
+    if (picked) return { bytes: picked, quality: picked === lossless ? 'lossless' : quality };
   }
-  throw new Error(`menu shot ${asset} is over ${PICTURE_BUDGET_BYTES} B at every quality`);
+  throw new Error(
+    `menu shot ${asset}: ${width}x${height} is ${weight} B, over ${PICTURE_BUDGET_BYTES} B`,
+  );
 }
 
 async function shoot({ page, blank }: Camera, { asset, clip, width }: Frame): Promise<Shot> {
@@ -107,9 +133,9 @@ async function shoot({ page, blank }: Camera, { asset, clip, width }: Frame): Pr
   const data = drawn.toString('base64');
   await assertPainted(blank, asset, data);
   const png = width ? await sharp(drawn).resize({ width, kernel: 'lanczos3' }).toBuffer() : drawn;
-  const bytes = await encode(asset, png);
+  const { bytes, quality } = await encode(asset, png);
   const drawnSize = await sharp(bytes).metadata();
-  return { asset, bytes, width: drawnSize.width ?? 0, height: drawnSize.height ?? 0 };
+  return { asset, bytes, quality, width: drawnSize.width ?? 0, height: drawnSize.height ?? 0 };
 }
 
 function showOnly(node: Element) {
@@ -126,9 +152,42 @@ function showOnly(node: Element) {
   };
 }
 
-type Target = { section: Locator; asset: string };
+function spans(node: Element) {
+  const origin = node.getBoundingClientRect().top;
+  const inside = [...node.querySelectorAll('*')];
+  const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const lines: DOMRect[] = [];
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    if (!/[\p{L}\p{N}]/u.test(text.textContent ?? '')) continue;
+    range.selectNodeContents(text);
+    lines.push(...range.getClientRects());
+  }
+  const solid = inside.filter((part) => part.matches('img, svg, canvas, input, textarea, button'));
+  const [blocks = [], rows = []] = [
+    inside
+      .filter((part) => getComputedStyle(part).display !== 'inline')
+      .map((part) => part.getBoundingClientRect()),
+    [...lines, ...solid.map((part) => part.getBoundingClientRect())],
+  ].map((rects) =>
+    rects.map(({ top, bottom }) => ({ top: top - origin, bottom: bottom - origin })),
+  );
+  return { blocks, lines: rows };
+}
 
-async function shootWindow(camera: Camera, { section, asset }: Target) {
+async function framedHeight(section: Locator, size: ShotSize, box: Box) {
+  const full = box.height + 2 * SHOT_MARGIN;
+  const shown = SLIDING_WINDOW[size];
+  const travel = LONGEST_SLIDE_SECONDS * SLIDE_PX_PER_SECOND;
+  const limit = ((travel + shown.height) * (box.width + 2 * SHOT_MARGIN)) / shown.width;
+  if (full <= limit) return full;
+  const { blocks, lines } = await section.evaluate(spans);
+  return SHOT_MARGIN + completeEnd(limit - SHOT_MARGIN, blocks, lines);
+}
+
+type Target = { section: Locator; asset: string; size: ShotSize };
+
+async function shootWindow(camera: Camera, { section, asset, size }: Target) {
   const restore = await section.evaluateHandle(showOnly);
   const { content, ...box } = await section.evaluate((node) => {
     const { left, top, width, height } = node.getBoundingClientRect();
@@ -144,7 +203,7 @@ async function shootWindow(camera: Camera, { section, asset }: Target) {
     x: box.x - SHOT_MARGIN,
     y: box.y - SHOT_MARGIN,
     width: box.width + 2 * SHOT_MARGIN,
-    height: box.height + 2 * SHOT_MARGIN,
+    height: await framedHeight(section, size, box),
   };
   const shot = await shoot(camera, { asset, clip });
   await restore.evaluate((show) => show());
@@ -171,6 +230,11 @@ async function openPage(
     MOTION_CHOICE.off,
   ] as const);
   const page = await context.newPage();
+  await loadPage(page, locale);
+  return { context, page };
+}
+
+async function loadPage(page: Page, locale: SiteLocale) {
   await page.goto(localizedPath(locale, '/'), { waitUntil: 'networkidle' });
   const lang = await page.locator('html').getAttribute('lang');
   if (lang !== SITE_HTML_LANG[locale]) {
@@ -178,7 +242,20 @@ async function openPage(
   }
   await page.addStyleTag({ path: HIDE_RAIN });
   await revealDeferredContent(page);
-  return { context, page };
+}
+
+export async function photographWhenAvailable<Taken>(
+  { unavailable, retry }: Subject,
+  budget: Retries,
+  take: () => Promise<Taken>,
+): Promise<Taken | undefined> {
+  let missing = await unavailable();
+  while (missing && budget.retries > 0) {
+    budget.retries -= 1;
+    await retry();
+    missing = await unavailable();
+  }
+  return missing ? undefined : take();
 }
 
 async function settleSection(page: Page, id: string) {
@@ -216,8 +293,8 @@ export const shotRatio = (size: ShotSize, sectionWidth: number, sectionHeight = 
     PICTURE_SIDE_LIMIT / (sectionHeight + 2 * SHOT_MARGIN),
   );
 
-export async function captureSection(blank: Page, section: Locator, asset: string) {
-  return shootWindow({ page: section.page(), blank }, { section, asset });
+export async function captureSection(blank: Page, target: Target) {
+  return shootWindow({ page: target.section.page(), blank }, target);
 }
 
 async function plan(view: View, size: ShotSize) {
@@ -237,31 +314,59 @@ async function plan(view: View, size: ShotSize) {
   return { sheets: [...sheets.values()], heights: wide ?? narrow };
 }
 
-async function captureView(view: View, size: ShotSize, blank: Page, result: Capture) {
+type Run = { blank: Page; result: Capture; patience: Patience };
+type Visit = { page: Page; view: View; size: ShotSize; id: string; viewport: number };
+
+async function photograph(
+  { page, view, size, id, viewport }: Visit,
+  { section, box }: Awaited<ReturnType<typeof settleSection>>,
+  blank: Page,
+) {
+  const strip = await shoot(
+    { page, blank },
+    {
+      asset: shotAsset(view.locale, size, 'strip', id),
+      width: STRIP_WIDTH[size],
+      clip: { x: 0, y: box.top, width: viewport, height: Math.min(box.height, VIEW_HEIGHT) },
+    },
+  );
+  const asset = shotAsset(view.locale, size, 'window', id);
+  const framed = await captureSection(blank, { section, asset, size });
+  return { strip, ...framed };
+}
+
+async function visitSection(visit: Visit, { blank, result, patience }: Run) {
+  const { page, view, size, id } = visit;
+  let settled = await settleSection(page, id);
+  const taken = await photographWhenAvailable(
+    {
+      unavailable: async () => (await settled.section.locator(UNAVAILABLE).count()) > 0,
+      retry: async () => {
+        await patience.pause();
+        await loadPage(page, view.locale);
+        settled = await settleSection(page, id);
+      },
+    },
+    patience,
+    () => photograph(visit, settled, blank),
+  );
+  const asset = shotAsset(view.locale, size, 'window', id);
+  if (!taken) {
+    result.leftOut.push(asset);
+    return;
+  }
+  result.shots.push(taken.strip, taken.shot);
+  result.frames[asset] = taken.frame;
+}
+
+async function captureView(view: View, size: ShotSize, run: Run) {
   const { sheets, heights } = await plan(view, size);
-  for (const [id, { height }] of heights) result.heights[size][id] = Math.round(height);
+  for (const [id, { height }] of heights) run.result.heights[size][id] = Math.round(height);
   for (const sheet of sheets) {
     const { context, page } = await openPage(view, size, sheet);
     try {
-      const camera = { page, blank };
       for (const id of sheet.ids) {
-        const { section, box } = await settleSection(page, id);
-        result.shots.push(
-          await shoot(camera, {
-            asset: shotAsset(view.locale, size, 'strip', id),
-            width: STRIP_WIDTH[size],
-            clip: {
-              x: 0,
-              y: box.top,
-              width: sheet.viewport,
-              height: Math.min(box.height, VIEW_HEIGHT),
-            },
-          }),
-        );
-        const asset = shotAsset(view.locale, size, 'window', id);
-        const { shot, frame } = await captureSection(blank, section, asset);
-        result.shots.push(shot);
-        result.frames[asset] = frame;
+        await visitSection({ page, view, size, id, viewport: sheet.viewport }, run);
       }
     } finally {
       await context.close();
@@ -269,13 +374,24 @@ async function captureView(view: View, size: ShotSize, blank: Page, result: Capt
   }
 }
 
-export async function captureShots(browser: Browser, baseUrl: string): Promise<Capture> {
-  const result: Capture = { shots: [], heights: { desktop: {}, phone: {} }, frames: {} };
+export async function captureShots(
+  browser: Browser,
+  baseUrl: string,
+  pause: Patience['pause'] = () => sleep(UNAVAILABLE_PAUSE_MS),
+): Promise<Capture> {
+  const result: Capture = {
+    shots: [],
+    heights: { desktop: {}, phone: {} },
+    frames: {},
+    leftOut: [],
+  };
+  const patience = { retries: UNAVAILABLE_RETRIES, pause };
   const blank = await browser.newPage();
   try {
     for (const locale of SITE_LOCALES) {
       for (const size of SHOT_SIZES) {
-        await captureView({ browser, baseUrl, locale }, size, blank, result);
+        const run = { blank, result, patience };
+        await captureView({ browser, baseUrl, locale }, size, run);
       }
     }
   } finally {

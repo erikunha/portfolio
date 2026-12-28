@@ -51,8 +51,16 @@ export async function sharpness(browser: Browser) {
         height: ((await sharpRun.section.boundingBox())?.height ?? 0) + 2 * SHOT_MARGIN,
       },
     });
-    const { shot: published } = await captureSection(blank, sharpRun.section, 'published');
-    const { shot: oneToOne } = await captureSection(blank, softRun.section, 'one-to-one');
+    const { shot: published } = await captureSection(blank, {
+      section: sharpRun.section,
+      asset: 'published',
+      size: 'desktop',
+    });
+    const { shot: oneToOne } = await captureSection(blank, {
+      section: softRun.section,
+      asset: 'one-to-one',
+      size: 'desktop',
+    });
     const poor = await sharp(reference)
       .avif({ quality: POOR_QUALITY, chromaSubsampling: '4:4:4' })
       .toBuffer();

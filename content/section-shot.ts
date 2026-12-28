@@ -5,7 +5,7 @@ export const SHOT_KINDS = ['window', 'strip'] as const;
 export type ShotSize = (typeof SHOT_SIZES)[number];
 export type ShotKind = (typeof SHOT_KINDS)[number];
 
-export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1628, phone: 830 };
+export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1628, phone: 1035 };
 const SECTION_WIDTH: Record<ShotSize, number> = { desktop: 1136, phone: 358 };
 export const SHOT_MARGIN = 16;
 

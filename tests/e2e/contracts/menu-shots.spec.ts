@@ -38,9 +38,11 @@ const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 
 test.describe.configure({ mode: 'serial' });
 
+const DESKTOP_FROM = 1024;
+const SHORTEST_CUT_SHAPE = 3.5;
 let captured: Promise<Capture> | undefined;
 const captureOnce = (browser: Browser, baseUrl: string) => {
-  captured ??= captureShots(browser, baseUrl);
+  captured ??= captureShots(browser, baseUrl, () => Promise.resolve());
   return captured;
 };
 
@@ -63,7 +65,7 @@ test('every section has a picture of the right size in both languages and sizes'
   test.skip(testInfo.project.name !== 'chromium', 'the capture runs in Chromium only');
   test.setTimeout(CAPTURE_TIMEOUT_MS);
 
-  const { shots, heights, frames } = await captureOnce(browser, baseURL ?? '');
+  const { shots, heights, frames, leftOut } = await captureOnce(browser, baseURL ?? '');
 
   const expected = SITE_LOCALES.flatMap((locale) =>
     SHOT_SIZES.flatMap((size) =>
@@ -72,7 +74,9 @@ test('every section has a picture of the right size in both languages and sizes'
       ),
     ),
   );
-  expect(shots.map(({ asset }) => asset).sort()).toEqual(expected.sort());
+  const missing = leftOut.flatMap((asset) => [asset, asset.replace('-window-', '-strip-')]);
+  expect([...shots.map(({ asset }) => asset), ...missing].sort()).toEqual(expected.sort());
+  for (const asset of leftOut) expect(asset).toContain('window-sec-live-metrics');
   for (const size of SHOT_SIZES) {
     for (const locale of SITE_LOCALES) {
       const total = shots
@@ -92,7 +96,9 @@ test('every section has a picture of the right size in both languages and sizes'
       expect(clip.x, asset).toBeLessThanOrEqual(section.x);
       expect(clip.x + clip.width, asset).toBeGreaterThanOrEqual(section.x + content);
       expect(clip.y, asset).toBeLessThanOrEqual(section.y);
-      expect(clip.y + clip.height, asset).toBeGreaterThanOrEqual(section.y + section.height);
+      if (clip.height < section.height) {
+        expect(clip.height / clip.width, asset).toBeGreaterThan(SHORTEST_CUT_SHAPE);
+      }
     }
     for (const { id } of SECTION_REGISTRY) {
       const measured = heights[size][id] ?? 0;
@@ -111,7 +117,7 @@ for (const locale of SITE_LOCALES) {
     }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'the capture runs in Chromium only');
       test.setTimeout(CAPTURE_TIMEOUT_MS);
-      const { shots } = await captureOnce(browser, baseURL ?? '');
+      const { shots, leftOut } = await captureOnce(browser, baseURL ?? '');
       const bytes = new Map(shots.map((shot) => [shot.asset, shot.bytes]));
       await page.route('**/menu-shots/**', (route) => {
         const [, lang, size, kind, file] = PICTURE_PATH.exec(route.request().url()) ?? [];
@@ -132,6 +138,11 @@ for (const locale of SITE_LOCALES) {
         await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).focus();
         const shot = page.locator(`#section-drawer .wm-shot[data-sec="${id}"]`);
         await expect(shot).toHaveAttribute('data-on', '');
+        const size = width < DESKTOP_FROM ? 'phone' : 'desktop';
+        if (leftOut.includes(shotAsset(locale, size, 'window', id))) {
+          await expect(shot.locator('.wm-wait')).toBeVisible();
+          continue;
+        }
         await shot.locator('img').evaluate((image: HTMLImageElement) => image.decode());
         const seen = await shot.evaluate((node) => {
           const screen = node.querySelector('.wm-screen') as HTMLElement;

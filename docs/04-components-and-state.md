@@ -109,7 +109,7 @@ The workflow `menu-shots.yml` takes them from production after each deployment a
 For a local preview, take them from your own build with `pnpm exec tsx scripts/menu-shots/run.ts <url> <directory>` and start the server with `MENU_SHOTS_DIR=<directory>`.
 The switch has no effect on a Vercel deployment.
 `scripts/menu-shots/publish.ts` creates the release when it does not exist, uploads each set under new names, replaces `manifest.json` last and keeps up to ten newest sets plus the served one, fewer when a set holds more files; the site reads the manifest to choose the set.
-A window picture is one whole section. `SectionMenu/follow.ts` reads the loaded picture against the window: whole and still when it nearly fits, otherwise sliding from its title at a constant speed.
+A window picture is one section, whole up to 40 seconds of slide; a longer one ends after its last complete row inside that length. The capture loads a section with unavailable data again and leaves it out of the set if it stays so. `SectionMenu/follow.ts` reads the loaded picture against the window: whole and still when it nearly fits, otherwise sliding from its title at a constant speed.
 Without JavaScript a section link loads the page again (`?menu=<id>#<id>`), which closes the popover; `SectionNavigationProvider` removes that mark from the address once scripts run.
 
 ### The `Module` wrapper
