@@ -5,11 +5,15 @@ import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
-const LAPTOP_14 = { width: 1512, height: 850 };
-const LAPTOP_16 = { width: 1728, height: 913 };
-const SIZES = [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP, LAPTOP_14, LAPTOP_16] as const;
+const SIZES = [
+  VIEWPORTS.PHONE,
+  VIEWPORTS.DESKTOP,
+  VIEWPORTS.LAPTOP_14_INCH,
+  VIEWPORTS.LAPTOP_16_INCH,
+] as const;
 const BAR_SELECTOR = '.status-bar, .mobile-title-bar, .desktop-topbar';
-const STILL_FRAMES = 30;
+const STILL_MS = 500;
+const READ_EVERY_MS = 50;
 const PROJECTS = SECTION_ID.projects;
 
 const MOTION = [
@@ -24,19 +28,21 @@ type SectionId = (typeof SECTION_ID)[keyof typeof SECTION_ID];
 
 function atRest(page: Page): Promise<void> {
   return page.evaluate(
-    (frames) =>
+    ([stillMs, everyMs]) =>
       new Promise<void>((resolve) => {
-        let last = Number.NaN;
-        let still = 0;
-        const read = () => {
-          still = window.scrollY === last ? still + 1 : 0;
-          last = window.scrollY;
-          if (still >= frames) resolve();
-          else requestAnimationFrame(read);
-        };
-        read();
+        let last = window.scrollY;
+        let since = performance.now();
+        const reading = setInterval(() => {
+          if (window.scrollY !== last) {
+            last = window.scrollY;
+            since = performance.now();
+          } else if (performance.now() - since >= stillMs) {
+            clearInterval(reading);
+            resolve();
+          }
+        }, everyMs);
       }),
-    STILL_FRAMES,
+    [STILL_MS, READ_EVERY_MS] as const,
   );
 }
 
@@ -142,7 +148,7 @@ const TAKEOVERS = {
 const scrollPosition = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
 async function startHeaderJump(page: Page, id: SectionId = PROJECTS): Promise<void> {
-  await page.setViewportSize(LAPTOP_16);
+  await page.setViewportSize(VIEWPORTS.LAPTOP_16_INCH);
   await follow(page, SITE_LOCALE.pt, 'header link', id);
   await page.waitForFunction((past) => window.scrollY > past, UNDER_WAY_PX);
 }
