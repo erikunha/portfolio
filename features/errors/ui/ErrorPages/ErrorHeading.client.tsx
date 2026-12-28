@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef } from 'react';
+import { scrollToStart } from '@/lib/dom/scroll-align';
 
 export function ErrorHeading({
   children,
@@ -14,8 +15,9 @@ export function ErrorHeading({
     ref.current?.focus({ preventScroll: true });
     return () => {
       const addressed = document.getElementById(window.location.hash.slice(1));
-      addressed?.scrollIntoView();
-      addressed?.focus({ preventScroll: true });
+      if (!addressed) return;
+      scrollToStart(addressed, 'auto');
+      addressed.focus({ preventScroll: true });
     };
   }, []);
   return (

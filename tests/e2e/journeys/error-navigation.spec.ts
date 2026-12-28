@@ -18,7 +18,7 @@ const PHONE = VIEWPORTS.PHONE;
 const BLANK = 'about:blank';
 const TRAVERSALS_KEY = 'traversals';
 const DOCUMENTS_KEY = 'documents-seen';
-const TOP_QUARTER = 0.25;
+const TOLERANCE_PX = 2;
 
 type SectionKey = 'home' | 'projects' | 'shell' | 'contact';
 type Route = { surface: 'header' | 'drawer' | 'dock'; key: SectionKey; width: number };
@@ -241,26 +241,36 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
   });
 });
 
+function distanceFromMark(node: Element): number {
+  const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const margin = Number.parseFloat(getComputedStyle(node).scrollMarginTop);
+  return Math.abs(node.getBoundingClientRect().top - padding - margin);
+}
+
 for (const locale of Object.values(SITE_LOCALE)) {
   for (const surface of Object.values(CRASH_SURFACE)) {
     for (const viewport of [PHONE, DESKTOP]) {
-      test(`try again lands on the section in the address, ${surface} crash, ${locale} at ${viewport.width}px`, {
-        tag: '@cross-browser',
-      }, async ({ page }) => {
-        await freezeMotion(page);
-        await page.setViewportSize(viewport);
-        await crashOnce(page, surface);
-        await page.goto(sectionPath(locale, SECTION_ID.projects));
+      for (const id of [SECTION_ID.projects, SECTION_ID.guitar]) {
+        test(`try again lands on ${id} from the address, ${surface} crash, ${locale} at ${viewport.width}px`, {
+          tag: '@cross-browser',
+        }, async ({ page }) => {
+          await freezeMotion(page);
+          await page.setViewportSize(viewport);
+          await crashOnce(page, surface);
+          await page.goto(sectionPath(locale, id));
 
-        await page.locator('.err-sentence button').click();
+          await page.locator('.err-sentence button').click();
 
-        const section = page.locator(`#${SECTION_ID.projects}`);
-        await expect(section).toBeFocused();
-        await expect
-          .poll(async () => (await section.boundingBox())?.y, { message: 'the section is on top' })
-          .toBeLessThan(viewport.height * TOP_QUARTER);
-        await expect(section).toBeInViewport();
-      });
+          const section = page.locator(`#${id}`);
+          await expect(section).toBeFocused();
+          await expect
+            .poll(() => section.evaluate(distanceFromMark), {
+              message: 'the section is on its mark',
+            })
+            .toBeLessThanOrEqual(TOLERANCE_PX);
+          await expect(section).toBeInViewport();
+        });
+      }
     }
   }
 }

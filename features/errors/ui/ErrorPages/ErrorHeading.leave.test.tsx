@@ -35,6 +35,15 @@ describe('leaving the error screen', () => {
     expect(section).toHaveFocus();
   });
 
+  it('aligns the section again once the page rests after the scroll', () => {
+    window.history.replaceState(null, '', `/#${SECTION}`);
+    render(<ErrorHeading>{TITLE}</ErrorHeading>).unmount();
+
+    window.dispatchEvent(new Event('scrollend'));
+
+    expect(scrolled).toHaveBeenCalledTimes(2);
+  });
+
   it('moves nothing when the address names no section', () => {
     const { unmount } = render(<ErrorHeading>{TITLE}</ErrorHeading>);
 

@@ -224,4 +224,26 @@ test.describe('a section link never takes the scroll from the reader', {
     await expectTheReaderKeepsThePage(page, READER_SCROLL_Y);
     expect(failures).toEqual([]);
   });
+
+  test('a browser without scrollend rests the title below the bars', async ({ page }) => {
+    await page.addInitScript(() => {
+      let owner: object | null = window;
+      while (owner) {
+        Reflect.deleteProperty(owner, 'onscrollend');
+        owner = Object.getPrototypeOf(owner);
+      }
+      const listen = window.addEventListener.bind(window);
+      window.addEventListener = ((type: string, ...rest: [EventListener]) => {
+        if (type !== 'scrollend') listen(type, ...rest);
+      }) as typeof window.addEventListener;
+    });
+
+    await startHeaderJump(page);
+
+    await expect
+      .poll(() => titleBelowBars(page), { message: 'the title is fully below the bars' })
+      .toBeGreaterThanOrEqual(0);
+    await atRest(page);
+    expect(await titleBelowBars(page)).toBeGreaterThanOrEqual(0);
+  });
 });

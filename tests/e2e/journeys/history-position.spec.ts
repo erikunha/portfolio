@@ -46,6 +46,10 @@ async function expectTop(page: Page, id: string, top: number): Promise<void> {
       message: `#${id} is back where the reader left it`,
     })
     .toBeLessThanOrEqual(TOLERANCE_PX);
+  expect(
+    Math.abs((await restingTop(page, id)) - top),
+    `#${id} stays where the reader left it`,
+  ).toBeLessThanOrEqual(TOLERANCE_PX);
 }
 
 async function scrollToSection(page: Page, id: string): Promise<number> {

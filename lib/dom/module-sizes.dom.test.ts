@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFERRED_CLASS } from './defer-props';
-import { KEEP_MODULE_SIZES_SCRIPT } from './module-sizes';
+import { KEEP_MODULE_SIZES_SCRIPT, RELEASE_FRAGMENT_SCRIPT } from './module-sizes';
 
 const HEIGHT = 2263;
 const RULE = `#sec-contact{--module-estimate:${HEIGHT}px}`;
@@ -37,6 +37,7 @@ const restored = () =>
 describe('deferred module sizes across documents', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
     vi.stubGlobal('CSSStyleSheet', Sheet);
     const add = window.addEventListener.bind(window);
     vi.spyOn(window, 'addEventListener').mockImplementation((type, listener) => {
@@ -96,6 +97,32 @@ describe('deferred module sizes across documents', () => {
     window.dispatchEvent(new Event('resize'));
 
     expect(restored()).toEqual([]);
+  });
+
+  it.each(['back_forward', 'reload'])('a %s holds the place against the fragment', (type) => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal('scrollX', 0);
+    vi.stubGlobal('scrollY', HEIGHT);
+    window.history.replaceState(null, '', '/#sec-contact');
+    arriveBy(type);
+    new Function(RELEASE_FRAGMENT_SCRIPT)();
+
+    window.dispatchEvent(new Event('load'));
+
+    expect(scrollTo).toHaveBeenCalledWith(0, HEIGHT);
+  });
+
+  it('a new visit leaves the fragment in charge', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    window.history.replaceState(null, '', '/#sec-contact');
+    arriveBy('navigate');
+    new Function(RELEASE_FRAGMENT_SCRIPT)();
+
+    window.dispatchEvent(new Event('load'));
+
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('blocked storage leaves the page as it was', () => {
