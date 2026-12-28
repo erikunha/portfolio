@@ -4,7 +4,7 @@ import { buildPlaces } from './build-places';
 import { cityIndex, searchCities } from './city-search';
 
 const PT = cityIndex(buildPlaces('pt', CITIES));
-const found = (query: string) => searchCities(PT, query, 8).ids;
+const found = (query: string) => searchCities(PT, query, 8);
 
 describe('searching the city list', () => {
   it.each([
@@ -35,31 +35,22 @@ describe('searching the city list', () => {
   });
 
   it.each(['israel', 'palestina', 'palestine'])('finds Jerusalem from %s', (query) => {
-    expect(searchCities(PT, query, CITIES.length).ids).toContain('il-jerusalem');
+    expect(searchCities(PT, query, CITIES.length)).toContain('il-jerusalem');
   });
 
   it.each([
     ['germany', 'de-berlin'],
     ['japan', 'jp-tokyo'],
   ])('finds cities by the English country name %s on the Portuguese page', (query, id) => {
-    expect(searchCities(PT, query, CITIES.length).ids).toContain(id);
+    expect(searchCities(PT, query, CITIES.length)).toContain(id);
   });
 
-  it('opens on the cities of the visitor zone, then those that share its hour', () => {
-    const { ids, total } = searchCities(PT, '', 8, { home: 'Europe/Berlin' });
-
-    expect(ids[0]).toBe('de-berlin');
-    expect(ids).toContain('de-munich');
-    expect(total).toBe(CITIES.length);
-  });
-
-  it('counts every match and returns only the first ones', () => {
-    expect(searchCities(PT, '', 3)).toMatchObject({ total: CITIES.length });
-    expect(searchCities(PT, '', 3).ids).toHaveLength(3);
+  it('returns only the first matches', () => {
+    expect(searchCities(PT, '', 3)).toHaveLength(3);
   });
 
   it('finds nothing for an unknown name', () => {
-    expect(searchCities(PT, 'qqqq', 8)).toEqual({ ids: [], total: 0 });
+    expect(searchCities(PT, 'qqqq', 8)).toEqual([]);
   });
 });
 
@@ -80,15 +71,6 @@ describe.each(['en', 'pt'] as const)('the first result on the %s page', (languag
     ["n'djamena", 'td-ndjamena'],
     ['burma', 'mm-yangon'],
   ])('for %s is %s', (query, id) => {
-    expect(searchCities(PAGES[language], query, 8).ids[0]).toBe(id);
-  });
-});
-
-describe('the list with nothing typed', () => {
-  it.each([
-    ['America/Mazatlan', 'mx-mazatlan'],
-    ['Asia/Samarkand', 'uz-samarkand'],
-  ])('starts at the city on the location line of %s', (zone, id) => {
-    expect(searchCities(PAGES.en, '', 8, { home: zone, located: id }).ids[0]).toBe(id);
+    expect(searchCities(PAGES[language], query, 8)[0]).toBe(id);
   });
 });

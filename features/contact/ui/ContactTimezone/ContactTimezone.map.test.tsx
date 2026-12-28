@@ -20,7 +20,7 @@ describe('ContactTimezone map', () => {
     expect(map.getAttribute('aria-label')).toBe(
       fillCopy(copy.map.ariaLabel, {
         erikPlace: copy.map.erikPlace,
-        place: 'Berlin / Germany',
+        place: 'UTC+1',
         overlap: '4 hours',
       }),
     );
@@ -31,7 +31,7 @@ describe('ContactTimezone map', () => {
 
     expect(testId('ctz-label-erik').textContent).toContain('erik ·\u00a0São Paulo');
     expect(testId('ctz-label-erik').textContent).toContain('12:00');
-    expect(testId('ctz-label-you').textContent).toContain('you ·\u00a0Berlin');
+    expect(testId('ctz-label-you').textContent).toContain('you ·\u00a0UTC+1');
     expect(testId('ctz-label-you').textContent).toContain('16:00');
   });
 

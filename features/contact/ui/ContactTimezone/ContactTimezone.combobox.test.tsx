@@ -57,8 +57,8 @@ describe('ContactTimezone combobox', () => {
 
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(1);
-    expect(options[0]?.textContent).toContain('Tokyo / Japan');
-    expect(options[0]?.textContent).toContain('00:00');
+    expect(options[0]?.textContent).toContain('Tokyo Japan');
+    expect(options[0]?.textContent).toContain('+12 h');
   });
 
   it('picks the active option with Enter, closes, and keeps focus in the input', async () => {
@@ -71,8 +71,10 @@ describe('ContactTimezone combobox', () => {
     await user.type(field, 'tokyo');
     await user.keyboard('{Enter}');
 
-    expect(testId('ctz-youare').textContent).toBe('Your city: Tokyo / Japan');
-    expect(testId('ctz-detected').textContent).toBe(copy.location.detectedManual);
+    expect(testId('ctz-youare').textContent).toBe('Your time zone: Asia/Tokyo');
+    expect(testId('ctz-detected').textContent).toBe(
+      `Tokyo / Japan ·\u00a0${copy.location.detectedManual}`,
+    );
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(field);
     expect(field).toHaveValue('');
@@ -90,7 +92,7 @@ describe('ContactTimezone combobox', () => {
     await user.keyboard('{Escape}');
 
     expect(field.getAttribute('aria-expanded')).toBe('false');
-    expect(testId('ctz-place').textContent).toBe('Berlin / Germany');
+    expect(testId('ctz-place').textContent).toBe('Europe/Berlin');
     expect(document.activeElement).toBe(field);
   });
 
@@ -116,7 +118,7 @@ describe('ContactTimezone combobox', () => {
     await user.tab();
     expect(document.activeElement).toBe(field);
     await user.type(field, 'new york');
-    const option = screen.getByRole('option', { name: /New York \/ United States/ });
+    const option = screen.getByRole('option', { name: /New York United States/ });
 
     const mouseDown = vi.fn<(event: MouseEvent) => void>();
     option.addEventListener('mousedown', mouseDown, { once: true });
@@ -125,7 +127,7 @@ describe('ContactTimezone combobox', () => {
     expect(mouseDown).toHaveBeenCalledTimes(1);
     expect(mouseDown.mock.calls[0]?.[0].defaultPrevented).toBe(true);
 
-    expect(testId('ctz-place').textContent).toBe('New York / United States');
+    expect(testId('ctz-place').textContent).toBe('America/New_York');
     expect(document.activeElement).toBe(field);
   });
 
@@ -135,7 +137,7 @@ describe('ContactTimezone combobox', () => {
 
     await user.click(input());
 
-    expect(testId('ctz-count').textContent).toMatch(/^1,\d{3} cities$/);
+    expect(testId('ctz-count').textContent).toMatch(/^1,\d{3}$/);
   });
 
   it('says how many cities match', async () => {
@@ -144,7 +146,7 @@ describe('ContactTimezone combobox', () => {
 
     await user.type(input(), 'tokyo');
 
-    expect(testId('ctz-count').textContent).toMatch(/^1 of 1,\d{3} cities/);
+    expect(testId('ctz-count').textContent).toBe('1 of 1');
   });
 
   it('announces the count only once the typing has stopped', async () => {
@@ -160,7 +162,7 @@ describe('ContactTimezone combobox', () => {
     act(() => {
       vi.advanceTimersByTime(1400);
     });
-    expect(live.textContent).toMatch(/^1 of 1,\d{3} cities/);
+    expect(live.textContent).toBe('Cities in the list: 1');
 
     await user.clear(input());
     await user.type(input(), 'zzzzzz');
@@ -177,7 +179,8 @@ describe('ContactTimezone combobox', () => {
 
     fire(input(), new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
 
-    expect(testId('ctz-place').textContent).toBe('Berlin / Germany');
+    expect(testId('ctz-detected').textContent).toContain(copy.preview.pending);
+    expect(testId('contact-timezone').hasAttribute('data-picked')).toBe(false);
   });
 
   it('clears the count announcement when the list closes', async () => {

@@ -136,10 +136,10 @@ describe('ContactTimezone status and clocks', () => {
 });
 
 describe('ContactTimezone location and overlap', () => {
-  it('names the city of the detected time zone and its country', () => {
+  it('writes the detected time zone in IANA form', () => {
     renderAt(ONLINE_INSTANT);
 
-    expect(testId('ctz-youare').textContent).toBe('Your time zone: Berlin / Germany');
+    expect(testId('ctz-youare').textContent).toBe('Your time zone: Europe/Berlin');
     expect(testId('ctz-detected').textContent).toBe(copy.location.detectedAuto);
   });
 
@@ -153,7 +153,7 @@ describe('ContactTimezone location and overlap', () => {
     renderAt(ONLINE_INSTANT, 'Etc/GMT-3');
 
     expect(document.querySelectorAll('.ctz-pin')).toHaveLength(1);
-    expect(screen.queryByText(/^you · /)).not.toBeInTheDocument();
+    expect(testId('contact-timezone').textContent).not.toContain('GMT');
     expect(screen.getByText('18:00:00')).toBeInTheDocument();
   });
 

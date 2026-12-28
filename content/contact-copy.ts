@@ -95,7 +95,6 @@ const timezoneLocationFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     auto: pt ? 'Seu fuso: {place}' : 'Your time zone: {place}',
-    picked: pt ? 'Sua cidade: {place}' : 'Your city: {place}',
     failed: pt ? 'A lista de cidades não carregou.' : 'The city list did not load.',
     retry: retryAction[locale],
     detectedAuto: pt ? 'detectado automaticamente' : 'auto-detected',
@@ -130,17 +129,47 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
         : 'World map. Erik in {erikPlace}, you: {place}, {overlap} of shared working time.',
     },
     location: timezoneLocationFor(locale),
-    search: {
-      label: pt ? 'Não é esse? Busque sua cidade' : 'Not right? Search your city',
-      placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
-      listLabel: pt ? 'Cidades' : 'Cities',
-      count: pt ? '{matches} de {total} cidades' : '{matches} of {total} cities',
-      countAll: pt ? '{total} cidades' : '{total} cities',
-      loading: pt ? 'Carregando cidades…' : 'Loading cities…',
-      empty: pt
-        ? 'Nenhuma cidade. Tente a maior cidade perto de você.'
-        : 'No city found. Try the biggest city near you.',
-    },
+    search: timezoneSearchFor(locale),
+    preview: timezonePreviewFor(locale),
+  };
+};
+
+const timezoneSearchFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    label: pt ? 'Cidades' : 'Cities',
+    placeholder: pt ? 'buscar cidade' : 'search a city',
+    listLabel: pt ? 'Cidades' : 'Cities',
+    unit: pt ? 'cidades' : 'cities',
+    count: pt ? 'Cidades na lista: {matches}' : 'Cities in the list: {matches}',
+    countAll: pt ? '{total} cidades' : '{total} cities',
+    position: pt ? '{at} de {total}' : '{at} of {total}',
+    suggestions: pt ? 'Sugestões' : 'Suggestions',
+    results: pt ? 'Resultados' : 'Results',
+    back: pt ? 'voltar ao fuso detectado' : 'back to the detected zone',
+    loading: pt ? 'Carregando cidades…' : 'Loading cities…',
+    empty: pt
+      ? 'Nenhuma cidade. Tente a maior cidade perto de você.'
+      : 'No city found. Try the biggest city near you.',
+  };
+};
+
+const timezonePreviewFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    title: pt ? 'Prévia' : 'Preview',
+    lead: pt ? 'Prévia: {place}' : 'Preview: {place}',
+    mark: pt ? 'prévia' : 'preview',
+    pending: pt ? 'ainda não escolhida' : 'not chosen yet',
+    use: pt ? 'usar' : 'use',
+    useThis: pt ? 'esta' : 'this',
+    today: pt ? 'hoje' : 'today',
+    tomorrow: pt ? 'amanhã' : 'tomorrow',
+    yesterday: pt ? 'ontem' : 'yesterday',
+    ahead: pt ? `{gap} à frente de ${ERIK_PLACE}` : `{gap} ahead of ${ERIK_PLACE}`,
+    behind: pt ? `{gap} atrás de ${ERIK_PLACE}` : `{gap} behind ${ERIK_PLACE}`,
+    same: pt ? `mesma hora de ${ERIK_PLACE}` : `same time as ${ERIK_PLACE}`,
+    shared: pt ? 'em comum' : 'in common',
   };
 };
 

@@ -141,7 +141,7 @@ describe('contact layout stylesheet', () => {
 
   it('reserves a minimum height for the panel host at every width band, per locale', () => {
     const [host] = rulesWithSelector(stylesheet, '.ctz-host');
-    const WIDTH_BANDS = 7;
+    const WIDTH_BANDS = 9;
 
     expect(declValue(host, 'min-height')).toBe('var(--ctz-host-min, 0)');
     for (const locale of Object.values(SITE_LOCALE)) {

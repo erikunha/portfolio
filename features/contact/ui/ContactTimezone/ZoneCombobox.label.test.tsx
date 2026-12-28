@@ -16,10 +16,12 @@ describe.each(Object.values(SITE_LOCALE))('ZoneCombobox label (%s)', (locale) =>
         copy={copy}
         cities={cities}
         home="Europe/Berlin"
-        located={undefined}
+        picked={false}
         inputRef={{ current: null }}
         now={NOW}
         onSelect={() => undefined}
+        onPreview={() => undefined}
+        onReset={() => undefined}
       />,
     );
     return screen.getByRole('combobox');

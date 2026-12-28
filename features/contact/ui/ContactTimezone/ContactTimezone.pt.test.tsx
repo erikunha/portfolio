@@ -51,38 +51,38 @@ describe('ContactTimezone place names in pt', () => {
     vi.useRealTimers();
   });
 
-  it('names the city of the time zone and its country in Portuguese', () => {
+  it('writes the detected zone in Portuguese and names no city', () => {
     setup();
 
     expect(
-      screen.getByText('Berlim / Alemanha', { selector: 'strong' }).parentElement?.textContent,
-    ).toBe('Seu fuso: Berlim / Alemanha');
-    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
-      'você: Berlim / Alemanha,',
-    );
+      screen.getByText('Europe/Berlin', { selector: 'strong' }).parentElement?.textContent,
+    ).toBe('Seu fuso: Europe/Berlin');
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('você: UTC+1,');
   });
 
-  it('proposes the call with the Portuguese city name', async () => {
+  it('proposes the call with the offset of a detected zone', async () => {
     const user = setup();
 
     await user.click(screen.getByRole('button', { name: copy.propose.label }));
 
-    expect(messageStore.getSnapshot()).toContain('(Berlim)');
+    expect(messageStore.getSnapshot()).toContain('(UTC+1)');
   });
 
   it('announces a picked city by its Portuguese name', async () => {
     const user = setup();
 
     await user.type(screen.getByRole('combobox'), 'japao');
-    expect(screen.getAllByRole('option')[0]?.textContent).toContain('Tóquio / Japão');
+    expect(screen.getAllByRole('option')[0]?.textContent).toContain('Tóquio Japão');
+    expect(screen.getByText(/^Prévia: Tóquio/)).toBeInTheDocument();
     await user.keyboard('{Enter}');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
 
     expect(screen.getByText(/Fuso definido: Tóquio \/ Japão\./)).toBeInTheDocument();
-    expect(
-      screen.getByText('Tóquio / Japão', { selector: 'strong' }).parentElement?.textContent,
-    ).toBe('Sua cidade: Tóquio / Japão');
+    expect(screen.getByText('Asia/Tokyo', { selector: 'strong' }).parentElement?.textContent).toBe(
+      'Seu fuso: Asia/Tokyo',
+    );
+    expect(screen.getByText('Tóquio / Japão · definido por você')).toBeInTheDocument();
   });
 });

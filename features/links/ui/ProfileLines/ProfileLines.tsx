@@ -6,6 +6,7 @@ import { hostLabel } from '@/features/links/model/host-label';
 import { isLinkedProfile } from '@/features/links/model/link-pills';
 import { withUtm } from '@/features/links/model/utm';
 import { LineContent } from '../LineContent';
+import { LineHost } from '../LineContent/LineHost';
 import { PillGlyph } from '../LinkIcons';
 import { NewTabHint } from '../NewTabHint';
 import { SectionHeading } from '../SectionHeading';
@@ -32,7 +33,7 @@ export function ProfileLines({ locale }: { locale: SiteLocale }) {
               <LineContent
                 glyph={<PillGlyph icon={profile.icon} />}
                 label={profile.label[locale]}
-                host={hostLabel(profile.href)}
+                host={<LineHost>{hostLabel(profile.href)}</LineHost>}
                 arrow={linksUi.arrow}
               />
               <NewTabHint text={copy.opensInNewTab[locale]} />

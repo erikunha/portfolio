@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cityIndex, searchCities } from './city-search';
 import type { CityEntry, PlaceFile } from './place-lookup';
 
 const ALL = 20;
-const WINTER = new Date('2026-12-28T12:00:00Z');
 
 const entry = (
   city: string,
@@ -16,8 +15,7 @@ const fileOf = (cities: PlaceFile['cities'], countries = {}): PlaceFile => ({
   zones: {},
 });
 
-const search = (file: PlaceFile, query: string, options = {}) =>
-  searchCities(cityIndex(file), query, ALL, options).ids;
+const search = (file: PlaceFile, query: string) => searchCities(cityIndex(file), query, ALL);
 
 describe('the order of the matches', () => {
   const file = fileOf(
@@ -45,10 +43,6 @@ describe('the order of the matches', () => {
       'country',
     ]);
   });
-
-  it('does not move the city on the location line up once something is typed', () => {
-    expect(search(file, 'san', { located: 'later' }).slice(0, 2)).toEqual(['start', 'later']);
-  });
 });
 
 describe('the names a country answers to', () => {
@@ -71,13 +65,6 @@ describe('the names a country answers to', () => {
 });
 
 describe('the list with nothing typed', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: WINTER });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   const file = fileOf({
     lisbon: entry('Lisbon', { zone: 'Europe/Lisbon' }),
     ship: entry('Ship', { zone: 'Etc/GMT-1' }),
@@ -87,25 +74,7 @@ describe('the list with nothing typed', () => {
     berlin: entry('Berlin', { zone: 'Europe/Berlin' }),
   });
 
-  it('goes from the same zone to the same hour nearby, the same hour elsewhere and the rest', () => {
-    expect(search(file, '', { home: 'Europe/Berlin' })).toEqual([
-      'munich',
-      'berlin',
-      'paris',
-      'ship',
-      'algiers',
-      'lisbon',
-    ]);
-  });
-
-  it('starts at the city on the location line among those of its zone', () => {
-    expect(search(file, '', { home: 'Europe/Berlin', located: 'berlin' }).slice(0, 2)).toEqual([
-      'berlin',
-      'munich',
-    ]);
-  });
-
-  it('keeps the order of the file when the visitor zone is unknown', () => {
+  it('keeps the order of the file', () => {
     expect(search(file, '')).toEqual(['lisbon', 'ship', 'algiers', 'paris', 'munich', 'berlin']);
   });
 });
