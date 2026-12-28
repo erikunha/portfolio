@@ -16,7 +16,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a push (also read the pre-push judgement list) | 3, 18, 20, 41, 57 |
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
-| something a visitor can see | 4, 5, 39, 69 |
+| something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
 | a unit or policy test | 9, 47, 48, 55, 66 |
@@ -169,9 +169,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     another. Check: `tests/e2e/contracts/skip-link-unique.spec.ts`.
 50. A modal `<dialog>` ends its modal state when the close starts and lets only the paint finish,
     with the leaving panel `inert`, so a user or test that types during the exit is not dropped and
-    the exiting panel takes no focus, Tab stop or click. Check: during the slide-out
-    `matches(':modal')` is false, no `focusin` reaches the panel and a fill reaches the field
-    (`tests/e2e/journeys/drawer-exit-interactive.spec.ts`).
+    the exiting panel takes no focus, Tab stop or click. Check:
+    `features/chrome/ui/SectionNavigation/SectionDrawer.zoom.test.tsx`.
 51. A local mirror of CI reproduces the workflow's environment, not only its commands. `ci:full`
     runs each stage with the top-level `env:` plus the `env:` of the jobs the stage mirrors, and
     lists the values it cannot reproduce. Check: `scripts/__tests__/ci-full-workflow-env.test.ts`.
@@ -209,11 +208,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     seeked transition: pause the `CSSTransition` from `getAnimations()`, seek `currentTime` to 0.1
     through 0.9 of the effect duration, read the computed position at each step, restore and
     `play()`. The real-time test proves only the clock, with a bound taken from a probe of 100 runs
-    (0.75 of the duration), never a round share. A `transitionend` with `elapsedTime` 0 is a phase
-    hop, not an end. Check: the drawer specs (`tests/e2e/journeys/drawer-dialog.spec.ts`,
-    `tests/e2e/journeys/drawer-exit-interactive.spec.ts`) pass with `--retries=0`, and the exit unit tests
-    (`SectionDrawer.exit-start-anchor.test.tsx`, `SectionDrawer.exit.test.tsx`) fail when the app
-    closes on a zero-elapsed end.
+    (0.75 of the duration), never a round share.
 59. A click that follows a long scroll waits for the layout above the target to stop moving: a
     deferred module's placeholder shrinks to its real height after the scroll, and the pointer comes
     up on another element. Call `revealDeferredContent(page)` before the scroll. Check: probe
@@ -258,6 +253,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `@vercel/analytics` turns each search value into a route pattern, so an empty value counts `/`
     under the marker's own name, as in `/[error]`. Check:
     `app/_composition/failed-address-analytics.test.ts`.
+70. A saved scroll position is not a saved place. WebKit queues a jump to the fragment of the
+    address that can run after it restores the position, and it has no scroll anchoring, so a
+    height that changes above the reader moves the content. Where the place must survive, save the
+    section and its distance from the viewport, take restoration over for that one load, and hand
+    it back. Never take the fragment out of the address: the router keeps the one it saw at
+    hydration. Check: `lib/dom/module-sizes.dom.test.ts` and
+    `tests/e2e/journeys/history-position.spec.ts`.
 71. A wait in CI ends on something that is sure to happen. A browser test never waits for
     `networkidle`, which one unanswered request holds for the whole test: it waits for the state its
     next line reads, or calls `trackPendingRequests`, and it positions the page with

@@ -15,7 +15,6 @@ const CHROME = [
   '.status-bar',
   '.dock',
   '.section-menu',
-  '.menu-scrim',
   '.to-top-btn',
   '.pos-meter',
   '.pos-line',

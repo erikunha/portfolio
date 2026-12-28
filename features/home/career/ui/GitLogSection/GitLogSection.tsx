@@ -7,6 +7,7 @@ import {
   IconWorkOnSite,
   IconWorkRemote,
 } from '@/components/Icons';
+import { companyLabel } from '@/content/display-labels';
 import { FACT_SEPARATOR } from '@/content/fact-separator';
 import { careerCopy, careerEntries } from '@/content/git-log';
 import type { WorkMode } from '@/content/schemas';
@@ -50,7 +51,7 @@ export function GitLogContent({ locale }: { locale: SiteLocale }) {
               </span>{' '}
               <strong className="career-company">
                 <CompanyLink href={entry.companyUrl} locale={locale}>
-                  {entry.displayBrand}
+                  {companyLabel(locale, entry.displayBrand)}
                 </CompanyLink>
                 {entry.displayDetail}
               </strong>{' '}

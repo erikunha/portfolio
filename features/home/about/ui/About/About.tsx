@@ -7,7 +7,7 @@ import { aboutContent } from '@/content/about';
 import { responsibilities } from '@/content/responsibilities';
 import type { AboutContent } from '@/content/schemas';
 import { SCROLL_REGION_LABELS } from '@/content/section-labels';
-import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Panel } from '@/design-system';
 import { RoleTyper } from '@/features/home/about/ui/RoleTyper';
 import { codeTailStart } from '@/lib/format/keep-tail';
@@ -15,6 +15,7 @@ import { codeTailStart } from '@/lib/format/keep-tail';
 const FIRST_LINE_NUMBER = 1;
 const CODE_SAMPLE_LOCALE = SITE_LOCALE.en;
 const LINE_BREAK = '\n';
+const COMMENT_STYLE = 'italic';
 const INDENT_PROPERTY = '--ab-indent';
 
 type CodeToken = AboutContent['code']['tokens'][number];
@@ -83,9 +84,19 @@ function toCodeLines(tokens: readonly CodeToken[]): CodeLine[] {
   });
 }
 
-function CodeSegments({ segments }: { segments: readonly CodeSegment[] }) {
+function CodeSegments({
+  segments,
+  commentLang,
+}: {
+  segments: readonly CodeSegment[];
+  commentLang: string | undefined;
+}) {
   return segments.map((segment) => (
-    <span key={segment.key} className={segment.className}>
+    <span
+      key={segment.key}
+      className={segment.className}
+      lang={segment.className.includes(COMMENT_STYLE) ? commentLang : undefined}
+    >
       {segment.text}
     </span>
   ));
@@ -209,6 +220,7 @@ function ResponsibilitiesPanel({ c, locale }: { c: AboutContent; locale: SiteLoc
 }
 
 function CodePanel({ c, locale }: { c: AboutContent; locale: SiteLocale }) {
+  const commentLang = locale === CODE_SAMPLE_LOCALE ? undefined : SITE_HTML_LANG[locale];
   return (
     <Panel
       reveal
@@ -238,10 +250,10 @@ function CodePanel({ c, locale }: { c: AboutContent; locale: SiteLocale }) {
               className="ab-line"
               style={{ [INDENT_PROPERTY]: line.indent } as CSSProperties}
             >
-              <CodeSegments segments={line.head} />
+              <CodeSegments segments={line.head} commentLang={commentLang} />
               {line.tail.length > 0 ? (
                 <span className="ab-tail">
-                  <CodeSegments segments={line.tail} />
+                  <CodeSegments segments={line.tail} commentLang={commentLang} />
                 </span>
               ) : null}
               {line.ends ? LINE_BREAK : null}

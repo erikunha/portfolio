@@ -20,7 +20,10 @@ const LOCAL_IMPORT =
 const ALIAS_PREFIX = '@/';
 const SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 
-const NODE_BRANCH_ON_PURPOSE: readonly string[] = ['lib/rate-limit/rate-limit.getters.test.ts'];
+const NODE_BRANCH_ON_PURPOSE: readonly string[] = [
+  'app/_composition/first-script.test.ts',
+  'lib/rate-limit/rate-limit.getters.test.ts',
+];
 
 function readSource(relativePath: string): string {
   // behavioral-test-allow: the property is about which modules a test imports and whether they guard on a browser global, which only the sources show

@@ -1,3 +1,4 @@
+import { companyLabel, receiptMetricLabel } from '@/content/display-labels';
 import { projectReceipts, receiptsHeading } from '@/content/perf-receipts';
 import type { SiteLocale } from '@/content/site-locale';
 
@@ -8,12 +9,14 @@ export function PerfReceiptsSection({ locale }: { locale: SiteLocale }) {
   const [featured] = receipts;
   return (
     <div className="project-receipts">
-      <h3 id={RECEIPTS_ANCHOR_ID}>{receiptsHeading}</h3>
+      <h3 id={RECEIPTS_ANCHOR_ID} translate="no" lang="en">
+        {receiptsHeading}
+      </h3>
       <ul>
         {receipts.map((receipt) => (
           <li key={receipt.metric}>
             <span className="receipt-metric" data-receipt-metric>
-              {receipt.metric}
+              {receiptMetricLabel(locale, receipt.metric)}
             </span>
             <span
               className="receipt-value"
@@ -22,7 +25,7 @@ export function PerfReceiptsSection({ locale }: { locale: SiteLocale }) {
             >
               {receipt.displayValue ?? receipt.delta}
             </span>
-            <span className="receipt-company">{receipt.company}</span>
+            <span className="receipt-company">{companyLabel(locale, receipt.company)}</span>
             <span className="receipt-context">{receipt.note}</span>
           </li>
         ))}

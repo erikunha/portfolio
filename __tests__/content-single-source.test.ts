@@ -31,16 +31,18 @@ import {
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT, PROFILE_TITLE } from '@/content/profile-title';
 import { projectPresentation } from '@/content/projects';
 import { readingViews } from '@/content/reading-views';
-import { SECTION_REGISTRY } from '@/content/section-registry';
+import { localizedSectionLabel, SECTION_ID, SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
 import { serverErrorContent } from '@/content/server-error-detail';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS, WHATSAPP_URL } from '@/content/social-urls';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: '--font-mock', className: 'mock' }),
@@ -273,14 +275,26 @@ describe('one source per fact', () => {
     ]);
   });
 
-  it('labels the footer sections with the registry names', () => {
+  it('labels the footer sections with the registry names, in the order of its site map', () => {
+    const siteMapOrder = [
+      SECTION_ID.home,
+      SECTION_ID.about,
+      SECTION_ID.projects,
+      SECTION_ID.career,
+      SECTION_ID.shell,
+      SECTION_ID.measured,
+      SECTION_ID.guitar,
+      SECTION_ID.opinions,
+      SECTION_ID.contact,
+    ];
+    expect([...siteMapOrder].sort()).toEqual(SECTION_REGISTRY.map(({ id }) => id).sort());
+
     for (const locale of LOCALES) {
       const labels = footerContent[locale].groups
         .flatMap((group) => group.links)
         .filter((link) => link.href.startsWith('#'))
         .map((link) => link.label);
-      const registry = SECTION_REGISTRY.map((section) => section.label[locale]);
-      expect(labels).toEqual(registry);
+      expect(labels).toEqual(siteMapOrder.map((id) => localizedSectionLabel(locale, id)));
     }
   });
 

@@ -12,6 +12,7 @@ const SKIP_DIRS = new Set(['node_modules', '.next', 'test-results', 'playwright-
 const TRIGGER_IDENTIFIERS = new Set(['MENU_TRIGGER', 'DOCK_MENU']);
 const TRIGGER_TEXT = /menu-trigger|Open menu|Abrir menu|\^MENU/;
 const HYDRATION_WAITS = ['openSectionMenu', 'waitForHydration', 'gotoHydrated'];
+const WHOLE_FILE_SCRIPTS_OFF = /^test\.use\(\{\s*javaScriptEnabled:\s*false\s*\}\)/;
 const TEST_ROOTS = new Set(['test', 'it']);
 const SUITE_MEMBER = 'describe';
 const SNIPPET_LENGTH = 100;
@@ -146,8 +147,16 @@ function hydratingFunctions(source: ts.SourceFile): Set<string> {
   return waits;
 }
 
+function runsWithoutScripts(source: ts.SourceFile): boolean {
+  return source.statements.some(
+    (statement) =>
+      ts.isExpressionStatement(statement) && WHOLE_FILE_SCRIPTS_OFF.test(statement.getText(source)),
+  );
+}
+
 function findViolations(file: string, text: string): Violation[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  if (runsWithoutScripts(source)) return [];
   const bound = boundTriggerNames(source);
   const waits = hydratingFunctions(source);
 
@@ -228,6 +237,14 @@ describe('meta: the section menu controls are clicked only after they hydrate', 
   it('sees a click on the dock menu button selector', () => {
     expect(hits(inTest('await page.locator(DOCK_MENU).click();'))).toBe(1);
     expect(hits(inTest("await nav.getByRole('button', { name: /^MENU/ }).click();"))).toBe(1);
+  });
+
+  it('accepts a click in a file that turns scripting off for every test, where nothing hydrates', () => {
+    const click = inTest('await page.locator(MENU_TRIGGER).click();');
+    expect(hits(`test.use({ javaScriptEnabled: false });\n${click}`)).toBe(0);
+    expect(hits(`test.use({ javaScriptEnabled: true });\n${click}`)).toBe(1);
+    const oneSuite = `test.describe('s', () => {\ntest.use({ javaScriptEnabled: false });\n});\n${click}`;
+    expect(hits(oneSuite)).toBe(1);
   });
 
   it('accepts a click after a hydration wait in the same test', () => {

@@ -1,17 +1,22 @@
 @layer base {
   :root {
+    --topbar-rems: 2.75;
+    --mobile-bars-rems: 5.875;
+    --dock-rems: 4.5;
+    --to-top-size-rems: 2.75;
+    --to-top-inset-rems: 0.5;
+    --bar-gap-rems: 0.75;
+    --dock-chrome-rems: var(--dock-rems);
     --separator-glyph: "·";
-    --topbar-height: calc(var(--spacing-target) + var(--border-width));
+    --topbar-height: calc(var(--topbar-rems) * 1rem + var(--border-width));
     --position-line-thickness: var(--spacing-hair);
     --icon-menu: calc(var(--spacing-target) / var(--phi) / var(--phi));
-    --mobile-bars-height: 5.875rem;
-    --drawer-max-width: 20rem;
-    --dock-height: 4.5rem;
+    --mobile-bars-height: calc(var(--mobile-bars-rems) * 1rem);
+    --dock-height: calc(var(--dock-rems) * 1rem);
     --dock-clearance: var(--dock-height);
-    --to-top-size: var(--spacing-target);
-    --to-top-inset: var(--spacing-2);
+    --to-top-size: calc(var(--to-top-size-rems) * 1rem);
+    --to-top-inset: calc(var(--to-top-inset-rems) * 1rem);
     --to-top-reach: calc(var(--to-top-inset) + var(--to-top-size));
-    --dock-chrome: var(--dock-clearance);
     --dock-room: calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));
     --page-bottom-chrome: calc(var(--dock-room) + var(--space-section));
     /* The leading in effect for an element and its subtree. It is a ratio, so
@@ -62,7 +67,11 @@
   }
 
   html {
-    scroll-padding-top: calc(var(--topbar-height) + var(--spacing-3));
+    scroll-padding-top: calc(
+      (var(--topbar-rems) + var(--bar-gap-rems)) *
+      1em +
+      var(--border-width)
+    );
     scrollbar-gutter: stable;
 
     -webkit-text-size-adjust: 100%;
@@ -117,7 +126,7 @@
 
   @media (width < theme(--viewport-md)) {
     html {
-      scroll-padding-top: calc(var(--mobile-bars-height) + var(--spacing-3));
+      scroll-padding-top: calc((var(--mobile-bars-rems) + var(--bar-gap-rems)) * 1em);
     }
 
     .mobile-title-bar :is(a, button),
@@ -286,13 +295,17 @@
 
   @media (width < theme(--viewport-md)) {
     :root {
-      --dock-chrome: calc(var(--dock-clearance) + var(--to-top-inset) + var(--to-top-size));
+      --dock-chrome-rems: calc(
+        var(--dock-rems) +
+        var(--to-top-inset-rems) +
+        var(--to-top-size-rems)
+      );
     }
   }
 
   @media (width < theme(--viewport-lg)) {
     html {
-      scroll-padding-bottom: calc(var(--dock-chrome) + env(safe-area-inset-bottom, 0px));
+      scroll-padding-bottom: calc(var(--dock-chrome-rems) * 1em + env(safe-area-inset-bottom, 0px));
     }
 
     body {

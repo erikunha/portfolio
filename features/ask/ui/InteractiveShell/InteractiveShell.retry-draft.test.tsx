@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { shellResponses } from '@/content/shell-commands';
 import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
@@ -89,6 +90,13 @@ describe('a toolbar button pressed while the field holds something', () => {
   const button = (name: string) => screen.getByRole('button', { name });
   const log = () => screen.getByRole('log').textContent;
   const ran = (command: string) => `${shellUi[LOCALE].prompt} ${command}`;
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async () => Response.json(shellResponses[LOCALE]));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   function open() {
     render(<InteractiveShell locale={LOCALE} ui={shellUi[LOCALE]} chrome={shellChrome[LOCALE]} />);

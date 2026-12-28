@@ -26,6 +26,7 @@
 @import "../design-system/components/Panel/Panel.css";
 @import "./css/components-utilities.css";
 @import "../features/chrome/ui/chrome-nav.css";
+@import "../features/chrome/ui/SectionMenu/section-menu.css";
 @import "./css/components-chrome-drawings.css";
 @import "./css/print.css";
 @import "./css/forced-colors.css";

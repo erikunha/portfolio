@@ -76,7 +76,10 @@ test.describe('main controls with motion off', () => {
       await expect(drawer).toHaveCount(0);
 
       await openSectionMenu(page);
-      await drawer.locator(`a[href$="${CONTACT_SECTION}"]`).click();
+      await drawer
+        .getByRole('link')
+        .and(drawer.locator(`a[href$="${CONTACT_SECTION}"]`))
+        .click();
       await expect(drawer).toHaveCount(0);
       await expect(page.locator(CONTACT_SECTION)).toBeInViewport();
 

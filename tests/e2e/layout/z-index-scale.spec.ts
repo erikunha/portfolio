@@ -18,7 +18,6 @@ const SCALE_ORDER = [
   '.to-top-btn',
   '.offline-notice',
   '.dock',
-  '.menu-scrim',
   '.pos-line',
   '.section-menu',
   '.skip-to-content',
@@ -52,7 +51,7 @@ test.describe('the stacking scale', () => {
     }
   });
 
-  test('the open drawer and its scrim cover the offline notice instead of tying with it', async ({
+  test('the open menu covers the offline notice instead of tying with it', async ({
     page,
     context,
   }) => {
@@ -67,24 +66,16 @@ test.describe('the stacking scale', () => {
 
     const probe = await page.evaluate(() => {
       const noticeBox = document.querySelector('.offline-notice')?.getBoundingClientRect();
-      const drawerBox = document.querySelector('.section-menu')?.getBoundingClientRect();
-      if (!noticeBox || !drawerBox) return null;
+      if (!noticeBox) return null;
       const y = noticeBox.top + noticeBox.height / 2;
-      const hitAt = (x: number) =>
-        document.elementFromPoint(x, y)?.closest('.section-menu, .menu-scrim, .offline-notice')
-          ?.className ?? '';
-      return {
-        overDrawer: hitAt(drawerBox.left + drawerBox.width / 2),
-        besideDrawer: hitAt(drawerBox.right + 1),
-      };
+      const hit = document
+        .elementFromPoint(noticeBox.left + noticeBox.width / 2, y)
+        ?.closest('.section-menu, .offline-notice');
+      return { overNotice: hit?.className ?? '' };
     });
-    expect(probe, 'the notice and the drawer must both render').not.toBeNull();
-    expect(probe?.overDrawer, 'the drawer paints over the offline notice').toContain(
-      'section-menu',
+    expect(probe, 'the notice and the menu must both render').not.toBeNull();
+    expect(probe?.overNotice, 'the menu fills the page and paints over the notice').toBe(
+      'section-menu is-open',
     );
-    expect(
-      probe?.besideDrawer,
-      'the modal dialog backdrop takes the point beside the drawer, so the offline notice behind it cannot be hit',
-    ).toBe('section-menu is-open');
   });
 });

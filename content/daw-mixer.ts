@@ -5,7 +5,7 @@ import {
   DawMixerCopySchema,
   DawMixerSchema,
 } from './daw-mixer.schema';
-import { SITE_LOCALE, type SiteLocale } from './site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export const MASTER_CHANNEL_ID = 'MASTER';
 export const METER_SEGMENTS = 12;
@@ -26,6 +26,7 @@ const dawMixerCopyFor = (locale: SiteLocale): DawMixerCopy => {
     loudnessLabel: 'LUFS',
     peakLabel: 'PK',
     decibelUnit: 'dB',
+    numberLang: SITE_HTML_LANG[locale],
     columns: {
       id: 'ID',
       track: pt ? 'FAIXA' : 'TRACK',
@@ -68,7 +69,7 @@ const rhythmChannelFor = (locale: SiteLocale): DawMixerChannel => {
     ],
     faderPct: 72,
     meterPct: 71,
-    knob1: { label: 'GAIN', angleDeg: -30 },
+    knob1: { label: pt ? 'GANHO' : 'GAIN', angleDeg: -30 },
     knob2: { label: 'PAN', angleDeg: -20 },
     buttons: ['R', 'M', 'S'],
     activeButtons: [],
@@ -92,7 +93,7 @@ const leadChannelFor = (locale: SiteLocale): DawMixerChannel => {
     faderPct: 72,
     meterPct: 93,
     meterClipping: true,
-    knob1: { label: 'GAIN', angleDeg: -30 },
+    knob1: { label: pt ? 'GANHO' : 'GAIN', angleDeg: -30 },
     knob2: { label: 'PAN', angleDeg: 0 },
     buttons: ['R', 'M', 'S'],
     activeButtons: ['R'],
@@ -119,7 +120,7 @@ const masterChannelFor = (locale: SiteLocale): DawMixerChannel => {
     knob2: { label: 'LIMIT', angleDeg: -45 },
     buttons: ['FX', 'EQ'],
     activeButtons: [],
-    footer: { lufs: '-14', pk: '-0.3' },
+    footer: { lufs: '-14', pk: pt ? '-0,3' : '-0.3' },
     terminalLines: pt
       ? [
           '> headroom -3,2 · lufs -14 · pk -0,3 · masterizado para streaming.',

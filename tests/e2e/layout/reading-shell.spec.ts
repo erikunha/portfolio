@@ -171,7 +171,6 @@ test.describe('print hides the shell', { tag: '@cross-browser' }, () => {
         '.status-bar',
         '.dock',
         '.section-menu',
-        '.menu-scrim',
         '.to-top-btn',
         '.pos-meter',
         '.crt-vignette',

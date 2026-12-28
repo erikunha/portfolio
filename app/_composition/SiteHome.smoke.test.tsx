@@ -10,6 +10,7 @@ import { aboutContent } from '@/content/about';
 import { careerCredentials, credentials } from '@/content/credentials';
 import { homeTakes } from '@/content/hottest-takes';
 import { siteNavChrome } from '@/content/navigation';
+import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { unknowns } from '@/content/unknowns';
 import { DesktopTopbar } from '@/features/chrome/ui/DesktopTopbar/DesktopTopbar.client';
@@ -93,17 +94,7 @@ describe('Home page', () => {
       );
       const main = within(doc.body).getByRole('main', { hidden: true });
       const sections = [...main.children].filter((child) => child.matches('section[id]'));
-      expect(sections.map((section) => section.id)).toEqual([
-        'bio',
-        'sec-shell',
-        'sec-readme',
-        'sec-contact',
-        'sec-live-metrics',
-        'sec-projects',
-        'sec-git-log',
-        'sec-guitar',
-        'sec-hottest-takes',
-      ]);
+      expect(sections.map((section) => section.id)).toEqual(SECTION_REGISTRY.map(({ id }) => id));
     },
   );
 

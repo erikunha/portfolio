@@ -1,4 +1,5 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
+import { technologyLine } from './display-labels';
 import { FACT_SEPARATOR } from './fact-separator';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
 import { perfReceipts } from './perf-receipts';
@@ -67,7 +68,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     actions: [
       ...profile.actions,
       { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv'), hiddenOnWide: true },
-      { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
+      { label: NAV_VOCABULARY[locale].summary, href: localizedPath(locale, '/summary') },
     ].map((action) => ({
       ...action,
       accessibleLabel: action.href.startsWith(EXTERNAL_PROTOCOL)
@@ -116,5 +117,5 @@ export const heroTagline = (locale: SiteLocale): string => {
   const years =
     locale === SITE_LOCALE.pt ? `mais de ${YEARS_OF_EXPERIENCE} anos` : YEARS_OF_EXPERIENCE_LABEL;
   const title = locale === SITE_LOCALE.pt ? HEADLINE_TITLE_PT : HEADLINE_TITLE;
-  return [title, years, profile.technologyLine].join(FACT_SEPARATOR);
+  return [title, years, technologyLine(locale, FACT_SEPARATOR)].join(FACT_SEPARATOR);
 };

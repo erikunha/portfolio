@@ -10,7 +10,7 @@ export const shellChrome: Record<SiteLocale, TerminalChrome> = {
   },
   [SITE_LOCALE.pt]: {
     promptLabel: `${SHELL_USER} · /bin/sh`,
-    rightTag: 'SESSION_ID: 0xDEADBEEF',
+    rightTag: 'ID_DA_SESSÃO: 0xDEADBEEF',
     mobileLabel: 'ZSH',
   },
 };
@@ -22,7 +22,7 @@ export const contactChrome: Record<SiteLocale, TerminalChrome> = {
   },
   [SITE_LOCALE.pt]: {
     promptLabel: `${SHELL_USER} · contact`,
-    rightTag: 'SECURE_CHANNEL',
+    rightTag: 'CANAL_SEGURO',
   },
 };
 

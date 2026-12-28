@@ -20,7 +20,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 - Live Lighthouse score from the PSI API, cached daily.
 - `MOTION` switch: the one control for every animation. A first visit starts with motion on, whatever the operating system asks. Without JavaScript, a reduced-motion setting stops CSS animations and transitions.
 - Machine-readable surfaces: `/api/erik.json`, `/api/mcp`, `/llms.txt`, `/.well-known/{agent.json,ard.json,security.txt}`, `/robots.txt`, `/sitemap.xml`, and an IndexNow key file with a post-deploy ping.
-- Static `/og.png` (`pnpm generate:og`, inputs recorded in `scripts/codegen/og-image-record.json`) and the app icons (`pnpm generate:icons`).
+- Static `/og.png` and `/og-pt.png` (`pnpm generate:og`, inputs recorded in `scripts/codegen/og-image-record.json` and `og-image-record-pt.json`) and the app icons (`pnpm generate:icons`).
 
 ### Non-functional
 
@@ -114,6 +114,7 @@ A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` direc
 | Hero animations                                 | Boot sequence and system-failure interaction                                                |
 | Interactive shell, contact form, timezone panel | Streamed ASK output, form submission, timezone overlap                                      |
 | DAW mixer controls                              | Fader, knob, mute/solo buttons, VU meter                                                    |
+| `FirstScript`                                   | The inline script of the document; its text is only in the server HTML                      |
 | `GlobalMotion`                                  | Scroll type reveal and Matrix Rain with the CRT overlay                                     |
 | Role and tagline typewriters                    | Text typing over server-rendered text                                                       |
 | Footer counters, `/links` controls              | Session counters, halt and reboot, copy and subscribe                                       |
@@ -137,7 +138,7 @@ Rules for islands:
 It takes the locale and derives the brand link, nav chrome and skip label.
 `app/_composition` composes it: `SiteHome`, the design-system layout, the `/links`, `/cv`, `/summary` and `/privacy` routes, `SiteNotFound` and `RouteErrorPage` wrap their content in it, and the feature pages (`LinksPage`, `ReadingShell`, `NotFoundPage`) render content only. Every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
 
-- The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and a backdrop click close it, and closing returns focus to the opener (or the first rendered menu trigger).
+- The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and the close control close it, and closing returns focus to the opener (or the first rendered menu trigger). Without JavaScript the browser opens it as a popover. Its window and pictures come from the static `/menu-view` route and `/menu-shots` (release `menu-shots`, filled by `menu-shots.yml`).
 - The language switch shows on every page. Where a page has no twin (design system, 404) the other language links to its home.
 - `SiteShell` passes `CRTOverlay` to `AppShell` through its `overlay` slot, so the chrome in `features/chrome` takes no UI from another feature.
 - `SiteShell` takes a `drawerExtra` slot (the design system's page tree) and a `skipLinks` slot (rendered after the main skip link).
@@ -749,6 +750,8 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | manual                                               | `pnpm ask:eval` with publishing on, from `main` only, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data on the live site: runs the PSI refresh, marks the ask eval tag stale, or both      |
+| `menu-shots.yml`                | successful Production deployment, daily, manual      | Takes the section menu pictures from the live site and uploads them, then `manifest.json`, to the release `menu-shots` |
+| `menu-shots-freshness.yml`      | daily, manual                                        | Fails when the menu pictures are older than 36 hours or behind the deployed commit                             |
 | `rollback-rehearsal.yml`        | weekly, manual                                       | Rehearses the revert step of a rollback in the runner only                                                     |
 | `tool-pins.yml`                 | weekly, manual                                       | Fails when the gitleaks or semgrep pin trails upstream                                                          |
 | `lockfile-resolution-probe.yml` | weekly, manual                                       | Resolves every dependency range without the lockfile                                                            |
@@ -816,7 +819,8 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |
 | `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
 | `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/meta/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
-| `/og.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`                      | Static social image and the downloadable CV, English and Portuguese                                                              |
+| `/shell-answers/[locale]`                                                      | Prerendered JSON with the terminal's local answers in one language, kept out of search |
+| `/og.png`, `/og-pt.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`        | Static social images and the downloadable CV, English and Portuguese                                                              |
 | `/speculation-rules.json`, `/site.webmanifest`, `/b0fc20498b39f01ee4f87967b9bad487.txt` | Static prerender rule, web app manifest and IndexNow key                                                                         |
 
 ---

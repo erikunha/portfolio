@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
 import type { ShellUi } from '@/content/shell-ui';
 import type { TerminalChrome } from '@/content/shell-ui.schema';
@@ -21,6 +21,15 @@ const ShellComponent = lazy(() =>
 );
 
 export function InteractiveShellLazy({ loadingLabel, ...props }: InteractiveShellProps) {
+  useEffect(() => {
+    const whenIdle = window.requestIdleCallback ?? window.setTimeout;
+    whenIdle(() =>
+      import('./shell-answers.client').then(({ prefetchShellAnswers }) =>
+        prefetchShellAnswers(props.locale),
+      ),
+    );
+  }, [props.locale]);
+
   return (
     <>
       <LazyIsland
