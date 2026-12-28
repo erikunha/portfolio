@@ -26,7 +26,7 @@
   }
 
   :root:has(.err-main) {
-    --dock-chrome: var(--dock-clearance);
+    --dock-chrome-rems: var(--dock-rems);
     --page-bottom-chrome: calc(var(--dock-room) + var(--spacing-2));
   }
 
@@ -60,7 +60,7 @@
   }
 
   :root:has(.err-main-bare) {
-    --dock-chrome: 0px;
+    --dock-chrome-rems: 0;
     --page-bottom-chrome: 0px;
   }
 
