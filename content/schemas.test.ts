@@ -4,7 +4,7 @@ import { SITE_LOCALE } from './site-locale';
 
 const EN = SITE_LOCALE.en;
 const guitarEqSpectrumFixture = {
-  label: 'LEAD · Gretsch G5655TG → HX Stomp XL → IR cab → FOH',
+  label: 'LEAD · Gretsch → HX → FOH',
   ariaLabel: {
     prefix: 'Live spectrum of the lead guitar under its EQ curve',
     highpass: 'high-pass at {freq}',
@@ -59,7 +59,7 @@ const guitarSignalChainFixture = [
 const guitarPresentationFixture = {
   signalStrengthLabelTemplate: '{n} of {total}',
   signalStrip: {
-    live: '● SIGNAL_CHAIN.LIVE · SIGNAL OK',
+    live: '● SIGNAL_CHAIN · SIGNAL OK',
     tail: 'TAIL -F ~/.RIG',
   },
   eqSpectrum: guitarEqSpectrumFixture,
@@ -73,7 +73,7 @@ const guitarPresentationFixture = {
     { label: 'STYLE', value: 'dynamics > drive', sub: 'space is the note' },
     { label: 'TUNING', value: 'standard E', sub: 'sometimes drop D' },
     { label: 'ALT RIG', value: 'Martin', sub: 'acoustic' },
-    { label: 'GIGS', value: 'venues', sub: 'church · wedding · open mic' },
+    { label: 'GIGS', value: 'venues', sub: 'church · wedding' },
   ],
   photo: {
     src: '/images/guitar-live.jpg',

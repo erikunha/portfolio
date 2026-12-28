@@ -19,20 +19,20 @@ function renderStatic(props: Parameters<typeof VuMeter>[0]) {
 const defaults = {
   segments: 14,
   initialLevel: 70,
-  channelName: 'RHYTHM GTR',
+  channelName: 'RHYTHM',
   label: CONTROLS.vuMeter,
 };
 
 describe('VuMeter: ARIA contract', () => {
   it('has role="slider"', () => {
     const doc = renderStatic(defaults);
-    expect(getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` })).not.toBeNull();
+    expect(getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` })).not.toBeNull();
   });
 
   it('aria-valuenow equals initialLevel', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` }).getAttribute(
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` }).getAttribute(
         'aria-valuenow',
       ),
     ).toBe('70');
@@ -40,7 +40,7 @@ describe('VuMeter: ARIA contract', () => {
 
   it('aria-valuemin is 0 and aria-valuemax is 100', () => {
     const doc = renderStatic(defaults);
-    const slider = getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     expect(slider?.getAttribute('aria-valuemin')).toBe('0');
     expect(slider?.getAttribute('aria-valuemax')).toBe('100');
   });
@@ -48,7 +48,7 @@ describe('VuMeter: ARIA contract', () => {
   it('aria-valuetext shows initialLevel as percentage', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` }).getAttribute(
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` }).getAttribute(
         'aria-valuetext',
       ),
     ).toBe('70%');
@@ -57,17 +57,16 @@ describe('VuMeter: ARIA contract', () => {
   it('aria-label includes channel name and "VU meter"', () => {
     const doc = renderStatic(defaults);
     const label =
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` }).getAttribute(
-        'aria-label',
-      ) ?? '';
-    expect(label).toContain('RHYTHM GTR');
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` }).getAttribute('aria-label') ??
+      '';
+    expect(label).toContain('RHYTHM');
     expect(label.toLowerCase()).toContain('vu meter');
   });
 
   it('is focusable (tabIndex 0)', () => {
     const doc = renderStatic(defaults);
     expect(
-      getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` }).getAttribute('tabindex'),
+      getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` }).getAttribute('tabindex'),
     ).toBe('0');
   });
 });
@@ -75,7 +74,7 @@ describe('VuMeter: ARIA contract', () => {
 describe('VuMeter: segments', () => {
   it('renders the correct number of segments', () => {
     const doc = renderStatic({ ...defaults, segments: 14 });
-    const slider = getByRole(doc, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(doc, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     expect(slider?.querySelectorAll('span').length).toBe(14);
   });
 
@@ -108,7 +107,7 @@ describe('VuMeter: keyboard', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     expect(slider.getAttribute('aria-valuenow')).toBe('55');
   });
@@ -118,7 +117,7 @@ describe('VuMeter: keyboard', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect(slider.getAttribute('aria-valuenow')).toBe('45');
   });
@@ -128,7 +127,7 @@ describe('VuMeter: keyboard', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 2 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(0);
   });
@@ -138,7 +137,7 @@ describe('VuMeter: keyboard', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 97 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     expect(Number(slider.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(100);
   });
@@ -148,7 +147,7 @@ describe('VuMeter: keyboard', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
 
     Object.defineProperty(slider, 'getBoundingClientRect', {
       value: () => ({ left: 0, right: 100, width: 100, top: 0, bottom: 20, height: 20 }),
@@ -176,7 +175,7 @@ describe('VuMeter: pointer drag behavior', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, bubbles: true }));
     expect(slider.getAttribute('aria-valuenow')).toBe('50');
   });
@@ -186,7 +185,7 @@ describe('VuMeter: pointer drag behavior', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
     slider.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, bubbles: true }));
     slider.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, bubbles: true }));
     slider.dispatchEvent(new PointerEvent('pointerup', { clientX: 200, bubbles: true }));
@@ -219,7 +218,7 @@ describe('VuMeter: pointer drag behavior', () => {
       createElement(VuMeter, { ...defaults, initialLevel: 50 }),
     );
     unmount = u;
-    const slider = getByRole(container, 'slider', { name: `RHYTHM GTR ${CONTROLS.vuMeter}` });
+    const slider = getByRole(container, 'slider', { name: `RHYTHM ${CONTROLS.vuMeter}` });
 
     Object.defineProperty(slider, 'getBoundingClientRect', {
       value: () => ({ left: 0, right: 100, width: 100, top: 0, bottom: 20, height: 20 }),

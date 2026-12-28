@@ -20,7 +20,6 @@ const DawMixerKnobSchema = z.object({
 const DawMixerChannelSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  desktopName: z.string().min(1).optional(),
   desc: z.string().min(1),
   focused: z.boolean().optional(),
   plugins: z.array(DawMixerPluginSchema).min(1).max(MAX_CHANNEL_PLUGINS),
@@ -52,8 +51,6 @@ export const DawMixerSchema = z.object({
 const DawMixerCopyTextSchema = z.string().min(1);
 
 export const DawMixerCopySchema = z.object({
-  sessionLabel: DawMixerCopyTextSchema,
-  tracksLabel: DawMixerCopyTextSchema,
   skipLabel: DawMixerCopyTextSchema,
   separator: DawMixerCopyTextSchema,
   transportSeparator: DawMixerCopyTextSchema,

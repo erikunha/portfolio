@@ -46,14 +46,16 @@ export function FaderDbIsland({
           onAriaValueText={handleAriaValueText}
         />
       </div>
-      <div className="flex flex-col items-end tabular-nums tracking-xs leading-ratio-1-1 text-xs max-md:text-sm text-signal-400 text-right">
+      <div className="daw-channel-level tabular-nums tracking-xs leading-ratio-1-1 text-xs max-md:text-sm text-signal-400 text-right">
         <span ref={dbRef} className="dbValue">
           {pctToDb(initialPct, numberLang)}
         </span>
         <span className="dbUnit">{decibelUnit}</span>
         {footer ? (
           <span className="lufs">
-            {loudnessLabel} {footer.lufs} · {peakLabel} {footer.pk}
+            {loudnessLabel} {footer.lufs}
+            {'\n'}
+            {peakLabel} {footer.pk}
           </span>
         ) : null}
       </div>

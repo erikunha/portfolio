@@ -72,7 +72,7 @@ test(
       'YELLOW_TAKE_03.ALS',
     );
     await expect(mixer.locator('[data-testid="session-header-mobile"]')).toContainText(
-      '2 GTR TRACKS + MASTER',
+      'YELLOW_TAKE_03.ALS · MIXING',
     );
     const cards = mixer.locator('[data-testid^="channel-mobile-"]');
     await expect(cards).toHaveCount(CHANNEL_IDS.length);
