@@ -94,3 +94,49 @@ for (const mixer of MIXERS) {
     }
   });
 }
+
+test.describe('the session file name with large text @cross-browser', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const path of ['/', '/pt']) {
+    test(`${path} breaks the file name only after an underscore and reads it whole`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT });
+      await gotoSettled(page, path);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const header = page.getByTestId('session-header-mobile');
+      await header.scrollIntoViewIfNeeded();
+      const name = header.locator('strong');
+
+      const read = await name.evaluate((node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const lines: string[] = [];
+        let top = Number.NEGATIVE_INFINITY;
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const content = text.textContent ?? '';
+          for (let index = 0; index < content.length; index += 1) {
+            range.setStart(text, index);
+            range.setEnd(text, index + 1);
+            const box = range.getBoundingClientRect();
+            if (box.top > top + 1) {
+              lines.push('');
+              top = box.top;
+            }
+            lines.push(`${lines.pop()}${content.charAt(index)}`);
+          }
+        }
+        getSelection()?.selectAllChildren(node);
+        return { lines, copied: getSelection()?.toString() };
+      });
+
+      expect(read.lines.length, 'the name was expected to break').toBeGreaterThan(1);
+      for (const line of read.lines.slice(0, -1)) expect(line).toMatch(/_$/);
+      expect(read.copied).toBe('YELLOW_TAKE_03.ALS');
+      expect(await header.ariaSnapshot()).toContain('YELLOW_TAKE_03.ALS');
+    });
+  }
+});

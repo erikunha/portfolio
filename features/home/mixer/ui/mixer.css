@@ -64,13 +64,13 @@
     letter-spacing: var(--tracking-3xl);
   }
 
-  @container mixer-touch (width < 18rem) {
+  @container mixer-touch (width < 19rem) {
     .mx-session-line {
       letter-spacing: normal;
     }
   }
 
-  @container mixer (width < 18rem) {
+  @container mixer (width < 19rem) {
     .mx-session-line {
       letter-spacing: normal;
     }

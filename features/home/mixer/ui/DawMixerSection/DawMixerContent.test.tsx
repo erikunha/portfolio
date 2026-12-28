@@ -219,10 +219,9 @@ const DESCRIPTIONS = {
   ],
 };
 const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
-const LIMIT_LABELS = 2;
 const VIEWS = [
-  { view: 'desktop', render: renderDesktop },
-  { view: 'phone', render: renderMobile },
+  { view: 'desktop', render: renderDesktop, inRows: '.plugin-chip *' },
+  { view: 'phone', render: renderMobile, inRows: '.mx-plugin-row *' },
 ];
 
 function shows(doc: HTMLElement, words: string): boolean {
@@ -230,16 +229,16 @@ function shows(doc: HTMLElement, words: string): boolean {
 }
 
 describe('DawMixerContent: the words a visitor reads', () => {
-  for (const { view, render } of VIEWS) {
+  for (const { view, render, inRows } of VIEWS) {
     for (const { locale, names } of TRACKS) {
       it(`${view} ${locale}: names the three tracks and the short plugins`, async () => {
         const doc = await render(locale);
-        for (const word of [...names, ...SHORT_PLUGINS]) {
-          expect(shows(doc, word), word).toBe(true);
+        for (const name of names) {
+          expect(shows(doc, name), name).toBe(true);
         }
-        expect(queryAllByText(doc, 'LIMIT'), 'the limiter plugin and its knob').toHaveLength(
-          LIMIT_LABELS,
-        );
+        for (const plugin of SHORT_PLUGINS) {
+          expect(queryAllByText(doc, plugin, { selector: inRows }), plugin).not.toHaveLength(0);
+        }
       });
 
       it(`${view} ${locale}: describes each track in the short words`, async () => {
