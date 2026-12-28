@@ -124,6 +124,7 @@ for (const size of SIZES) {
 }
 
 const READER_SCROLL_Y = 300;
+const PAGE_TOP = 0;
 const UNDER_WAY_PX = 200;
 const MOMENTS = ['while the page scrolls', 'once it rests'] as const;
 const CONTACT = SECTION_ID.contact;
@@ -139,10 +140,13 @@ function scrollBarTo(page: Page, announcedBy: string | null): Promise<void> {
 }
 
 const TAKEOVERS = {
-  'the wheel': (page: Page) => scrollBarTo(page, 'wheel'),
-  'a touch': (page: Page) => scrollBarTo(page, 'touchstart'),
-  'a key': (page: Page) => page.keyboard.press('Home'),
-  'the scroll bar, which sends no event,': (page: Page) => scrollBarTo(page, null),
+  'the wheel': { take: (page: Page) => scrollBarTo(page, 'wheel'), endsAt: READER_SCROLL_Y },
+  'a touch': { take: (page: Page) => scrollBarTo(page, 'touchstart'), endsAt: READER_SCROLL_Y },
+  'a key': { take: (page: Page) => page.keyboard.press('Home'), endsAt: PAGE_TOP },
+  'the scroll bar, which sends no event,': {
+    take: (page: Page) => scrollBarTo(page, null),
+    endsAt: READER_SCROLL_Y,
+  },
 } as const;
 
 const scrollPosition = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -153,18 +157,19 @@ async function startHeaderJump(page: Page, id: SectionId = PROJECTS): Promise<vo
   await page.waitForFunction((past) => window.scrollY > past, UNDER_WAY_PX);
 }
 
-async function expectTheReaderKeepsThePage(page: Page): Promise<void> {
+async function expectTheReaderKeepsThePage(page: Page, endsAt: number): Promise<void> {
+  await expect
+    .poll(() => scrollPosition(page), { message: 'the page goes where the reader took it' })
+    .toBe(endsAt);
   await atRest(page);
-  const left = await scrollPosition(page);
-  await atRest(page);
-  expect(await scrollPosition(page), 'the page stays put').toBe(left);
+  expect(await scrollPosition(page), 'the page stays put').toBe(endsAt);
   await expect(page.locator(`#${PROJECTS}`)).not.toBeInViewport();
 }
 
 test.describe('a section link never takes the scroll from the reader', {
   tag: '@cross-browser',
 }, () => {
-  for (const [means, take] of Object.entries(TAKEOVERS)) {
+  for (const [means, { take, endsAt }] of Object.entries(TAKEOVERS)) {
     for (const moment of MOMENTS) {
       test(`${means} ${moment}`, async ({ page }) => {
         await startHeaderJump(page);
@@ -172,7 +177,7 @@ test.describe('a section link never takes the scroll from the reader', {
 
         await take(page);
 
-        await expectTheReaderKeepsThePage(page);
+        await expectTheReaderKeepsThePage(page, endsAt);
       });
     }
   }
@@ -208,7 +213,7 @@ test.describe('a section link never takes the scroll from the reader', {
 
     await scrollBarTo(page, null);
 
-    await expectTheReaderKeepsThePage(page);
+    await expectTheReaderKeepsThePage(page, READER_SCROLL_Y);
     expect(failures).toEqual([]);
   });
 });
