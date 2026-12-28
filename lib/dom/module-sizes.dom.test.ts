@@ -99,30 +99,25 @@ describe('deferred module sizes across documents', () => {
     expect(restored()).toEqual([]);
   });
 
-  it.each(['back_forward', 'reload'])('a %s holds the place against the fragment', (type) => {
-    const scrollTo = vi.fn();
-    vi.stubGlobal('scrollTo', scrollTo);
-    vi.stubGlobal('scrollX', 0);
-    vi.stubGlobal('scrollY', HEIGHT);
-    window.history.replaceState(null, '', '/#sec-contact');
+  it.each(['back_forward', 'reload'])('a %s takes the fragment away until the load', (type) => {
+    window.history.replaceState(null, '', '/?tab=1#sec-contact');
     arriveBy(type);
-    new Function(RELEASE_FRAGMENT_SCRIPT)();
 
+    new Function(RELEASE_FRAGMENT_SCRIPT)();
+    expect(window.location.hash).toBe('');
     window.dispatchEvent(new Event('load'));
 
-    expect(scrollTo).toHaveBeenCalledWith(0, HEIGHT);
+    expect(window.location.search).toBe('?tab=1');
+    expect(window.location.hash).toBe('#sec-contact');
   });
 
-  it('a new visit leaves the fragment in charge', () => {
-    const scrollTo = vi.fn();
-    vi.stubGlobal('scrollTo', scrollTo);
+  it('a new visit keeps the fragment in charge', () => {
     window.history.replaceState(null, '', '/#sec-contact');
     arriveBy('navigate');
+
     new Function(RELEASE_FRAGMENT_SCRIPT)();
 
-    window.dispatchEvent(new Event('load'));
-
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#sec-contact');
   });
 
   it('blocked storage leaves the page as it was', () => {

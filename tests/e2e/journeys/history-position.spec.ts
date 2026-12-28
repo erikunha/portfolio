@@ -1,7 +1,7 @@
 import { READING_PATHS } from '@/content/reading-paths';
 import { SECTION_ID, sectionPath } from '@/content/section-registry';
 import { localizedPath, SITE_LOCALE } from '@/content/site-locale';
-import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -21,23 +21,20 @@ function topOf(page: Page, id: string): Promise<number> {
 
 async function restingTop(page: Page, id: string): Promise<number> {
   await page.waitForLoadState('load');
-  await page.evaluate(
-    ([target, frames]) =>
-      new Promise<void>((resolve) => {
-        let last = Number.NaN;
-        let still = 0;
-        const read = () => {
-          const top = document.getElementById(target)?.getBoundingClientRect().top ?? Number.NaN;
-          still = top === last ? still + 1 : 0;
-          last = top;
-          if (still >= frames) resolve();
-          else requestAnimationFrame(read);
-        };
-        read();
-      }),
-    [id, STILL_FRAMES] as const,
-  );
-  return topOf(page, id);
+  let last = Number.NaN;
+  await expect
+    .poll(
+      async () => {
+        await settleFrames(page, STILL_FRAMES, 'restingTop');
+        const top = await topOf(page, id);
+        const still = top === last;
+        last = top;
+        return still;
+      },
+      { message: `#${id} comes to rest` },
+    )
+    .toBe(true);
+  return last;
 }
 
 async function expectTop(page: Page, id: string, top: number): Promise<void> {
