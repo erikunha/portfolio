@@ -176,11 +176,25 @@ function spans(node: Element) {
   return { blocks, lines: rows };
 }
 
-async function framedHeight(section: Locator, size: ShotSize, box: Box) {
-  const full = box.height + 2 * SHOT_MARGIN;
+function longestPicture(size: ShotSize, sectionWidth: number) {
   const shown = SLIDING_WINDOW[size];
   const travel = LONGEST_SLIDE_SECONDS * SLIDE_PX_PER_SECOND;
-  const limit = ((travel + shown.height) * (box.width + 2 * SHOT_MARGIN)) / shown.width;
+  return ((travel + shown.height) * (sectionWidth + 2 * SHOT_MARGIN)) / shown.width;
+}
+
+function endSection(node: Element, height: number) {
+  const { style } = node as HTMLElement;
+  const before = style.cssText;
+  style.maxHeight = `${height}px`;
+  style.overflow = 'hidden';
+  return () => {
+    style.cssText = before;
+  };
+}
+
+async function framedHeight(section: Locator, size: ShotSize, box: Box) {
+  const full = box.height + 2 * SHOT_MARGIN;
+  const limit = longestPicture(size, box.width);
   if (full <= limit) return full;
   const { blocks, lines } = await section.evaluate(spans);
   return SHOT_MARGIN + completeEnd(limit - SHOT_MARGIN, blocks, lines);
@@ -206,7 +220,12 @@ async function shootWindow(camera: Camera, { section, asset, size }: Target) {
     width: box.width + 2 * SHOT_MARGIN,
     height: await framedHeight(section, size, box),
   };
+  const shorten = clip.height < box.height + 2 * SHOT_MARGIN;
+  const lengthen = shorten
+    ? await section.evaluateHandle(endSection, clip.height - SHOT_MARGIN)
+    : undefined;
   const shot = await shoot(camera, { asset, clip });
+  await lengthen?.evaluate((show) => show());
   await restore.evaluate((show) => show());
   return { shot, frame: { section: box, content, clip } };
 }
@@ -307,7 +326,8 @@ async function plan(view: View, size: ShotSize) {
     const widened = !fitsWhole(narrow.get(id)) && fitsWhole(wide?.get(id));
     const viewport = widened ? WIDE_DESKTOP : NARROW[size];
     const box = (widened ? wide : narrow)?.get(id);
-    const ratio = shotRatio(size, box?.width ?? viewport, box?.height);
+    const width = box?.width ?? viewport;
+    const ratio = shotRatio(size, width, box && Math.min(box.height, longestPicture(size, width)));
     const key = `${viewport}:${ratio}`;
     const sheet = sheets.get(key) ?? { viewport, ratio, ids: [] };
     sheet.ids.push(id);

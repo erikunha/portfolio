@@ -56,11 +56,11 @@ describe('follow', () => {
       '<button type="button" data-motion-toggle>motion</button>',
     );
     const finish = vi.fn();
-    const view = panel.querySelector('.wm-view') as HTMLElement;
+    const view = panel.children[1]?.firstElementChild as HTMLElement;
     view.getAnimations = () => [{ finish } as unknown as Animation];
     await follow(panel, SOURCE);
 
-    screen.getByRole('button', { name: 'motion', hidden: true }).click();
+    (panel.lastElementChild as HTMLElement).click();
 
     expect(finish).toHaveBeenCalledOnce();
   });

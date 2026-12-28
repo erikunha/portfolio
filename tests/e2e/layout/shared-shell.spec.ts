@@ -92,8 +92,8 @@ test.describe('one shell on every page', () => {
     await openSectionMenu(page);
     const drawer = page.locator(DRAWER);
     await expect(drawer).toHaveClass(/is-open/);
-    for (const name of ['CV', 'DESIGN_SYSTEM', 'LINKS']) {
-      await expect(drawer.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+    for (const name of [/CV/, /Design system/, /Links/]) {
+      await expect(drawer.getByRole('link', { name })).toBeVisible();
     }
   });
 

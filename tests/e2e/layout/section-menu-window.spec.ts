@@ -1,4 +1,4 @@
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { boxOf, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
@@ -19,6 +19,7 @@ for (const viewport of PHONES) {
       await page.setViewportSize(viewport);
       await gotoSettled(page, path);
       await openSectionMenu(page);
+      await grown(page);
 
       const buttons = await boxOf(page.locator(`${DRAWER} .wm-links a`).first(), 'the buttons');
       const links = await Promise.all(
@@ -52,6 +53,12 @@ for (const viewport of PHONES) {
 const PICTURES = /\/menu-(shots|view)\//;
 const WINDOW_PICTURE = /\/menu-shots\/[\w-]+\/\w+\/\w+\/window\//;
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
+
+const grown = (page: Page) =>
+  page.waitForFunction(() => {
+    const view = document.getElementsByClassName('wm-view')[0];
+    return !!view && view.getAnimations().length === 0;
+  });
 
 for (const viewport of [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP]) {
   for (const path of ['/', '/pt']) {
@@ -94,6 +101,7 @@ for (const saveData of [false, true]) {
     const view = page.locator(`${DRAWER} .wm-view`);
     await expect.poll(() => asked).toBe(1);
     await expect(view.locator('.wm-shot[data-on] .wm-wait')).toBeVisible();
+    await grown(page);
     const before = await boxOf(view, 'the window');
     const answer = () => held.shift()?.fulfill({ contentType: 'image/svg+xml', body: PICTURE });
     await answer();
