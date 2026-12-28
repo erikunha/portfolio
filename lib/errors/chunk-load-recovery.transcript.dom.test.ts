@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushMicrotasks } from '@/__tests__/helpers/render';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { contactContent } from '@/content/contact';
@@ -11,6 +11,7 @@ import { shellChrome } from '@/content/terminal-chrome';
 import { InteractiveShell } from '@/features/ask/ui/InteractiveShell/InteractiveShell.client';
 import { ContactResult } from '@/features/contact/ui/ContactForm/ContactResult';
 import { CONTACT_STATUS } from '@/features/contact/ui/ContactForm/useContactSubmit';
+import { preloadCities } from '@/features/contact/ui/ContactTimezone/ContactTimezone.cities.fake';
 import { ContactTimezone } from '@/features/contact/ui/ContactTimezone/ContactTimezone.client';
 import {
   CHUNK_RECOVERY_STORAGE_KEY,
@@ -60,6 +61,7 @@ describe('chunk recovery on a page that holds something the reader would lose', 
     );
   }
 
+  beforeAll(preloadCities);
   beforeEach(() => {
     window.sessionStorage.clear();
     vi.stubGlobal('location', { ...window.location, reload });
