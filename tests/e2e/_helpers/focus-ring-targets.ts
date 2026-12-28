@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 
 const MIXER_ROUTE = '/';
 const LINKS_ROUTE = '/links';
@@ -27,7 +28,7 @@ export const FOCUS_RING_TARGETS: RingTarget[] = [
 ];
 
 export async function focusByKeyboard(page: Page, target: Locator): Promise<void> {
-  await target.scrollIntoViewIfNeeded();
+  await scrollToCenter(target);
   await target.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');

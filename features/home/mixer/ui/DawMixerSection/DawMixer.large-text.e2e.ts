@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 import { fitFaults } from '@/tests/e2e/_helpers/text-fit';
@@ -51,7 +52,7 @@ for (const gutter of GUTTERS) {
       await page.setViewportSize({ width: gutter.width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, '/');
       const rows = page.locator(gutter.row);
-      await rows.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(rows.first());
 
       const sides = await rows.evaluateAll((nodes) =>
         nodes.flatMap((node) => {
@@ -82,7 +83,7 @@ for (const mixer of MIXERS) {
               document.documentElement.style.fontSize = size;
             }, text);
             const root = page.getByTestId(mixer.testId);
-            await root.scrollIntoViewIfNeeded();
+            await scrollToCenter(root);
 
             const faults = await fitFaults(root, mixer);
 
@@ -111,7 +112,7 @@ test.describe('the session file name with large text @cross-browser', () => {
           document.documentElement.style.fontSize = '200%';
         });
         const header = page.getByTestId('session-header-mobile');
-        await header.scrollIntoViewIfNeeded();
+        await scrollToCenter(header);
         const name = header.locator('strong');
 
         const read = await name.evaluate((node) => {

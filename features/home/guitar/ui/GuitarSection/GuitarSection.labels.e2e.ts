@@ -1,6 +1,7 @@
 import { dawMixer } from '@/content/daw-mixer';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -41,7 +42,7 @@ for (const { name, touch, widths } of [
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           await gotoSettled(page, path);
           const section = page.locator('#sec-guitar');
-          await section.scrollIntoViewIfNeeded();
+          await scrollToCenter(section);
 
           const labels = await section.evaluate(
             (root, { running, terminal }) => {
@@ -100,7 +101,7 @@ test.describe('the mixer at normal text @cross-browser', () => {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         await gotoSettled(page, '/');
         const target = page.locator(selector).first();
-        await target.scrollIntoViewIfNeeded();
+        await scrollToCenter(target);
         const ratio = await target.evaluate((node) => {
           const style = getComputedStyle(node);
           return Number.parseFloat(style.letterSpacing) / Number.parseFloat(style.fontSize);
@@ -117,7 +118,7 @@ test.describe('the mixer at normal text @cross-browser', () => {
       await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, path);
       const level = page.locator('#sec-guitar .daw-channel-level').first();
-      await level.scrollIntoViewIfNeeded();
+      await scrollToCenter(level);
       expect(await level.ariaSnapshot()).toContain('dB');
       await expect(level.locator('.dbUnit')).toHaveCSS('clip-path', 'inset(50%)');
     });

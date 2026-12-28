@@ -1,4 +1,5 @@
 import { horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 test.use({ javaScriptEnabled: false });
@@ -133,7 +134,7 @@ test.describe('home with JavaScript off and the system asking for reduced motion
 
   test('nothing animates, because no script can offer the MOTION switch', async ({ page }) => {
     await page.goto('/');
-    await page.locator(EQ_BAR).first().scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(EQ_BAR).first());
     expect(
       await animationName(page, EQ_BAR),
       'WCAG 2.2.2: with no script there is no MOTION switch, so the system setting must stop the animation',
@@ -166,7 +167,7 @@ test.describe('home with JavaScript off and no system preference', {
 
   test('the animation is left running', async ({ page }) => {
     await page.goto('/');
-    await page.locator(EQ_BAR).first().scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(EQ_BAR).first());
     expect(await animationName(page, EQ_BAR)).not.toBe(NO_ANIMATION);
   });
 });

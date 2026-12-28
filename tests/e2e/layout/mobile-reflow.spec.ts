@@ -1,4 +1,5 @@
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Locator, test } from '@/tests/e2e/_helpers/test';
 
@@ -160,7 +161,7 @@ for (const bar of ['.shell-chrome', '.contact-chrome']) {
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: 812 });
     await gotoSettled(page, '/');
     const chrome = page.locator(bar).first();
-    await chrome.scrollIntoViewIfNeeded();
+    await scrollToCenter(chrome);
     const layout = await chrome.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const padding = Number.parseFloat(getComputedStyle(element).paddingLeft);

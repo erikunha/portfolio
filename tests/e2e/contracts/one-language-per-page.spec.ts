@@ -5,7 +5,9 @@ import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import type { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL_FORM = '[data-testid="shell-form"]';
@@ -62,17 +64,18 @@ async function sitemapPairs(request: APIRequestContext): Promise<RoutePair[]> {
   return [...pairs.values()];
 }
 
+type PendingRequests = ReturnType<typeof trackPendingRequests>;
+
 async function scrollThrough(page: Page): Promise<void> {
   for (const block of await page.locator(SCROLL_STOPS).all()) {
-    await block.scrollIntoViewIfNeeded();
+    await scrollToCenter(block);
   }
-  await page.waitForLoadState('networkidle');
 }
 
 async function runLocalCommands(page: Page): Promise<void> {
   const form = page.locator(SHELL_FORM);
   if ((await form.count()) === 0) return;
-  await form.scrollIntoViewIfNeeded();
+  await scrollToCenter(form);
   await waitForHydration(page, SHELL_FORM);
   const input = form.locator('input');
   const log = page.locator('[role="log"]');
@@ -180,9 +183,10 @@ const collect = (page: Page): Promise<Found[]> =>
     { notOurCopy: NOT_OUR_COPY, sourceCode: SOURCE_CODE },
   );
 
-async function readPage(page: Page, route: string) {
+async function readPage(page: Page, route: string, requests: PendingRequests) {
   await page.goto(route, { timeout: PAGE_TIMEOUT_MS });
   await scrollThrough(page);
+  await requests.answered();
   await runLocalCommands(page);
   return {
     found: await collect(page),

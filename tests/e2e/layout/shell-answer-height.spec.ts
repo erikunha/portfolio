@@ -1,6 +1,7 @@
 import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const REQUEST_ID = '3f1c9a2e-7b44-4d0a-9c1e-5a8d2b6f0e71';
@@ -33,7 +34,7 @@ for (const width of PHONE_AND_TABLET_WIDTHS) {
       }),
     );
     await page.goto('/');
-    await page.getByTestId('shell-form').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.getByTestId('shell-form'));
     await waitForHydration(page, '[data-testid="shell-form"]');
     await settleFrames(page);
     const section = page.locator('#sec-shell');

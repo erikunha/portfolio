@@ -2,6 +2,7 @@ import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { stripVolatileChrome } from '@/tests/e2e/_helpers/mask-volatile';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const INPUT = '[aria-label="shell command"]';
@@ -61,7 +62,7 @@ async function openShell(page: Page): Promise<void> {
   await page.goto('/');
   await page.waitForSelector('[data-testid="shell-form"]', { state: 'visible' });
   await waitForHydration(page, SHELL_FORM);
-  await page.locator(INPUT).first().scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(INPUT).first());
   await stripVolatileChrome(page);
 }
 

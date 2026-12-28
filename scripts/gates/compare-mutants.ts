@@ -358,7 +358,7 @@ function announce(result: Comparison, { log, err }: Required<MainOptions>): numb
   return EXIT_OK;
 }
 
-function strykerRun({ dir, files, report: path, interrupted }: MutantRun): Promise<void> {
+export function strykerRun({ dir, files, report: path, interrupted }: MutantRun): Promise<void> {
   return new Promise((done, fail) => {
     const child = spawn(process.execPath, [STRYKER_BIN, 'run', STRYKER_CONFIG], {
       cwd: dir,

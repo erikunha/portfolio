@@ -266,6 +266,7 @@ const KEPT_TERMS = {
     SUDO CONTACT
     DATE
     INTERACTIVE_SHELL
+    INTERACTIVE
     BIN
     SH
     bash

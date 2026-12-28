@@ -5,11 +5,11 @@ import { SITE_LOCALE, type SiteLocale } from './site-locale';
 const CONFIDENTIAL_PT = 'Confidencial';
 
 const RECEIPT_METRIC_PT: Record<string, string> = {
-  API_LATENCY: 'LATÊNCIA_DA_API',
+  API_LATENCY: 'LATÊNCIA_API',
   BUNDLE_CSS: 'CSS_DO_BUNDLE',
   INITIAL_LOAD: 'CARGA_INICIAL',
   CONVERSION: 'CONVERSÃO',
-  RELEASE_TIME: 'TEMPO_DE_RELEASE',
+  RELEASE_TIME: 'TEMPO_RELEASE',
 };
 
 const CREDENTIAL_KEY_PT: Record<string, string> = {

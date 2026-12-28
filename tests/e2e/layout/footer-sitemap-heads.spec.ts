@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const DESKTOP_WIDTHS = [WIDTH.DESKTOP, WIDTH.DESKTOP_WIDE] as const;
@@ -14,7 +15,7 @@ for (const path of HOMES) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.goto(path);
       const groups = page.locator('.sitemap .sm-group');
-      await groups.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(groups.first());
       const unreadable = await groups.evaluateAll(
         (columns, slack) =>
           columns.flatMap((column) => {

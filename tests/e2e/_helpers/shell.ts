@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { RECEIPT_VIEW } from '@/features/ask/ui/InteractiveShell/receipt-view';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { waitForHydration } from './hydration';
 
 export const SHELL_SELECTOR = {
@@ -26,7 +27,7 @@ export function shellCopy(locale: SiteLocale = SITE_LOCALE.en) {
 
 export async function openShell(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
-  await page.getByTestId('shell-form').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.getByTestId('shell-form'));
   await waitForHydration(page, SHELL_SELECTOR.form);
 }
 
