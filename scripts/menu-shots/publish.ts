@@ -161,8 +161,8 @@ async function stageText(name: string, content: string): Promise<string> {
   return file;
 }
 
-function githubRelease(repository: string): Release {
-  const releaseId = async () => {
+export function githubRelease(repository: string): Release {
+  const findOrCreate = async () => {
     const tags = lines(
       await gh('api', '--paginate', `repos/${repository}/releases`, '--jq', '.[].tag_name'),
     );
@@ -174,6 +174,12 @@ function githubRelease(repository: string): Release {
     }
     return (await gh('api', `repos/${repository}/releases/tags/${RELEASE}`, '--jq', '.id')).trim();
   };
+  let known: Promise<string> | undefined;
+  const releaseId = () =>
+    (known ??= findOrCreate().catch((error: unknown) => {
+      known = undefined;
+      throw error;
+    }));
   return {
     async assets() {
       const id = await releaseId();
