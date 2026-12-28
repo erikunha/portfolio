@@ -9,36 +9,61 @@ const ADDRESSED = SECTION_ID.projects;
 const LEFT_AT = SECTION_ID.career;
 const WAITING_SHELL = '[data-testid="shell-loading"]';
 const REVEAL = 'bound $RV';
-const HELD_AFTER_LOAD_MS = 1500;
+const STEP_MS = 100;
 const STILL_FRAMES = 30;
 const TOLERANCE_PX = 2;
 const READER_MOVES_PX = 300;
 
-async function holdStreamedContent(page: Page): Promise<void> {
+type Held = { waiting: boolean };
+
+async function revealAfterLoad(page: Page, readerMovesPx: number): Promise<void> {
   await page.addInitScript(
-    ([reveal, heldMs]) => {
+    ([reveal, stepMs, movesPx, waitingShell]) => {
       const later = window.setTimeout.bind(window);
-      const afterLoad = (show: () => void) => {
-        if (document.readyState === 'complete') later(show, heldMs);
-        else window.addEventListener('load', () => later(show, heldMs));
+      const frame = window.requestAnimationFrame.bind(window);
+      const held: (() => void)[] = [];
+      let released = false;
+      const hold = (show: () => void) => {
+        if (released) show();
+        else held.push(show);
         return 0;
       };
-      const frame = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (callback) =>
-        callback.name === reveal ? afterLoad(() => callback(performance.now())) : frame(callback);
+        callback.name === reveal ? hold(() => callback(performance.now())) : frame(callback);
       window.setTimeout = ((callback: () => void, ...rest: [number?]) =>
         callback.name === reveal
-          ? afterLoad(callback)
+          ? hold(callback)
           : later(callback, ...rest)) as typeof window.setTimeout;
+      const release = () => {
+        const waiting = document.querySelector(waitingShell) !== null;
+        Object.assign(window, { heldContent: { waiting } });
+        released = true;
+        for (const show of held) show();
+      };
+      window.addEventListener('load', () =>
+        later(() => {
+          if (movesPx) window.scrollBy({ top: movesPx, behavior: 'instant' });
+          later(release, stepMs);
+        }, stepMs),
+      );
     },
-    [REVEAL, HELD_AFTER_LOAD_MS] as const,
+    [REVEAL, STEP_MS, readerMovesPx, WAITING_SHELL] as const,
   );
+}
+
+async function heldContent(page: Page): Promise<Held> {
+  const held = await page.waitForFunction(
+    () => (window as unknown as { heldContent?: Held }).heldContent,
+  );
+  await expect(page.locator(WAITING_SHELL)).toHaveCount(0);
+  await settleFrames(page, STILL_FRAMES);
+  return (await held.jsonValue()) as Held;
 }
 
 const topOf = (page: Page) =>
   page.locator(`#${LEFT_AT}`).evaluate((section) => section.getBoundingClientRect().top);
 
-async function leaveAndReturn(page: Page): Promise<number> {
+async function leaveAndReturn(page: Page, readerMovesPx: number): Promise<number> {
   await freezeMotion(page);
   await page.setViewportSize(VIEWPORTS.DESKTOP);
   await page.goto(localizedPath(SITE_LOCALE.en, READING_PATHS.cv));
@@ -50,39 +75,31 @@ async function leaveAndReturn(page: Page): Promise<number> {
   await settleFrames(page, STILL_FRAMES);
   const left = await topOf(page);
 
-  await holdStreamedContent(page);
+  await revealAfterLoad(page, readerMovesPx);
   await page.goBack();
   await page.goForward();
-  await page.waitForLoadState('load');
-  await expect(page.locator(WAITING_SHELL)).toHaveCount(1);
   return left;
 }
 
 test('content that arrives after Forward does not move the reader', {
   tag: '@cross-browser',
 }, async ({ page }) => {
-  const left = await leaveAndReturn(page);
+  const left = await leaveAndReturn(page, 0);
 
-  await expect(page.locator(WAITING_SHELL)).toHaveCount(0);
-  await settleFrames(page, STILL_FRAMES);
+  const held = await heldContent(page);
 
+  expect(held.waiting).toBe(true);
   expect(Math.abs((await topOf(page)) - left)).toBeLessThanOrEqual(TOLERANCE_PX);
 });
 
 test('content that arrives after Forward leaves a reader who moved alone', {
   tag: '@cross-browser',
 }, async ({ page }) => {
-  await leaveAndReturn(page);
-  await settleFrames(page);
-  const moved = await page.evaluate((by) => {
-    window.scrollBy({ top: by, behavior: 'instant' });
-    return window.scrollY;
-  }, READER_MOVES_PX);
-  await expect(page.locator(WAITING_SHELL)).toHaveCount(1);
+  const left = await leaveAndReturn(page, READER_MOVES_PX);
 
-  await expect(page.locator(WAITING_SHELL)).toHaveCount(0);
-  await settleFrames(page, STILL_FRAMES);
+  const held = await heldContent(page);
 
-  const kept = await page.evaluate(() => window.scrollY);
-  expect(Math.abs(kept - moved)).toBeLessThan(READER_MOVES_PX / 2);
+  expect(held.waiting).toBe(true);
+  const moved = left - (await topOf(page));
+  expect(Math.abs(moved - READER_MOVES_PX)).toBeLessThan(READER_MOVES_PX / 2);
 });
