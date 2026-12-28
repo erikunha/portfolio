@@ -47,6 +47,7 @@ describe('contact form: submitting state', () => {
 
     expect(form?.getAttribute('aria-busy')).toBe('true');
     const submitBtn = screen.getByRole('button', { name: englishCopy.form.submitting });
+    expect(submitBtn).toHaveAttribute('aria-busy', 'true');
     expect(submitBtn).toBeEnabled();
     expect(submitBtn).toHaveAttribute('aria-disabled', 'true');
     expect(submitBtn).toHaveFocus();
@@ -148,6 +149,7 @@ describe('contact validation and retention', () => {
       await user.click(link);
       expect(document.activeElement).toBe(input);
     }
+    expect(window.location.hash).toBe('');
     const filledUser = await fillValidForm(container);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(container.querySelector('[aria-invalid="true"]')).toBeNull();
