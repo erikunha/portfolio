@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { TerminalChromeBar } from '@/components/TerminalChromeBar';
-import { SHELL_RESPONSE_LANG } from '@/content/shell-commands';
+import type { ShellStates } from '@/content/shell-states.schema';
 import {
   fillShellState,
   ShellCommand,
@@ -33,6 +33,7 @@ import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';
 import { ShellEmail } from './ShellEmail';
 import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
+import { loadShellAnswers } from './shell-answers.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
 import { TypedAnswerLine } from './TypedAnswerLine.client';
@@ -50,11 +51,12 @@ type Prompt = ReturnType<typeof usePrompt>;
 type DraftLine<T extends Line = Line> = T extends unknown ? Omit<T, 'id'> : never;
 
 type CommandActions = {
-  print: (line: DraftLine) => void;
+  print: (line: DraftLine, after?: number) => number;
   announce: (text: string) => void;
   follow: () => void;
   clear: () => void;
   runPrivacy: ReturnType<typeof usePrivacyCommands>;
+  runLocal: (name: string, askedBy: number) => void;
 };
 
 function welcomeLines(ui: ShellUi, nextId: () => number): Line[] {
@@ -70,6 +72,34 @@ function forgottenLines(ui: ShellUi, nextId: () => number, questions: number): L
     { id: nextId(), kind: ShellLineKind.Output, text: ui.conversationForgotten },
     { id: nextId(), kind: ShellLineKind.Info, text: count },
   ];
+}
+
+function createLocalRunner(
+  locale: SiteLocale,
+  { ui, states }: { ui: ShellUi; states: ShellStates },
+  { print, announce }: Pick<CommandActions, 'print' | 'announce'>,
+  clears: RefObject<number>,
+) {
+  return (name: string, askedBy: number) => {
+    const clearsWhenAsked = clears.current;
+    const reply = (line: DraftLine, spoken: string) => {
+      if (clears.current !== clearsWhenAsked) return;
+      print(line, askedBy);
+      announce(spoken);
+    };
+    const fail = () =>
+      reply(
+        { kind: ShellLineKind.Error, text: states.answersUnavailable },
+        states.answersUnavailable,
+      );
+    loadShellAnswers(locale)
+      .then((answers) => {
+        const found = answers.find((entry) => entry.commands.includes(name));
+        if (found) reply({ kind: found.kind, text: found.text }, ui.commandComplete);
+        else fail();
+      })
+      .catch(fail);
+  };
 }
 
 function usePrompt() {
@@ -167,7 +197,7 @@ function createCommandRunner(
     actions.follow();
     prompt.commands.record(command, !fromField);
     window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
-    print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
+    const askedBy = print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
     prompt.reset(raw);
     if (parsed.kind === ShellInputKind.Privacy) {
       void actions.runPrivacy(parsed.privacy);
@@ -177,12 +207,10 @@ function createCommandRunner(
       void stream.start(parsed.question, command);
       return;
     }
-    if (parsed.kind === ShellInputKind.Clear) actions.clear();
-    else {
-      const { kind, text } = parsed.response;
-      print({ kind, text, lang: SHELL_RESPONSE_LANG });
-    }
-    announce(parsed.kind === ShellInputKind.Clear ? ui.cleared : ui.commandComplete);
+    if (parsed.kind === ShellInputKind.Clear) {
+      actions.clear();
+      announce(ui.cleared);
+    } else actions.runLocal(parsed.name, askedBy);
     prompt.focus();
   };
 }
@@ -298,6 +326,7 @@ export function InteractiveShell({
   const states = shellStates[locale];
   const accuracyId = useId();
   const lineId = useRef(0);
+  const clearsRef = useRef(0);
   const nextId = () => ++lineId.current;
   const [history, dispatch] = useReducer(transcriptReducer, undefined, () =>
     welcomeLines(ui, nextId),
@@ -333,13 +362,19 @@ export function InteractiveShell({
   });
   const feed = useFeed(history, stream.typedFrom);
   const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
+  const print: CommandActions['print'] = (line, after) => {
+    const id = nextId();
+    dispatch({ type: TranscriptAction.Append, after, lines: [{ id, ...line }] });
+    return id;
+  };
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
-    print: (line) =>
-      dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] }),
+    print,
+    runLocal: createLocalRunner(locale, { ui, states }, { print, announce }, clearsRef),
     follow: feed.follow,
     clear: () => {
+      clearsRef.current += 1;
       stream.leaveConversation();
       dispatch({ type: TranscriptAction.Clear, lines: welcomeLines(ui, nextId) });
     },

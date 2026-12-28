@@ -31,7 +31,7 @@ const systemTakes = (pt: boolean): z.input<typeof HottestTakeSchema>[] => [
     num: '03.',
     placement: TAKE_PLACEMENT.home,
     order: 3,
-    category: 'TEST',
+    category: pt ? 'TESTE' : 'TEST',
     thesis: pt
       ? 'A pirâmide de testes está errada para frontends B2C.'
       : 'The testing pyramid is wrong for B2C frontends.',
@@ -58,7 +58,7 @@ const practiceTakes = (pt: boolean): z.input<typeof HottestTakeSchema>[] => [
     num: '09.',
     placement: TAKE_PLACEMENT.home,
     order: 4,
-    category: 'AI',
+    category: pt ? 'IA' : 'AI',
     thesis: pt
       ? 'Spec-first é a única forma disciplinada de entregar com LLMs e agentes.'
       : 'Spec-first is the only disciplined way to ship with LLMs and agents.',
@@ -70,7 +70,7 @@ const practiceTakes = (pt: boolean): z.input<typeof HottestTakeSchema>[] => [
     num: '10.',
     placement: TAKE_PLACEMENT.home,
     order: 5,
-    category: 'DATA',
+    category: pt ? 'DADOS' : 'DATA',
     thesis: pt
       ? 'Corte 95% do tempo de resposta do backend antes de pensar em cache.'
       : 'Cut backend response time by 95% before you reach for a cache.',

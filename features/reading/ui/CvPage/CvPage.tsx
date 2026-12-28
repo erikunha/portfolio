@@ -19,7 +19,9 @@ function Rows({ rows }: { rows: { key: string; label: string; value: string }[] 
     <ul className="reading-rows">
       {rows.map((row) => (
         <li key={row.key}>
-          <span className="reading-row-key">{row.label}</span>
+          <span className="reading-row-key">
+            <KeepTail>{row.label}</KeepTail>
+          </span>
           <span className="reading-row-value">
             <KeepTail>{row.value}</KeepTail>
           </span>

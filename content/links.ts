@@ -1,4 +1,5 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
+import { aiStack } from './display-labels';
 import { type LinksContent, LinksContentSchema } from './links.schema';
 import { profile, profilePresentation, profileStack } from './profile';
 import { SITE_LOCALE } from './site-locale';
@@ -24,7 +25,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     taglines: {
       pt: [
         profilePresentation[SITE_LOCALE.pt].headline,
-        'AI Engineering na prática',
+        'Engenharia de IA na prática',
         'Carreira internacional para devs',
       ],
       en: [
@@ -37,7 +38,10 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       pt: `${profilePresentation[SITE_LOCALE.pt].country} · remoto (${profile.currentEmployer.name}, Nova York)`,
       en: `${profilePresentation[SITE_LOCALE.en].country} · remote (${profile.currentEmployer.name}, New York)`,
     },
-    stack: profileStack.all.join(LINKS_STACK_SEPARATOR),
+    stack: {
+      pt: [...profileStack.core, ...aiStack[SITE_LOCALE.pt]].join(LINKS_STACK_SEPARATOR),
+      en: profileStack.all.join(LINKS_STACK_SEPARATOR),
+    },
   },
   channel: {
     id: 'UCZ1P4Pqpo-j_uAHaIc_pGrA',
@@ -47,7 +51,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   upcoming: {
     label: { pt: 'próximo vídeo', en: 'next video' },
     topic: {
-      pt: 'canal novo · AI engineering e carreira internacional para devs',
+      pt: 'canal novo · Engenharia de IA e carreira internacional para devs',
       en: 'new channel · AI engineering and going global as a dev',
     },
     slot: { pt: 'em breve', en: 'soon' },
@@ -55,8 +59,8 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   playlists: [
     {
       id: 'ai-engineering',
-      tag: 'AI',
-      title: { pt: 'AI Engineering na prática', en: 'AI engineering, hands-on' },
+      tag: { pt: 'IA', en: 'AI' },
+      title: { pt: 'Engenharia de IA na prática', en: 'AI engineering, hands-on' },
       description: {
         pt: 'Agentes, Claude/Codex, context engineering, workflows.',
         en: 'Agents, Claude/Codex, context engineering, workflows.',
@@ -64,7 +68,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     },
     {
       id: 'carreira-internacional',
-      tag: 'INTL',
+      tag: { pt: 'INTL', en: 'INTL' },
       title: { pt: 'Carreira internacional para devs', en: 'Going global as a dev' },
       description: {
         pt: 'Remoto para EUA, Malta e Canadá: processos, salários e vida fora.',
@@ -120,6 +124,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       one: { pt: 'visualização', en: 'view' },
       other: { pt: 'visualizações', en: 'views' },
     },
+    portugueseVideoNote: { pt: 'Vídeo em português.', en: 'Video in Portuguese.' },
     latestHeading: { pt: 'últimos vídeos', en: 'latest videos' },
     historyCommand: 'history -5',
     thumbPlaceholder: { pt: 'último vídeo · 16:9', en: 'latest video · 16:9' },
@@ -162,7 +167,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   },
   meta: {
     title: {
-      pt: 'Erik Cunha · AI Engineering e carreira internacional',
+      pt: 'Erik Cunha · Engenharia de IA e carreira internacional',
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {

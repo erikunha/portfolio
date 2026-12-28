@@ -30,8 +30,8 @@ describe.each(SITE_LOCALES)('links metadata (%s)', (locale) => {
   });
 
   it('twitter image carries alt and size like the open graph image', () => {
-    expect(metadata.twitter?.images).toEqual([ogImage(metadata.title as string)]);
-    expect(metadata.openGraph?.images).toEqual([ogImage(metadata.title as string)]);
+    expect(metadata.twitter?.images).toEqual([ogImage(metadata.title as string, locale)]);
+    expect(metadata.openGraph?.images).toEqual([ogImage(metadata.title as string, locale)]);
   });
 
   it('keeps the profile type and the summary card', () => {

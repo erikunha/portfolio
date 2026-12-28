@@ -6,6 +6,7 @@ import { pctToDb } from './pct-to-db';
 
 interface FaderDbProps {
   decibelUnit: string;
+  numberLang?: string;
   loudnessLabel: string;
   peakLabel: string;
   initialPct: number;
@@ -16,6 +17,7 @@ interface FaderDbProps {
 
 export function FaderDbIsland({
   decibelUnit,
+  numberLang,
   loudnessLabel,
   peakLabel,
   initialPct,
@@ -27,11 +29,11 @@ export function FaderDbIsland({
 
   const handlePctChange = (newPct: number) => {
     if (dbRef.current) {
-      dbRef.current.textContent = pctToDb(newPct);
+      dbRef.current.textContent = pctToDb(newPct, numberLang);
     }
   };
 
-  const handleAriaValueText = (pct: number) => `${pctToDb(pct)} ${decibelUnit}`;
+  const handleAriaValueText = (pct: number) => `${pctToDb(pct, numberLang)} ${decibelUnit}`;
 
   return (
     <>
@@ -46,7 +48,7 @@ export function FaderDbIsland({
       </div>
       <div className="daw-channel-level tabular-nums tracking-xs leading-ratio-1-1 text-xs max-md:text-sm text-signal-400 text-right">
         <span ref={dbRef} className="dbValue">
-          {pctToDb(initialPct)}
+          {pctToDb(initialPct, numberLang)}
         </span>
         <span className="dbUnit">{decibelUnit}</span>
         {footer ? (

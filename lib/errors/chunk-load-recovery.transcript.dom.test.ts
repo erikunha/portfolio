@@ -5,7 +5,7 @@ import { flushMicrotasks } from '@/__tests__/helpers/render';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { contactContent } from '@/content/contact';
 import { errorsClientContent } from '@/content/errors-client';
-import { shellUi } from '@/content/shell-ui';
+import { shellAnswersPath, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
 import { InteractiveShell } from '@/features/ask/ui/InteractiveShell/InteractiveShell.client';
@@ -51,11 +51,12 @@ describe('chunk recovery on a page that holds something the reader would lose', 
   function answering(body: ReadableStream<Uint8Array> | string) {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) =>
-        init?.method === 'HEAD'
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === shellAnswersPath(SITE_LOCALE.en)) return Response.json([]);
+        return init?.method === 'HEAD'
           ? new Response(null, { status: HTTP_NOT_FOUND })
-          : new Response(body, { status: 200 }),
-      ),
+          : new Response(body, { status: 200 });
+      }),
     );
   }
 

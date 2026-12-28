@@ -15,10 +15,12 @@ import { askFacts, OVERVIEW_STACK_LINE_PT } from './ask-facts';
 import { HIRING_ANSWER_EXAMPLE } from './hiring-reasons';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
-import SHELL_RESPONSES from './shell-commands';
+import { shellResponses } from './shell-commands';
 import { ShellCommand, shellUi } from './shell-ui';
 import { SITE_LOCALE } from './site-locale';
 import { social } from './social';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 const MATRIX_CASES = Array.from(
   { length: 34 },

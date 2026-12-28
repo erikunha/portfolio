@@ -331,6 +331,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-prompt-baseline.ts',
   'scripts/ci/hash-word.ts',
   'scripts/codegen/og-image-record.json',
+  'scripts/codegen/og-image-record-pt.json',
   'scripts/gates/gitleaks-staged.ts',
   'scripts/gates/harness-size.json',
   'scripts/boundaries/',

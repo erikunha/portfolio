@@ -7,7 +7,9 @@ export function CommandText({ children }: { children: string }) {
     // biome-ignore lint/suspicious/noArrayIndexKey: the words come from one fixed string and never reorder
     <Fragment key={position}>
       {position > 0 ? WORD_BREAK : null}
-      <span className="cmd-word">{word}</span>
+      <span className="cmd-word" translate="no">
+        {word}
+      </span>
     </Fragment>
   ));
 }

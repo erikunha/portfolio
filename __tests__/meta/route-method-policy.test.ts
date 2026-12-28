@@ -21,6 +21,7 @@ const POLICY: Policy = {
   'api/psi-refresh/route.ts': ['GET'],
   'api/status/route.ts': ['GET'],
   'api/vitals/route.ts': ['POST'],
+  'shell-answers/[locale]/route.ts': ['GET'],
 };
 
 const HTTP_METHODS = new Set(['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT']);

@@ -21,6 +21,19 @@ export const credentials: Credential[] = z.array(CredentialSchema).parse([
   },
 ]);
 
+const CREDENTIAL_PT: Record<string, Partial<Credential>> = {
+  ANGULAR_DEVELOPER: { badge: 'CERTIFICADO' },
+  ENGLISH: { evidence: 'proficiência em inglês' },
+  INTL_DEGREE: { badge: 'VERIFICADO_PELA_WES' },
+};
+
+export const localizedCredentials: Record<SiteLocale, Credential[]> = {
+  [SITE_LOCALE.en]: credentials,
+  [SITE_LOCALE.pt]: credentials.map((entry) =>
+    CredentialSchema.parse({ ...entry, ...CREDENTIAL_PT[entry.label] }),
+  ),
+};
+
 export const SCHEMA_CREDENTIAL_CATEGORY = 'certification';
 
 export const credentialSchemaOrg: Record<string, { name: string; issuer: string }> = {

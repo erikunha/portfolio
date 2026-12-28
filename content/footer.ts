@@ -91,7 +91,7 @@ const siteMapGroupsFor = (locale: SiteLocale) => {
       links: [
         { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
         { label: 'DESIGN_SYSTEM', href: '/design-system' },
-        { label: 'LINK_IN_BIO', href: LINKS_PATH[locale] },
+        { label: pt ? 'LINK_NA_BIO' : 'LINK_IN_BIO', href: LINKS_PATH[locale] },
         { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv') },
         { label: pt ? 'PRIVACIDADE' : 'PRIVACY', href: localizedPath(locale, '/privacy') },
       ],

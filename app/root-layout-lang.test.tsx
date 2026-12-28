@@ -1,6 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { profilePresentation } from '@/content/profile';
+import {
+  SITE_HTML_LANG,
+  SITE_LOCALE,
+  SITE_OG_LOCALE,
+  type SiteLocale,
+} from '@/content/site-locale';
 
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) }));
 vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
@@ -28,9 +34,12 @@ describe('root layouts', () => {
     });
   }
 
-  it('both root layouts publish the same site metadata', async () => {
-    const en = await LAYOUTS[SITE_LOCALE.en]();
-    const pt = await LAYOUTS[SITE_LOCALE.pt]();
-    expect(pt.metadata).toBe(en.metadata);
-  });
+  it.each(Object.values(SITE_LOCALE))(
+    'the %s root layout publishes the metadata of its own language',
+    async (locale) => {
+      const { metadata } = await LAYOUTS[locale]();
+      expect(metadata?.openGraph).toMatchObject({ locale: SITE_OG_LOCALE[locale] });
+      expect(metadata?.description).toBe(profilePresentation[locale].metaDescription);
+    },
+  );
 });

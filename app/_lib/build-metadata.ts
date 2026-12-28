@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { ogImage, SITE_NAME } from '@/content/seo';
-import { localeAlternates, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-locale';
+import {
+  localeAlternates,
+  SITE_LOCALE,
+  SITE_OG_LOCALE,
+  type SiteLocale,
+} from '@/content/site-locale';
 import { social } from '@/content/social';
 
 export type HreflangInput = {
@@ -42,6 +47,10 @@ const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
 const alternateOgLocales = (ogLocale: string): string[] =>
   Object.values(SITE_OG_LOCALE).filter((locale) => locale !== ogLocale);
 
+const localeOfOgLocale = (ogLocale: string): SiteLocale =>
+  Object.values(SITE_LOCALE).find((locale) => SITE_OG_LOCALE[locale] === ogLocale) ??
+  SITE_LOCALE.en;
+
 export function buildPageMetadata({
   title,
   description,
@@ -50,6 +59,7 @@ export function buildPageMetadata({
   ogType = 'website',
   hreflang,
 }: PageMetadataInput): Metadata {
+  const image = ogImage(title, localeOfOgLocale(ogLocale));
   return {
     title,
     description,
@@ -63,8 +73,8 @@ export function buildPageMetadata({
       title,
       description,
       siteName: SITE_NAME,
-      images: [ogImage(title)],
+      images: [image],
     },
-    twitter: { card: 'summary_large_image', title, description, images: [ogImage(title)] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
