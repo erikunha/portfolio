@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { boxOf, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -69,9 +70,10 @@ for (const viewport of [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP]) {
       page.on('request', (request) => {
         if (PICTURES.test(request.url())) asked.push(request.url());
       });
+      const requests = trackPendingRequests(page);
       await page.setViewportSize(viewport);
       await gotoSettled(page, path);
-      await page.waitForLoadState('networkidle');
+      await requests.answered();
 
       expect(asked).toEqual([]);
       await expect(
@@ -85,6 +87,7 @@ for (const saveData of [false, true]) {
   test(`pictures arrive one at a time, saving data ${saveData ? 'on' : 'off'}`, async ({
     page,
   }) => {
+    const requests = trackPendingRequests(page);
     const held: Route[] = [];
     let asked = 0;
     await page.route(WINDOW_PICTURE, (route) => {
@@ -112,7 +115,7 @@ for (const saveData of [false, true]) {
     await page.keyboard.press('Escape');
     await expect(page.locator(DRAWER)).toBeHidden();
     await answer();
-    await page.waitForLoadState('networkidle');
+    await requests.answered();
     expect(asked).toBe(saveData ? 1 : 2);
   });
 }

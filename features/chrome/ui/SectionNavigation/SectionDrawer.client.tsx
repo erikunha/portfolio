@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
 import type { SectionId } from '@/content/section-registry';
 import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';

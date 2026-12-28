@@ -8,7 +8,8 @@ import {
   rulesWithResolvedSelector,
 } from '@/__tests__/helpers/css-rules';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { HIRE_ACCESSIBLE_NAME, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
+import { HIRE_ACCESSIBLE_NAME } from '@/content/nav';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { SectionNavigationProvider } from '@/features/chrome/ui/SectionNavigation';
