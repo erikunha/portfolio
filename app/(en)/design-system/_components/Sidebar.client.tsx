@@ -1,14 +1,6 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import {
-  DS_DRAWER_NAV_LABEL,
-  DS_HOME_LINK,
-  DS_NAV_GROUPS,
-  DS_NAV_ID,
-  DS_NOSCRIPT_NAV_LABEL,
-  DS_PAGES_LIST_LABEL,
-  dsPagerSlugForPathname,
-} from './ds-nav';
+import type { DsNav, DsPager } from './ds-nav';
 import { Pager } from './Pager';
 
 function isCurrentPage(pathname: string, href: string): boolean {
@@ -16,24 +8,25 @@ function isCurrentPage(pathname: string, href: string): boolean {
 }
 
 type DsNavLinksProps = {
+  nav: DsNav;
   currentPath: string;
   groupIdPrefix: string;
   withHome?: boolean;
 };
 
-function DsNavLinks({ currentPath, groupIdPrefix, withHome = true }: DsNavLinksProps) {
+function DsNavLinks({ nav, currentPath, groupIdPrefix, withHome = true }: DsNavLinksProps) {
   return (
     <>
       {withHome ? (
         <ul className="ds-nav-home">
           <li>
-            <a href={DS_HOME_LINK.href} className="ds-nav-item">
-              {DS_HOME_LINK.label}
+            <a href={nav.home.href} className="ds-nav-item">
+              {nav.home.label}
             </a>
           </li>
         </ul>
       ) : null}
-      {DS_NAV_GROUPS.map(({ id, title, links }) => (
+      {nav.groups.map(({ id, title, links }) => (
         <div key={id} className="contents">
           {title ? (
             <p className="ds-nav-group-title" id={`${groupIdPrefix}${id}`}>
@@ -41,7 +34,7 @@ function DsNavLinks({ currentPath, groupIdPrefix, withHome = true }: DsNavLinksP
             </p>
           ) : null}
           <ul
-            aria-label={title ? undefined : DS_PAGES_LIST_LABEL}
+            aria-label={title ? undefined : nav.pagesListLabel}
             aria-labelledby={title ? `${groupIdPrefix}${id}` : undefined}
           >
             {links.map(({ href, label }) => (
@@ -62,41 +55,41 @@ function DsNavLinks({ currentPath, groupIdPrefix, withHome = true }: DsNavLinksP
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ nav }: { nav: DsNav }) {
   const pathname = usePathname();
 
   return (
-    <nav id={DS_NAV_ID} tabIndex={-1} aria-label="Design system" className="ds-sidebar">
-      <DsNavLinks currentPath={pathname} groupIdPrefix="nav-g-" />
+    <nav id={nav.id} tabIndex={-1} aria-label={nav.label} className="ds-sidebar">
+      <DsNavLinks nav={nav} currentPath={pathname} groupIdPrefix="nav-g-" />
     </nav>
   );
 }
 
-export function DsDrawerNav() {
+export function DsDrawerNav({ nav }: { nav: DsNav }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label={DS_DRAWER_NAV_LABEL} className="ds-drawer-nav">
-      <DsNavLinks currentPath={pathname} groupIdPrefix="drawer-nav-g-" withHome={false} />
+    <nav aria-label={nav.drawerLabel} className="ds-drawer-nav">
+      <DsNavLinks nav={nav} currentPath={pathname} groupIdPrefix="drawer-nav-g-" withHome={false} />
     </nav>
   );
 }
 
-export function DsNavNoScript() {
+export function DsNavNoScript({ nav }: { nav: DsNav }) {
   const pathname = usePathname();
 
   return (
     <noscript>
-      <nav aria-label={DS_NOSCRIPT_NAV_LABEL} className="ds-sidebar ds-sidebar-nojs">
-        <DsNavLinks currentPath={pathname} groupIdPrefix="nojs-nav-g-" />
+      <nav aria-label={nav.noscriptLabel} className="ds-sidebar ds-sidebar-nojs">
+        <DsNavLinks nav={nav} currentPath={pathname} groupIdPrefix="nojs-nav-g-" />
       </nav>
     </noscript>
   );
 }
 
-export function PagerNav() {
+export function PagerNav({ pager }: { pager: DsPager }) {
   const pathname = usePathname();
-  const slug = dsPagerSlugForPathname(pathname);
-  if (slug === null) return null;
-  return <Pager slug={slug} />;
+  const page = pager.pages.find(({ href }) => href === pathname);
+  if (!page) return null;
+  return <Pager slug={page.slug} pager={pager} />;
 }

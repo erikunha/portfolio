@@ -6,7 +6,7 @@ export const DS_ROOT_PATH = '/design-system';
 export const DS_NAV_ID = 'ds-nav';
 export const DS_SKIP_NAV_LABEL = 'Skip to design system navigation';
 
-export const DS_HOME_LINK: NavLink = { href: '/', label: 'HOME' };
+const DS_HOME_LINK: NavLink = { href: '/', label: 'HOME' };
 
 export const DS_NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -52,10 +52,11 @@ export const DS_ROUTES: readonly string[] = DS_NAV_GROUPS.flatMap((group) =>
   group.links.map((link) => link.href),
 );
 
-export const DS_DRAWER_NAV_LABEL = 'Design system menu';
-export const DS_NOSCRIPT_NAV_LABEL = 'Design system pages without scripting';
+const DS_SIDEBAR_LABEL = 'Design system';
+const DS_DRAWER_NAV_LABEL = 'Design system menu';
+const DS_NOSCRIPT_NAV_LABEL = 'Design system pages without scripting';
 
-export const DS_PAGES_LIST_LABEL = 'Design system pages';
+const DS_PAGES_LIST_LABEL = 'Design system pages';
 
 export type DsPagerPage = { slug: string; href: string; label: string };
 
@@ -73,16 +74,43 @@ export const DS_PAGER: readonly DsPagerPage[] = (
   label: titleCase(label),
 }));
 
-export const DS_PAGER_PREV_LABEL = 'Previous: ';
-export const DS_PAGER_NEXT_LABEL = 'Next: ';
+const DS_PAGER_PREV_LABEL = 'Previous: ';
+const DS_PAGER_NEXT_LABEL = 'Next: ';
 
-export const DS_PAGER_NAV_LABEL = 'Pagination';
+const DS_PAGER_NAV_LABEL = 'Pagination';
 
-export function dsPagerSlugForPathname(pathname: string | null): string | null {
-  if (pathname === null) return null;
-  if (pathname === DS_ROOT_PATH) return '';
-  const prefix = `${DS_ROOT_PATH}/`;
-  if (!pathname.startsWith(prefix)) return null;
-  const rest = pathname.slice(prefix.length);
-  return DS_PAGER.some((page) => page.slug === rest) ? rest : null;
-}
+export type DsNav = {
+  id: string;
+  label: string;
+  drawerLabel: string;
+  noscriptLabel: string;
+  pagesListLabel: string;
+  home: NavLink;
+  groups: readonly NavGroup[];
+  pager: DsPager;
+};
+
+export type DsPager = {
+  label: string;
+  prevLabel: string;
+  nextLabel: string;
+  pages: readonly DsPagerPage[];
+};
+
+export const DS_PAGER_COPY: DsPager = {
+  label: DS_PAGER_NAV_LABEL,
+  prevLabel: DS_PAGER_PREV_LABEL,
+  nextLabel: DS_PAGER_NEXT_LABEL,
+  pages: DS_PAGER,
+};
+
+export const DS_NAV: DsNav = {
+  id: DS_NAV_ID,
+  label: DS_SIDEBAR_LABEL,
+  drawerLabel: DS_DRAWER_NAV_LABEL,
+  noscriptLabel: DS_NOSCRIPT_NAV_LABEL,
+  pagesListLabel: DS_PAGES_LIST_LABEL,
+  home: DS_HOME_LINK,
+  groups: DS_NAV_GROUPS,
+  pager: DS_PAGER_COPY,
+};

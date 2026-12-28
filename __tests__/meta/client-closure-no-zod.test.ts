@@ -18,6 +18,7 @@ const TEST_FILE = /\.(test|spec|e2e)\.(ts|tsx)$/;
 const FORBIDDEN_FILES = new Set(['content/schemas.ts', 'content/perf-receipts.ts']);
 const ZOD_SPECIFIER = /^zod(\/|$)/;
 const SITE_WIDE_COPY_FILES = new Set(['content/nav.ts', 'content/section-registry.ts']);
+const SERVER_NAV_TABLE = 'app/(en)/design-system/_components/ds-nav.ts';
 const ON_ERROR_ROOT = 'app/_composition/RouteErrorPage.client.tsx';
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const CLIENT_ENTRY_FILES = ['instrumentation-client.ts'];
@@ -322,6 +323,13 @@ describe('client bundle closure', () => {
     expect(
       siteWideCopyChains('.', roots),
       'a first-load client file pulls in the registry: move the value it needs to a leaf content module',
+    ).toEqual([]);
+  });
+
+  it('keeps the design system nav table out of every client chunk', () => {
+    expect(
+      importChains('.', clientRoots('.'), new Set([SERVER_NAV_TABLE])),
+      'a client file pulls in the design system nav table: pass it from the layout as a prop',
     ).toEqual([]);
   });
 });
