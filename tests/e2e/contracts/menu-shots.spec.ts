@@ -55,10 +55,13 @@ test('a published picture is as sharp as a capture at its final size', async ({
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'the capture runs in Chromium only');
   test.setTimeout(CAPTURE_TIMEOUT_MS);
-  const { published, upscaled, poor } = await sharpness(browser);
-  console.log(`sharpness dB published ${published} upscaled ${upscaled} quality30 ${poor}`);
+  const { published, upscaled, lowest, poor } = await sharpness(browser);
+  console.log(
+    `sharpness dB published ${published} upscaled ${upscaled} lowest ${lowest} quality30 ${poor}`,
+  );
 
   expect(published).toBeGreaterThan(SHARP_DECIBELS);
+  expect(lowest).toBeGreaterThan(poor);
   expect(upscaled).toBeLessThan(SHARP_DECIBELS);
   expect(poor).toBeLessThan(SHARP_DECIBELS);
 });

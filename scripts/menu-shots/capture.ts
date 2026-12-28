@@ -25,12 +25,14 @@ const UNCOUNTED_ROUTES = [
   '**/_vercel/insights/**',
   '**/_vercel/speed-insights/**',
 ];
-const AVIF = { chromaSubsampling: '4:4:4', effort: 7 } as const;
+export const AVIF = { chromaSubsampling: '4:4:4', effort: 7 } as const;
 const LOSSLESS_EFFORT = 6;
 const PICTURE_SIDE_LIMIT = 16_383;
 const BEST_QUALITY = 65;
 const MIDDLE_QUALITY = 55;
-const QUALITIES = [BEST_QUALITY, MIDDLE_QUALITY];
+const DENSE_TEXT_QUALITY = 45;
+export const LOWEST_QUALITY = 40;
+const QUALITIES = [BEST_QUALITY, MIDDLE_QUALITY, DENSE_TEXT_QUALITY, LOWEST_QUALITY];
 const LONGEST_SLIDE_SECONDS = 40;
 const SLIDE_PX_PER_SECOND = 45;
 const LOSSLESS_ALLOWANCE = 1.15;
