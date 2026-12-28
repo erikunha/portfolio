@@ -1,4 +1,3 @@
-import { askErrors } from '@/content/ask-errors';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
@@ -37,7 +36,7 @@ test.describe('ask / interactive shell', () => {
     await expect(feed).toContainText(MOCK_ASK_ANSWER, { timeout: 10_000 });
   });
 
-  test('5: stream error: STREAM_ERR_SENTINEL mid-stream renders an error line', async ({
+  test('5: stream error: STREAM_ERR_SENTINEL before any text renders an error line', async ({
     page,
   }) => {
     await setupAskPage(page, { ask: 'stream-error', log: 'accept' });
@@ -45,7 +44,7 @@ test.describe('ask / interactive shell', () => {
 
     const errorLine = page.locator('[role="log"] [data-kind="error"]');
     await expect(errorLine).toBeVisible({ timeout: 10_000 });
-    await expect(errorLine).toContainText(askErrors[SITE_LOCALE.en].interrupted);
+    await expect(errorLine).toContainText(shellUi[SITE_LOCALE.en].bodyUnavailable);
   });
 
   test('6: X-Request-Id header is the deterministic value from the happy mock', async ({
