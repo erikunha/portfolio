@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
+import { motionBootstrapScript } from '@/lib/motion/motion-bootstrap';
 import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 
 function runBootstrap() {
-  new Function(MOTION_BOOTSTRAP_SCRIPT)();
+  new Function(motionBootstrapScript())();
 }
 
 describe('body motion bootstrap', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOTION_BOOTSTRAP_SCRIPT } from '../motion/motion-bootstrap';
+import { motionBootstrapScript } from '../motion/motion-bootstrap';
 import { scriptLiteral } from './script-literal';
 
 const LS = String.fromCharCode(0x2028);
@@ -26,9 +26,9 @@ describe('scriptLiteral', () => {
   });
 });
 
-describe('MOTION_BOOTSTRAP_SCRIPT', () => {
+describe('motionBootstrapScript', () => {
   it('contains no character that could close the script element or split a line', () => {
-    expect(MOTION_BOOTSTRAP_SCRIPT).not.toContain('</');
-    expect(MOTION_BOOTSTRAP_SCRIPT).not.toMatch(LINE_BREAKERS);
+    expect(motionBootstrapScript()).not.toContain('</');
+    expect(motionBootstrapScript()).not.toMatch(LINE_BREAKERS);
   });
 });

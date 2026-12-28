@@ -16,7 +16,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a push (also read the pre-push judgement list) | 3, 18, 20, 41, 57 |
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
-| something a visitor can see | 4, 5, 39, 69 |
+| something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
 | a unit or policy test | 9, 47, 48, 55, 66 |
@@ -253,6 +253,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `@vercel/analytics` turns each search value into a route pattern, so an empty value counts `/`
     under the marker's own name, as in `/[error]`. Check:
     `app/_composition/failed-address-analytics.test.ts`.
+70. A saved scroll position is not a saved place. WebKit queues a jump to the fragment of the
+    address that can run after it restores the position, and it has no scroll anchoring, so a
+    height that changes above the reader moves the content. Where the place must survive, save the
+    section and its distance from the viewport, take restoration over for that one load, and hand
+    it back. Never take the fragment out of the address: the router keeps the one it saw at
+    hydration. Check: `lib/dom/module-sizes.dom.test.ts` and
+    `tests/e2e/journeys/history-position.spec.ts`.
 71. A wait in CI ends on something that is sure to happen. A browser test never waits for
     `networkidle`, which one unanswered request holds for the whole test: it waits for the state its
     next line reads, or calls `trackPendingRequests`, and it positions the page with
