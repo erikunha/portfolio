@@ -9,7 +9,6 @@ import {
   SHOT_VIEWPORT,
   type ShotSize,
   shotAsset,
-  shotFrame,
 } from '@/content/section-shot';
 import { SITE_HTML_LANG, SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
 import { localizedPath } from '@/content/site-locale-core';
@@ -27,11 +26,10 @@ const UNCOUNTED_ROUTES = [
 ];
 const PIXEL_RATIO = 2;
 const ENCODING = { chromaSubsampling: '4:4:4', effort: 4 } as const;
-const BEST_QUALITY = 55;
-const LOWER_QUALITY = 50;
+const BEST_QUALITY = 50;
 const LOWEST_QUALITY = 45;
-const QUALITIES = [BEST_QUALITY, LOWER_QUALITY, LOWEST_QUALITY];
-const BUDGET_KB = 110;
+const QUALITIES = [BEST_QUALITY, LOWEST_QUALITY];
+const BUDGET_KB = 160;
 const BYTES_PER_KB = 1024;
 const PICTURE_BUDGET_BYTES = BUDGET_KB * BYTES_PER_KB;
 const STRIP_SCALE: Record<ShotSize, number> = { desktop: 0.25, phone: 0.4 };
@@ -45,7 +43,7 @@ type Box = { x: number; y: number; width: number; height: number };
 export type Capture = {
   shots: Shot[];
   heights: Record<ShotSize, Record<string, number>>;
-  frames: Record<string, { section: Box; content: number; clip: Box; long: boolean }>;
+  frames: Record<string, { section: Box; content: number; clip: Box }>;
 };
 
 async function assertPainted(page: Page, asset: string, data: string) {
@@ -113,9 +111,9 @@ function showOnly(node: Element) {
   };
 }
 
-type Target = { section: Locator; size: ShotSize; id: string; asset: string };
+type Target = { section: Locator; size: ShotSize; asset: string };
 
-async function shootWindow(camera: Camera, { section, size, id, asset }: Target) {
+async function shootWindow(camera: Camera, { section, size, asset }: Target) {
   const restore = await section.evaluateHandle(showOnly);
   const box = await section.evaluate((node) => {
     const { left, top, width, height } = node.getBoundingClientRect();
@@ -123,16 +121,15 @@ async function shootWindow(camera: Camera, { section, size, id, asset }: Target)
     return { x: left + window.scrollX, y: top + window.scrollY, width, height, content };
   });
   const { content, ...sectionBox } = box;
-  const frame = shotFrame(size, id, sectionBox);
   const clip = {
     x: box.x - SHOT_MARGIN,
     y: box.y - SHOT_MARGIN,
-    width: frame.width,
-    height: frame.height,
+    width: box.width + 2 * SHOT_MARGIN,
+    height: box.height + 2 * SHOT_MARGIN,
   };
   const shot = await shoot(camera, { asset, width: SHOT_OUTPUT_WIDTH[size], clip });
   await restore.evaluate((show) => show());
-  return { shot, frame: { section: sectionBox, content, clip, long: frame.long } };
+  return { shot, frame: { section: sectionBox, content, clip } };
 }
 
 type View = {
@@ -193,7 +190,7 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
         }),
       );
       const asset = shotAsset(locale, size, 'window', id);
-      const { shot, frame } = await shootWindow(camera, { section, size, id, asset });
+      const { shot, frame } = await shootWindow(camera, { section, size, asset });
       result.shots.push(shot);
       result.frames[asset] = frame;
     }

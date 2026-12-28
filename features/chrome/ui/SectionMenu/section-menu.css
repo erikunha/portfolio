@@ -180,15 +180,12 @@
   }
 
   .wm-screen {
-    --wm-fade: 0rem;
-    --wm-fit: 100%;
     position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
     overflow: hidden;
     background: var(--color-surface);
-    container-type: size;
   }
 
   .wm-screen picture {
@@ -211,42 +208,31 @@
     width: 100%;
     max-width: none;
     height: auto;
-    max-height: var(--wm-fit);
+    max-height: 100%;
     margin-block: auto;
     object-fit: contain;
   }
 
-  .wm-screen::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    z-index: var(--z-local);
-    height: var(--wm-fade);
-    background: linear-gradient(transparent, var(--color-surface));
-    pointer-events: none;
-  }
-
-  .wm-shot[data-long~="phone"] .wm-screen {
-    --wm-fade: 3.5rem;
-    --wm-fit: none;
-  }
-
-  @media (width >= theme(--viewport-md)) {
-    .wm-shot[data-long~="phone"] .wm-screen {
-      --wm-fade: 0rem;
-      --wm-fit: 100%;
+  .wm-shot[data-long] {
+    img {
+      max-height: none;
+      margin-block: 0;
     }
 
-    .wm-shot[data-long~="desktop"] .wm-screen {
-      --wm-fade: 3.5rem;
-      --wm-fit: none;
+    &[data-on] img {
+      @variant motion-on {
+        animation: wm-slide var(--wm-slide) linear infinite alternate;
+      }
     }
-  }
 
-  .wm-shot[data-on] img,
-  .wm-shot[data-was] img {
-    @variant motion-on {
-      animation: wm-pan 9s var(--wm-ease) 0.5s infinite alternate;
+    .wm-screen::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      z-index: var(--z-local);
+      height: 3.5rem;
+      background: linear-gradient(transparent, var(--color-surface));
+      pointer-events: none;
     }
   }
 
@@ -780,14 +766,15 @@
   }
 }
 
-@keyframes wm-pan {
+@keyframes wm-slide {
   0%,
-  35% {
+  6% {
     translate: 0 0;
   }
 
+  94%,
   100% {
-    translate: 0 min(0px, 100cqh - 100%);
+    translate: 0 var(--wm-travel);
   }
 }
 

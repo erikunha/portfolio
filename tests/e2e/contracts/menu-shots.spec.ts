@@ -17,12 +17,21 @@ import { expect, test } from '../_helpers/test';
 
 const CAPTURE_TIMEOUT_MS = 180_000;
 const HEIGHT_TOLERANCE = 0.25;
-const WINDOW_WIDTHS = [WIDTH.DESKTOP, WIDTH.DESKTOP_RETINA];
+const WINDOW_WIDTHS = [
+  WIDTH.PHONE_NARROW,
+  WIDTH.PHONE,
+  WIDTH.TABLET,
+  WIDTH.DESKTOP,
+  WIDTH.DESKTOP_RETINA,
+];
 const WINDOW_HEIGHT = 913;
-const PAN_END_MS = 9_499;
+const WHOLE_LIMIT = 1.12;
+const FADE_PX = 56;
+const PX_PER_SECOND = 45;
+const MOVING_SHARE = 0.88;
+const MS_PER_SECOND = 1000;
 const SUBPIXEL_PX = 0.5;
-const WINDOW_LIMIT_BYTES = 110 * 1024;
-const RATIO_TOLERANCE = 0.01;
+const WINDOW_LIMIT_BYTES = 160 * 1024;
 const PICTURE_PATH = /\/menu-shots\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.avif)/;
 
 test.describe.configure({ mode: 'serial' });
@@ -69,6 +78,7 @@ test('every section has a picture of the right size in both languages and sizes'
       expect(clip.x, asset).toBeLessThanOrEqual(section.x);
       expect(clip.x + clip.width, asset).toBeGreaterThanOrEqual(section.x + content);
       expect(clip.y, asset).toBeLessThanOrEqual(section.y);
+      expect(clip.y + clip.height, asset).toBeGreaterThanOrEqual(section.y + section.height);
     }
     for (const { id } of SECTION_REGISTRY) {
       const measured = heights[size][id] ?? 0;
@@ -87,7 +97,7 @@ for (const locale of SITE_LOCALES) {
     }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'the capture runs in Chromium only');
       test.setTimeout(CAPTURE_TIMEOUT_MS);
-      const { shots, frames } = await captureOnce(browser, baseURL ?? '');
+      const { shots } = await captureOnce(browser, baseURL ?? '');
       const bytes = new Map(shots.map((shot) => [shot.asset, shot.bytes]));
       await page.route('**/menu-shots/**', (route) => {
         const [, lang, size, kind, file] = PICTURE_PATH.exec(route.request().url()) ?? [];
@@ -102,53 +112,64 @@ for (const locale of SITE_LOCALES) {
 
       let panned = 0;
       for (const { id } of SECTION_REGISTRY) {
-        await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).hover();
+        await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).focus();
         const shot = page.locator(`#section-drawer .wm-shot[data-sec="${id}"]`);
         await expect(shot).toHaveAttribute('data-on', '');
         await shot.locator('img').evaluate((image: HTMLImageElement) => image.decode());
-        const seen = await shot.evaluate((node, end) => {
+        const seen = await shot.evaluate((node) => {
           const screen = node.querySelector('.wm-screen') as HTMLElement;
           const image = screen.querySelector('img') as HTMLImageElement;
+          const [slide] = image.getAnimations();
+          const duration = Number(slide?.effect?.getTiming().duration ?? 0);
           const at = (time: number) => {
-            for (const animation of image.getAnimations()) {
-              animation.pause();
-              animation.currentTime = time;
-            }
+            slide?.pause();
+            if (slide) slide.currentTime = time;
             return image.getBoundingClientRect().toJSON() as DOMRect;
           };
           return {
             fit: getComputedStyle(image).objectFit,
             natural: image.naturalWidth / image.naturalHeight,
+            duration,
             start: at(0),
-            end: at(end),
+            end: at(duration - 1),
             screen: screen.getBoundingClientRect().toJSON() as DOMRect,
-            fade: Number.parseFloat(getComputedStyle(screen, '::before').height) > 0,
+            fade: Number.parseFloat(getComputedStyle(screen, '::before').height) || 0,
+            running: node.parentElement?.getAnimations({ subtree: true }).filter((running) => {
+              const target = (running.effect as KeyframeEffect).target;
+              return target instanceof HTMLImageElement && target !== image;
+            }).length,
           };
-        }, PAN_END_MS);
+        });
         const caption = await page
           .locator(`#section-drawer .wm-line span[data-sec="${id}"]`)
           .evaluate((line) => line.getClientRects().length);
-        const { long } = frames[shotAsset(locale, 'desktop', 'window', id)] ?? {};
+        const scaled = seen.screen.width / seen.natural;
+        const long = scaled > seen.screen.height * WHOLE_LIMIT;
 
-        expect.soft(caption, `${id} caption lines`).toBe(1);
-        expect.soft(seen.fade, `${id} fade`).toBe(long);
+        if (width >= WIDTH.DESKTOP) expect.soft(caption, `${id} caption lines`).toBe(1);
+        expect.soft(seen.running, `${id} hidden pictures`).toBe(0);
         expect.soft(seen.fit, `${id} is never cropped`).toBe('contain');
+        expect.soft(seen.fade, `${id} fade`).toBe(long ? FADE_PX : 0);
         expect.soft(seen.start.left, id).toBeGreaterThanOrEqual(seen.screen.left - SUBPIXEL_PX);
         expect.soft(seen.start.right, id).toBeLessThanOrEqual(seen.screen.right + SUBPIXEL_PX);
-        if (long && seen.start.height > seen.screen.height + 1) {
-          expect
-            .soft(Math.abs(seen.start.width / seen.start.height / seen.natural - 1), `${id} ratio`)
-            .toBeLessThan(RATIO_TOLERANCE);
+        if (long) {
+          const travel = scaled - seen.screen.height + FADE_PX;
+          expect.soft(Math.abs(seen.start.width - seen.screen.width), id).toBeLessThan(1);
           expect.soft(Math.abs(seen.start.top - seen.screen.top), id).toBeLessThan(1);
-          expect.soft(seen.end.top, `${id} pans`).toBeLessThan(seen.start.top);
           expect
-            .soft(Math.abs(seen.end.bottom - seen.screen.bottom), `${id} pan end`)
+            .soft(Math.abs(seen.screen.bottom - FADE_PX - seen.end.bottom), `${id} end`)
+            .toBeLessThan(2);
+          expect
+            .soft(
+              Math.abs((travel / (seen.duration * MOVING_SHARE)) * MS_PER_SECOND - PX_PER_SECOND),
+              `${id} speed`,
+            )
             .toBeLessThan(1);
           panned += 1;
         } else {
+          expect.soft(seen.duration, `${id} stays`).toBe(0);
           expect.soft(seen.start.top, id).toBeGreaterThanOrEqual(seen.screen.top - SUBPIXEL_PX);
           expect.soft(seen.start.bottom, id).toBeLessThanOrEqual(seen.screen.bottom + SUBPIXEL_PX);
-          expect.soft(seen.end.top, `${id} stays`).toBe(seen.start.top);
         }
       }
       expect(panned).toBeGreaterThan(0);
