@@ -1,5 +1,16 @@
-import { PROFILE_TITLE } from './profile-title';
+import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
+import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
-export const NOW_CURRENTLY = `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: Fastify and PostgreSQL to Next.js, AI deal origination · private markets.`;
+export const whoisTitle: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: PROFILE_TITLE,
+  [SITE_LOCALE.pt]: PROFILE_TITLE_PT,
+};
+
+export const nowCurrently: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: Fastify and PostgreSQL to Next.js, AI deal origination · private markets.`,
+  [SITE_LOCALE.pt]: `${PROFILE_TITLE_PT}. Brasil · UTC-3 · aberto a relocação · qualquer sobreposição de fuso. Raylu: do Fastify e PostgreSQL ao Next.js, originação de negócios com IA · mercados privados.`,
+};
+
+export const NOW_CURRENTLY = nowCurrently[SITE_LOCALE.en];
 
 export const WHOIS_TITLE = PROFILE_TITLE;

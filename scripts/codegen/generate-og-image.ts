@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { chromium } from 'playwright';
 
-import { profileStack } from '@/content/profile';
-import { HEADLINE_TITLE } from '@/content/profile-title';
+import { aiStack } from '@/content/display-labels';
+import { profilePresentation, profileStack } from '@/content/profile';
+import { OG_IMAGE_PATHS } from '@/content/seo';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import {
   BRAND_ICON_CROP,
   BRAND_ICON_PATH,
@@ -27,8 +29,16 @@ const JSON_INDENT = 2;
 const LINE_BREAK = '\n';
 const FAILURE_EXIT_CODE = 1;
 
-export const OG_IMAGE_PATH = 'public/og.png';
-export const OG_RECORD_PATH = 'scripts/codegen/og-image-record.json';
+export const ogImageFile = (locale: SiteLocale): string => `public${OG_IMAGE_PATHS[locale]}`;
+
+const OG_RECORD_PATHS: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: 'scripts/codegen/og-image-record.json',
+  [SITE_LOCALE.pt]: 'scripts/codegen/og-image-record-pt.json',
+};
+
+export const ogRecordFile = (locale: SiteLocale): string => OG_RECORD_PATHS[locale];
+export const OG_IMAGE_PATH = ogImageFile(SITE_LOCALE.en);
+export const OG_RECORD_PATH = ogRecordFile(SITE_LOCALE.en);
 
 const REPO_ROOT = join(import.meta.dirname, '../..');
 
@@ -49,20 +59,22 @@ export function ogRecord(html: string, image: Buffer): OgRecord {
 const renderRecord = (record: OgRecord): string =>
   `${JSON.stringify(record, null, JSON_INDENT)}${LINE_BREAK}`;
 
-export function isOgImageStale(html: string = buildOgHtml(), root: string = REPO_ROOT): boolean {
-  const image = join(root, OG_IMAGE_PATH);
-  const record = join(root, OG_RECORD_PATH);
+export function isOgImageStale(
+  html: string = buildOgHtml(),
+  root: string = REPO_ROOT,
+  locale: SiteLocale = SITE_LOCALE.en,
+): boolean {
+  const image = join(root, ogImageFile(locale));
+  const record = join(root, ogRecordFile(locale));
   if (!existsSync(image) || !existsSync(record)) return true;
   return readFileSync(record, 'utf8') !== renderRecord(ogRecord(html, readFileSync(image)));
 }
 
-export function buildOgHtml(): string {
+export function buildOgHtml(locale: SiteLocale = SITE_LOCALE.en): string {
+  const ai = aiStack[locale];
   const mono400 = fontBase64('jetbrains-mono-400.woff2');
   const mono700 = fontBase64('jetbrains-mono-700.woff2');
-  const subtitles = [
-    profileStack.ai.slice(0, SUBTITLE_BREAK),
-    profileStack.ai.slice(SUBTITLE_BREAK),
-  ]
+  const subtitles = [ai.slice(0, SUBTITLE_BREAK), ai.slice(SUBTITLE_BREAK)]
     .map((items) => `<div class="subtitle">${items.join(' &bull; ')}</div>`)
     .join('\n    ');
   const tags = profileStack.core.map((item) => `<span class="tag">${item}</span>`).join('\n    ');
@@ -181,7 +193,7 @@ export function buildOgHtml(): string {
   <div class="top">
     <div class="domain">erikunha.dev</div>
     <div class="name">ERIK CUNHA</div>
-    <div class="title">${HEADLINE_TITLE}</div>
+    <div class="title">${profilePresentation[locale].headline}</div>
     ${subtitles}
   </div>
   <div class="stack">
@@ -192,26 +204,33 @@ export function buildOgHtml(): string {
 </html>`;
 }
 
+async function render(browser: Browser, locale: SiteLocale, html: string): Promise<void> {
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: OG_WIDTH_PX, height: OG_HEIGHT_PX });
+  await page.setContent(html, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const buffer = await page.screenshot({ type: 'png', fullPage: false });
+  if (!buffer || buffer.length === 0) {
+    throw new Error('Screenshot returned empty buffer');
+  }
+  writeFileSync(join(REPO_ROOT, ogImageFile(locale)), buffer);
+  writeFileSync(join(REPO_ROOT, ogRecordFile(locale)), renderRecord(ogRecord(html, buffer)));
+  console.log(`${ogImageFile(locale)} saved (${buffer.length} bytes)`);
+  await page.close();
+}
+
 async function main() {
-  const html = buildOgHtml();
-  if (!isOgImageStale(html)) {
-    console.log(`${OG_IMAGE_PATH} is current`);
+  const stale = Object.values(SITE_LOCALE)
+    .map((locale) => ({ locale, html: buildOgHtml(locale) }))
+    .filter(({ locale, html }) => isOgImageStale(html, REPO_ROOT, locale));
+  if (stale.length === 0) {
+    console.log('social images are current');
     return;
   }
   let browser: Browser | undefined;
   try {
     browser = await chromium.launch();
-    const page = await browser.newPage();
-    await page.setViewportSize({ width: OG_WIDTH_PX, height: OG_HEIGHT_PX });
-    await page.setContent(html, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    const buffer = await page.screenshot({ type: 'png', fullPage: false });
-    if (!buffer || buffer.length === 0) {
-      throw new Error('Screenshot returned empty buffer');
-    }
-    writeFileSync(join(REPO_ROOT, OG_IMAGE_PATH), buffer);
-    writeFileSync(join(REPO_ROOT, OG_RECORD_PATH), renderRecord(ogRecord(html, buffer)));
-    console.log(`OG image saved to ${OG_IMAGE_PATH} (${buffer.length} bytes)`);
+    for (const { locale, html } of stale) await render(browser, locale, html);
   } finally {
     await browser?.close();
   }

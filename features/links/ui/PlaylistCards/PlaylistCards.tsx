@@ -48,7 +48,7 @@ export function PlaylistCards({ locale, channelUrl }: { locale: SiteLocale; chan
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2">
-                  <span className={TAG}>{playlist.tag}</span>
+                  <span className={TAG}>{playlist.tag[locale]}</span>
                   <span className="text-(color:--color-text) text-sm">
                     {playlist.title[locale]}
                   </span>

@@ -61,7 +61,7 @@ describe('pt copy states the same facts in Portuguese', () => {
   });
 
   it('keeps the equipment platform detail in the pt CV, as the en CV does', () => {
-    const entry = cvDocument[PT].experience.find((item) => item.company === 'Confidential');
+    const entry = cvDocument[PT].experience.find((item) => item.company === 'Confidencial');
     expect(entry?.context, 'the pt CV drops the service-orders detail').toContain(
       'ordens de serviço',
     );

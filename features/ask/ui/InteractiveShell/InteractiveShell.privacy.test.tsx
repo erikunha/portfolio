@@ -3,9 +3,11 @@ import '@/__tests__/helpers/InteractiveShell.setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MountedClient } from '@/__tests__/helpers/render';
 import { askQuestion, renderShell } from '@/__tests__/helpers/shell';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { fillShellState, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 const A = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
 const B = '0b9d11e4-7c2a-4f6e-8e0d-2a6b9f3c1d55';

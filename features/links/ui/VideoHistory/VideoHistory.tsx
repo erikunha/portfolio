@@ -3,7 +3,7 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { linksContent } from '@/content/links';
 import type { CountWords } from '@/content/links.schema';
 import { linksUi } from '@/content/links-ui';
-import type { SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { formatCount } from '@/features/links/model/format';
 import { formatRelative } from '@/features/links/model/relative-time';
 import { withUtm } from '@/features/links/model/utm';
@@ -33,6 +33,8 @@ function meta(
   ];
   return parts.filter((part): part is string => part !== undefined).join(' · ');
 }
+
+const FEED_LANG = SITE_HTML_LANG[SITE_LOCALE.pt];
 
 export function VideoHistory({ locale, feed }: { locale: SiteLocale; feed: ChannelFeed }) {
   const { copy } = linksContent;
@@ -78,7 +80,14 @@ export function VideoHistory({ locale, feed }: { locale: SiteLocale; feed: Chann
                   />
                 </span>
                 <span>
-                  <span className="links-history-title">{video.title}</span>
+                  <span
+                    className="links-history-title"
+                    translate="no"
+                    lang={FEED_LANG}
+                    data-from-feed=""
+                  >
+                    {video.title}
+                  </span>
                   <span className="links-history-meta">
                     {meta(video, locale, copy.viewWords, feed.fetchedAt)}
                   </span>

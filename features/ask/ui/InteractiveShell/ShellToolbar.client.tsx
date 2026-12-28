@@ -46,6 +46,7 @@ export function ShellToolbar({
           }}
           type="button"
           className="shell-control shell-cmd-hint"
+          translate="no"
           data-cmd={command}
           tabIndex={index === toolbarIndex ? 0 : -1}
           aria-disabled={busy}

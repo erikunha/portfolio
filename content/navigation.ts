@@ -1,4 +1,5 @@
 import { LINKS_PATH } from './links.constants';
+import { TOPBAR_MOTION_LABEL } from './motion-toggle';
 import {
   DOCK_HIRE_LABEL,
   HIRE_ACCESSIBLE_NAME,
@@ -54,6 +55,7 @@ export type NavigationCopy = {
   openMenu: string;
   closeDrawer: string;
   dockLabel: string;
+  motionLabel: string;
   motionOn: string;
   motionOff: string;
   langSwitchLabel: string;
@@ -78,8 +80,9 @@ const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
     openMenu: pt ? 'Abrir menu' : 'Open menu',
     closeDrawer: pt ? 'Fechar menu' : 'Close menu',
     dockLabel: pt ? 'principal' : 'primary',
-    motionOn: 'ON',
-    motionOff: 'OFF',
+    motionLabel: pt ? 'ANIMAÇÃO' : TOPBAR_MOTION_LABEL,
+    motionOn: pt ? 'SIM' : 'ON',
+    motionOff: pt ? 'NÃO' : 'OFF',
     langSwitchLabel: pt ? 'Idioma' : 'Language',
     skipLabel: pt ? 'Pular para o conteúdo' : 'Skip to main content',
     siteNavLabel: pt ? 'Navegação do site' : 'Site navigation',

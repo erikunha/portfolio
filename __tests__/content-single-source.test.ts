@@ -34,13 +34,15 @@ import { readingViews } from '@/content/reading-views';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
 import { serverErrorContent } from '@/content/server-error-detail';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS, WHATSAPP_URL } from '@/content/social-urls';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: '--font-mock', className: 'mock' }),

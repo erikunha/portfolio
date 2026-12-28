@@ -1,10 +1,14 @@
 import { useId } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { communityEvent } from '@/content/community';
-import { careerCredentials, credentials } from '@/content/credentials';
+import { careerCredentials, localizedCredentials } from '@/content/credentials';
+import { credentialKeyLabel } from '@/content/display-labels';
 import { educationTags } from '@/content/education';
-import type { SiteLocale } from '@/content/site-locale';
+import { isKeptAsWritten } from '@/content/kept-terms';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CommandText } from '@/features/home/career/ui/CommandText';
+
+const keptMark = (text: string): 'no' | undefined => (isKeptAsWritten(text) ? 'no' : undefined);
 
 export function CredentialsSection({
   locale,
@@ -16,11 +20,12 @@ export function CredentialsSection({
   communityId?: string;
 }) {
   const groupId = useId();
+  const keyMarks = locale === SITE_LOCALE.en ? ({ translate: 'no', lang: 'en' } as const) : {};
   const event = communityEvent[locale];
   const { link: eventLink } = event;
   const { certifications, education, community, prompt, statusMarker } = careerCredentials[locale];
   const groups = [
-    { ...certifications, entries: credentials },
+    { ...certifications, entries: localizedCredentials[locale] },
     { ...education, entries: educationTags(locale) },
   ];
   return (
@@ -37,12 +42,12 @@ export function CredentialsSection({
           <ul className="career-tag-list">
             {group.entries.map((entry) => (
               <li key={entry.label}>
-                <span className="career-tag-key">
+                <span className="career-tag-key" {...keyMarks}>
                   {group.prefix}
-                  {entry.label}
+                  {credentialKeyLabel(locale, entry.label)}
                 </span>
-                <span>{entry.badge}</span>
-                <span>{entry.evidence}</span>
+                <span translate={keptMark(entry.badge)}>{entry.badge}</span>
+                <span translate={keptMark(entry.evidence)}>{entry.evidence}</span>
               </li>
             ))}
           </ul>

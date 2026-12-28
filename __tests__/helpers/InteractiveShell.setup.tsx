@@ -9,6 +9,15 @@ import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 import { installMatchMedia } from '@/tests/support/match-media';
 import { setupUser } from '@/tests/support/user';
 
+vi.mock('@/features/ask/ui/InteractiveShell/shell-answers.client', async () => {
+  const { shellResponses } = await import('@/content/shell-commands');
+  return {
+    loadShellAnswers: (locale: keyof typeof shellResponses) =>
+      Promise.resolve(shellResponses[locale]),
+    prefetchShellAnswers: () => undefined,
+  };
+});
+
 const mobileViewport = { value: false };
 beforeEach(() => {
   mobileViewport.value = false;

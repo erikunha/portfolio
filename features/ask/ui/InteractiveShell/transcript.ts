@@ -50,6 +50,11 @@ export function appendLines(lines: Line[], ...added: Line[]): Line[] {
   return bounded([...lines, ...added]);
 }
 
+function insertAfter(lines: Line[], after: number, added: Line[]): Line[] {
+  const at = lines.findIndex((line) => line.id === after) + 1;
+  return at ? bounded([...lines.slice(0, at), ...added, ...lines.slice(at)]) : lines;
+}
+
 export const TranscriptAction = {
   Append: 'append',
   Remove: 'remove',
@@ -59,7 +64,7 @@ export const TranscriptAction = {
 } as const;
 
 export type TranscriptAction =
-  | { type: typeof TranscriptAction.Append; lines: Line[] }
+  | { type: typeof TranscriptAction.Append; lines: Line[]; after?: number | undefined }
   | { type: typeof TranscriptAction.Remove; id: number }
   | {
       type: typeof TranscriptAction.Settle;
@@ -73,7 +78,9 @@ export type TranscriptAction =
 export function transcriptReducer(state: Line[], action: TranscriptAction): Line[] {
   switch (action.type) {
     case TranscriptAction.Append:
-      return appendLines(state, ...action.lines);
+      return action.after === undefined
+        ? appendLines(state, ...action.lines)
+        : insertAfter(state, action.after, action.lines);
     case TranscriptAction.Remove:
       return state.filter((line) => line.id !== action.id);
     case TranscriptAction.Settle:

@@ -1,14 +1,14 @@
 import {
   ROOT_HTML_CLASS_NAME,
   RootShell,
-  rootMetadata,
+  rootMetadataByLocale,
   rootViewport,
 } from '@/app/_composition/RootShell';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
 
 const locale = SITE_LOCALE.pt;
 
-export const metadata = rootMetadata;
+export const metadata = rootMetadataByLocale[locale];
 
 export const viewport = rootViewport;
 

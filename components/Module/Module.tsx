@@ -78,6 +78,7 @@ export function Module({
             className="module-scroll-type hidden md:inline"
             style={scrollTypeStyle(header)}
             lang={COMMAND_LANG}
+            translate="no"
             aria-hidden={commandDecorative}
           >
             <span className="module-scroll-type-text">{breakablePath(header)}</span>
@@ -86,6 +87,7 @@ export function Module({
             className="module-scroll-type md:hidden"
             style={scrollTypeStyle(mobileHeader ?? header)}
             lang={COMMAND_LANG}
+            translate="no"
             aria-hidden={commandDecorative}
           >
             <span className="module-scroll-type-text">{breakablePath(mobileHeader ?? header)}</span>
