@@ -9,6 +9,7 @@ const ADDRESSED = SECTION_ID.projects;
 const LEFT_AT = SECTION_ID.career;
 const WAITING_SHELL = '[data-testid="shell-loading"]';
 const REVEAL = 'bound $RV';
+const REVEALED_BEFORE = { $RT: 0 };
 const STEP_MS = 100;
 const STILL_FRAMES = 30;
 const TOLERANCE_PX = 2;
@@ -18,9 +19,9 @@ type Held = { waiting: boolean };
 
 async function revealAfterLoad(page: Page, readerMovesPx: number): Promise<void> {
   await page.addInitScript(
-    ([reveal, stepMs, movesPx, waitingShell]) => {
+    ([reveal, stepMs, movesPx, waitingShell, revealedBefore]) => {
+      Object.assign(window, revealedBefore);
       const later = window.setTimeout.bind(window);
-      const frame = window.requestAnimationFrame.bind(window);
       const held: (() => void)[] = [];
       let released = false;
       const hold = (show: () => void) => {
@@ -28,8 +29,6 @@ async function revealAfterLoad(page: Page, readerMovesPx: number): Promise<void>
         else held.push(show);
         return 0;
       };
-      window.requestAnimationFrame = (callback) =>
-        callback.name === reveal ? hold(() => callback(performance.now())) : frame(callback);
       window.setTimeout = ((callback: () => void, ...rest: [number?]) =>
         callback.name === reveal
           ? hold(callback)
@@ -47,7 +46,7 @@ async function revealAfterLoad(page: Page, readerMovesPx: number): Promise<void>
       const onceThePlaceIsRestored = () => later(moveThenRelease, stepMs);
       window.addEventListener('load', () => later(onceThePlaceIsRestored));
     },
-    [REVEAL, STEP_MS, readerMovesPx, WAITING_SHELL] as const,
+    [REVEAL, STEP_MS, readerMovesPx, WAITING_SHELL, REVEALED_BEFORE] as const,
   );
 }
 
