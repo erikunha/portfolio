@@ -23,11 +23,11 @@ type Case = {
 const CASES: Case[] = [
   {
     name: 'fader',
-    accessibleName: `LEAD GTR ${CONTROLS.fader}`,
+    accessibleName: `LEAD ${CONTROLS.fader}`,
     element: () =>
       createElement(FaderIsland, {
         initialPct: 50,
-        channelName: 'LEAD GTR',
+        channelName: 'LEAD',
         label: CONTROLS.fader,
       }),
     min: 0,
@@ -37,12 +37,12 @@ const CASES: Case[] = [
   },
   {
     name: 'vu meter',
-    accessibleName: `LEAD GTR ${CONTROLS.vuMeter}`,
+    accessibleName: `LEAD ${CONTROLS.vuMeter}`,
     element: () =>
       createElement(VuMeter, {
         segments: 12,
         initialLevel: 50,
-        channelName: 'LEAD GTR',
+        channelName: 'LEAD',
         label: CONTROLS.vuMeter,
       }),
     min: 0,
@@ -52,12 +52,12 @@ const CASES: Case[] = [
   },
   {
     name: 'knob',
-    accessibleName: 'LEAD GTR GAIN',
+    accessibleName: 'LEAD GAIN',
     element: () =>
       createElement(KnobIsland, {
         initialAngle: 0,
         label: 'GAIN',
-        channelName: 'LEAD GTR',
+        channelName: 'LEAD',
         degreesUnit: CONTROLS.degrees,
       }),
     min: -150,

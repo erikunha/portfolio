@@ -1,5 +1,6 @@
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const FORM_SELECTOR = '[data-testid="contact-form"]';
@@ -11,7 +12,7 @@ test.describe('contact send button label', () => {
   test('sits on the vertical center of the button', async ({ page }) => {
     await installMockBackend(page, { contact: 'happy', log: 'accept' });
     await page.goto('/');
-    await page.locator('#sec-contact').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('#sec-contact'));
     await page.waitForSelector(FORM_SELECTOR, { state: 'visible' });
     await waitForHydration(page, FORM_SELECTOR);
 

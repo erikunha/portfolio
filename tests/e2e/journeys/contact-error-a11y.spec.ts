@@ -5,6 +5,7 @@ import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { tabKey } from '@/tests/e2e/_helpers/tab-key';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -37,7 +38,7 @@ test.beforeEach(({ page }) => freezeMotion(page));
 async function openForm(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
   await page.goto('/');
-  await page.locator('#sec-contact').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator('#sec-contact'));
   const form = page.locator(CONTACT_FORM_SELECTOR);
   await expect(form).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
   await waitForHydration(page, CONTACT_FORM_SELECTOR);

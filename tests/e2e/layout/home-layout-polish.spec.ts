@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -105,7 +106,7 @@ test.describe('project cards keep their stats under the description', () => {
     }) => {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, '/');
-      await page.locator('.projects-grid').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator('.projects-grid'));
       const gaps = await page.locator('.project-card').evaluateAll((cards) =>
         cards.map((card) => {
           const desc = (card.querySelector('.project-desc') as HTMLElement).getBoundingClientRect();
@@ -139,7 +140,7 @@ test.describe('the eval error box fills the block it stands in', () => {
         (await box.count()) === 0,
         'the server read of the eval store answered, so it renders no AskError box; the outcome is the same on every project and AiMetricsSection.test.tsx holds the error markup',
       );
-      await box.scrollIntoViewIfNeeded();
+      await scrollToCenter(box);
       const geometry = await box.evaluate((node) => {
         const block = node.parentElement?.getBoundingClientRect();
         const self = node.getBoundingClientRect();

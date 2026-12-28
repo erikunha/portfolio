@@ -212,10 +212,12 @@ describe('SectionNavigation', () => {
     render(<Page />);
     const contact = document.getElementById('sec-contact') as HTMLElement;
     const projects = document.getElementById('sec-projects') as HTMLElement;
-    vi.spyOn(contact, 'getBoundingClientRect').mockReturnValue({ top: 2800 } as DOMRect);
-    vi.spyOn(projects, 'getBoundingClientRect').mockReturnValue({ top: 2800 } as DOMRect);
+    const contactRect = vi.spyOn(contact, 'getBoundingClientRect');
+    const projectsRect = vi.spyOn(projects, 'getBoundingClientRect');
     await user.click(navLink('Contact'));
     await user.click(navLink('Projects'));
+    contactRect.mockReturnValue({ top: 2800 } as DOMRect);
+    projectsRect.mockReturnValue({ top: 2800 } as DOMRect);
     expect(fixture.scrollIntoView).toHaveBeenCalledTimes(2);
     window.dispatchEvent(new Event('scrollend'));
     expect(fixture.scrollIntoView).toHaveBeenCalledTimes(3);
@@ -272,14 +274,16 @@ describe('SectionNavigation', () => {
     }
   });
 
-  it('leaves a settled jump alone', async () => {
+  it('aligns a jump that came to rest under the header', async () => {
     const user = setupUser();
     render(<Page />);
     const target = document.getElementById('sec-contact') as HTMLElement;
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top: 60 } as DOMRect);
+    const rect = vi.spyOn(target, 'getBoundingClientRect');
     await user.click(navLink('Contact'));
+    rect.mockReturnValue({ top: 21 } as DOMRect);
     window.dispatchEvent(new Event('scrollend'));
-    expect(fixture.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(fixture.scrollIntoView).toHaveBeenLastCalledWith({ block: 'start' });
+    expect(fixture.scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   it('does not smooth-scroll once the motion toggle is off', async () => {

@@ -1,6 +1,7 @@
 @layer utilities {
   .module-heading {
     flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 
   .module-heading > .module-name ~ .module-scroll-type {

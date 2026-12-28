@@ -29,6 +29,16 @@
     font-weight: 700;
     letter-spacing: var(--tracking-3xl);
     text-transform: uppercase;
+    flex-wrap: wrap;
+  }
+
+  .career-header-command-mobile {
+    flex: 1 1 min-content;
+  }
+
+  :where(.career-header h2) > * {
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .career-icon {

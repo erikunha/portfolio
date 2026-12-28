@@ -1,4 +1,5 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -23,7 +24,7 @@ test.describe('standalone links are at least 24px tall with a mouse (WCAG 2.5.8)
         const link = links.nth(index);
         if (!(await link.isVisible())) continue;
         measured += 1;
-        await link.scrollIntoViewIfNeeded();
+        await scrollToCenter(link);
         const box = await link.boundingBox();
         if (!box || box.height < WCAG_MINIMUM_TARGET_PX) {
           short.push(`${(await link.textContent())?.trim().slice(0, 24)}: ${box?.height ?? 0}px`);
