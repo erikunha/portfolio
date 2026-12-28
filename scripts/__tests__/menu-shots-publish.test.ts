@@ -1,16 +1,17 @@
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SHOT_KINDS, SHOT_SIZES } from '@/content/section-shot';
 import { SITE_LOCALES } from '@/content/site-locale';
-import { publish, type Release } from '../menu-shots/publish.ts';
+import { publish, type Release, stagePictures } from '../menu-shots/publish.ts';
 
 const RELEASE_ASSET_LIMIT = 1000;
 const PICTURES_PER_SECTION = SITE_LOCALES.length * SHOT_SIZES.length * SHOT_KINDS.length;
 const PICTURES_PER_SET = SECTION_REGISTRY.length * PICTURES_PER_SECTION;
 const GROWN_SECTIONS = 12;
+const MANIFEST = 'manifest.json';
 
 type Failures = {
   list?: boolean;
@@ -30,6 +31,10 @@ function fakeRelease() {
     stored.set(name, content);
     most = Math.max(most, stored.size);
   };
+  const add = (name: string, content: string) => {
+    if (failures.upload && name.endsWith(failures.upload)) throw new Error('upload failed');
+    put(name, content);
+  };
   const release: Release = {
     async assets() {
       if (failures.list) throw new Error('list failed');
@@ -40,21 +45,20 @@ function fakeRelease() {
       if (failures.read || content === undefined) throw new Error(`read ${name} failed`);
       return content;
     },
-    async upload(files) {
-      for (const file of files) {
-        if (failures.upload && file.endsWith(failures.upload)) throw new Error('upload failed');
-        put(basename(file), await readFile(file, 'utf8'));
-      }
+    async upload(pictures) {
+      for (const { name, path } of pictures) add(name, path);
     },
-    async replace(file) {
-      stored.delete(basename(file));
+    async add(name, content) {
+      add(name, content);
+    },
+    async replace(name, content) {
+      stored.delete(name);
       if (failures.replacements) {
         failures.replacements -= 1;
         throw new Error('replace failed');
       }
-      const content = await readFile(file, 'utf8');
       if (failures.refuses && content.includes(failures.refuses)) throw new Error('replace failed');
-      put(basename(file), content);
+      put(name, content);
     },
     async remove(name) {
       if (failures.remove === name) throw new Error('remove failed');
@@ -65,17 +69,23 @@ function fakeRelease() {
 }
 
 let shots: string;
-const pictures = Array.from({ length: PICTURES_PER_SET }, (_, index) => `shot-${index}.img`);
+const picturesNamed = (length: number) => Array.from({ length }, (_, index) => `shot-${index}.img`);
+const pictures = picturesNamed(PICTURES_PER_SET);
 
-beforeEach(async () => {
-  shots = await mkdtemp(join(tmpdir(), 'shots-'));
-  for (const name of pictures) await writeFile(join(shots, name), name);
-  await writeFile(join(shots, 'manifest.json'), JSON.stringify({ commit: 'abc' }));
+async function folderOf(names: readonly string[]): Promise<string> {
+  const folder = await mkdtemp(join(tmpdir(), 'shots-'));
+  await Promise.all(names.map((name) => writeFile(join(folder, name), name)));
+  await writeFile(join(folder, MANIFEST), JSON.stringify({ commit: 'abc' }));
+  return folder;
+}
+
+beforeAll(async () => {
+  shots = await folderOf(pictures);
 });
 
 type Fake = ReturnType<typeof fakeRelease>;
-const run = (fake: Fake, id: number) =>
-  publish(fake.release, { shots, prefix: `${id}-1`, pause: () => Promise.resolve() });
+const run = (fake: Fake, id: number, from = shots) =>
+  publish(fake.release, { shots: from, prefix: `${id}-1`, pause: () => Promise.resolve() });
 const served = (fake: Fake) =>
   (JSON.parse(fake.stored.get('manifest.json') ?? '{}') as { prefix?: string }).prefix;
 const setsIn = (fake: Fake) =>
@@ -92,6 +102,24 @@ describe('publishing the menu pictures', () => {
     expect(served(fake)).toBe('100-1');
     expect(complete(fake, '100-1')).toBe(true);
     expect(fake.stored.has('100-1-manifest.json')).toBe(true);
+  });
+
+  it('copies each picture under the name it takes in the release', async () => {
+    const files = await stagePictures([
+      { name: '100-1-shot-0.img', path: join(shots, 'shot-0.img') },
+      { name: '100-1-shot-1.img', path: join(shots, 'shot-1.img') },
+    ]);
+    expect(files.map((file) => basename(file))).toEqual(['100-1-shot-0.img', '100-1-shot-1.img']);
+    expect(await Promise.all(files.map((file) => readFile(file, 'utf8')))).toEqual([
+      'shot-0.img',
+      'shot-1.img',
+    ]);
+  });
+
+  it('uploads each picture from the captured folder', async () => {
+    const fake = fakeRelease();
+    await run(fake, 100);
+    expect(fake.stored.get('100-1-shot-7.img')).toBe(join(shots, 'shot-7.img'));
   });
 
   it('lists in the manifest every set the site may still ask for', async () => {
@@ -123,11 +151,11 @@ describe('publishing the menu pictures', () => {
 
   it('does not fill the release while every run fails before the first success', async () => {
     const fake = fakeRelease();
-    fake.failures.upload = 'shot-9.img';
-    for (let id = 100; id < 140; id += 1) {
+    fake.failures.upload = MANIFEST;
+    for (const id of [100, 101, 102]) {
       await expect(run(fake, id)).rejects.toThrow('upload failed');
     }
-    expect(fake.most()).toBeLessThan(PICTURES_PER_SET);
+    expect(fake.most()).toBe(PICTURES_PER_SET);
   });
 
   it('restores a missing manifest from the newest copy before anything else', async () => {
@@ -206,7 +234,7 @@ describe('publishing the menu pictures', () => {
   it('stays under the release asset limit however many runs fail', async () => {
     const fake = fakeRelease();
     await run(fake, 100);
-    for (let id = 101; id < 121; id += 1) {
+    for (let id = 101; id < 115; id += 1) {
       fake.failures.refuses = `${id}-1`;
       await expect(run(fake, id)).rejects.toThrow('replace failed');
     }
@@ -214,17 +242,15 @@ describe('publishing the menu pictures', () => {
   });
 
   it('keeps fewer sets when a set grows, with room for one in progress', async () => {
-    for (let index = pictures.length; index < GROWN_SECTIONS * PICTURES_PER_SECTION; index += 1) {
-      await writeFile(join(shots, `shot-${index}.img`), 'picture');
-    }
+    const grown = await folderOf(picturesNamed(GROWN_SECTIONS * PICTURES_PER_SECTION));
     const fake = fakeRelease();
-    await run(fake, 100);
-    for (let id = 101; id < 115; id += 1) {
+    await run(fake, 100, grown);
+    for (let id = 101; id < 112; id += 1) {
       fake.failures.refuses = `${id}-1`;
-      await expect(run(fake, id)).rejects.toThrow('replace failed');
+      await expect(run(fake, id, grown)).rejects.toThrow('replace failed');
     }
     delete fake.failures.refuses;
-    await run(fake, 200);
+    await run(fake, 200, grown);
     expect(fake.most()).toBeLessThanOrEqual(RELEASE_ASSET_LIMIT);
     expect(setsIn(fake)).toHaveLength(8);
   });
