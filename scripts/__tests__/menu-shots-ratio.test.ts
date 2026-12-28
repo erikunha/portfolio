@@ -96,6 +96,15 @@ describe('which encoding of a picture is published', () => {
     expect(chosen).toMatchObject({ quality: 55 });
   });
 
+  it('stays when the draft is over the limit and the final file fits', async () => {
+    const sizes: Record<number, number[]> = { 65: [400, 360], 55: [320, 285] };
+    const chosen = await chooseEncoding(undefined, ({ quality }) =>
+      Promise.resolve(kilobytes(sizes[quality]?.shift() ?? 1)),
+    );
+
+    expect(chosen).toMatchObject({ quality: 55 });
+  });
+
   it('is none when every quality is over the limit', async () => {
     const { avifAt } = encoderOf({ 65: 500, 55: 450, 45: 400, 40: 350 });
 

@@ -21,11 +21,13 @@ const SHOTS_ARGUMENT = 2;
 const OUTPUT_LIMIT_BYTES = 4_194_304;
 
 export type Asset = { name: string; uploaded: boolean };
+export type Picture = { name: string; path: string };
 export type Release = {
   assets(): Promise<Asset[]>;
   read(name: string): Promise<string>;
-  upload(files: string[]): Promise<void>;
-  replace(file: string): Promise<void>;
+  upload(pictures: readonly Picture[]): Promise<void>;
+  add(name: string, content: string): Promise<void>;
+  replace(name: string, content: string): Promise<void>;
   remove(name: string): Promise<void>;
 };
 export type Publication = { shots: string; prefix: string; pause: () => Promise<unknown> };
@@ -69,17 +71,10 @@ function prefixOf(manifest: string, name: string): string {
   return prefix;
 }
 
-const staged = async (name: string, content: string) => {
-  const file = join(await mkdtemp(join(tmpdir(), 'menu-shots-')), name);
-  await writeFile(file, content);
-  return file;
-};
-
 async function replaceManifest(release: Release, manifest: string, pause: Publication['pause']) {
-  const file = await staged(MANIFEST, manifest);
   for (let attempt = 1; ; attempt += 1) {
     try {
-      await release.replace(file);
+      await release.replace(MANIFEST, manifest);
       return;
     } catch (error) {
       if (attempt === REPLACE_ATTEMPTS) throw error;
@@ -118,13 +113,10 @@ async function uploadSet(
   pictures: string[],
   manifest: string,
 ) {
-  const staging = await mkdtemp(join(tmpdir(), 'menu-shots-'));
-  const files = pictures.map((name) => join(staging, `${prefix}-${name}`));
-  for (const [index, name] of pictures.entries()) {
-    await copyFile(join(shots, name), files[index] as string);
-  }
-  await release.upload(files);
-  await release.upload([await staged(`${prefix}-${MANIFEST}`, manifest)]);
+  await release.upload(
+    pictures.map((name) => ({ name: `${prefix}-${name}`, path: join(shots, name) })),
+  );
+  await release.add(`${prefix}-${MANIFEST}`, manifest);
 }
 
 export async function publish(release: Release, publication: Publication): Promise<void> {
@@ -150,6 +142,25 @@ const gh = async (...args: string[]) =>
   (await run('gh', args, { maxBuffer: OUTPUT_LIMIT_BYTES })).stdout;
 const lines = (output: string) => output.split('\n').filter(Boolean);
 
+const staging = () => mkdtemp(join(tmpdir(), 'menu-shots-'));
+
+export async function stagePictures(pictures: readonly Picture[]): Promise<string[]> {
+  const folder = await staging();
+  return Promise.all(
+    pictures.map(async ({ name, path }) => {
+      const file = join(folder, name);
+      await copyFile(path, file);
+      return file;
+    }),
+  );
+}
+
+async function stageText(name: string, content: string): Promise<string> {
+  const file = join(await staging(), name);
+  await writeFile(file, content);
+  return file;
+}
+
 function githubRelease(repository: string): Release {
   const releaseId = async () => {
     const tags = lines(
@@ -173,11 +184,14 @@ function githubRelease(repository: string): Release {
       return lines(rows).map((row) => JSON.parse(row) as Asset);
     },
     read: (name) => gh('release', 'download', RELEASE, '--pattern', name, '--output', '-'),
-    async upload(files) {
-      await gh('release', 'upload', RELEASE, ...files);
+    async upload(pictures) {
+      await gh('release', 'upload', RELEASE, ...(await stagePictures(pictures)));
     },
-    async replace(file) {
-      await gh('release', 'upload', RELEASE, file, '--clobber');
+    async add(name, content) {
+      await gh('release', 'upload', RELEASE, await stageText(name, content));
+    },
+    async replace(name, content) {
+      await gh('release', 'upload', RELEASE, await stageText(name, content), '--clobber');
     },
     async remove(name) {
       await gh('release', 'delete-asset', RELEASE, name, '--yes');

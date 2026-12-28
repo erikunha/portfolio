@@ -28,6 +28,7 @@ const UNCOUNTED_ROUTES = [
 const FINAL_EFFORT = 5;
 const DRAFT_EFFORT = 3;
 const FINAL_SHARE_OF_DRAFT = 0.92;
+const LEAST_SHARE_OF_DRAFT = 0.88;
 export const AVIF = { chromaSubsampling: '4:4:4', effort: FINAL_EFFORT } as const;
 const LOSSLESS_EFFORT = 6;
 const PICTURE_SIDE_LIMIT = 16_383;
@@ -113,7 +114,7 @@ export async function chooseEncoding(
     const expected = draft.length * FINAL_SHARE_OF_DRAFT;
     const limit = Math.min(PICTURE_BUDGET_BYTES, expected * LOSSLESS_ALLOWANCE);
     if (lossless && lossless.length <= limit) return { bytes: lossless, quality: 'lossless' };
-    if (expected > PICTURE_BUDGET_BYTES) continue;
+    if (draft.length * LEAST_SHARE_OF_DRAFT > PICTURE_BUDGET_BYTES) continue;
     const bytes = await avifAt({ quality, effort: FINAL_EFFORT });
     if (bytes.length <= PICTURE_BUDGET_BYTES) return { bytes, quality };
   }
