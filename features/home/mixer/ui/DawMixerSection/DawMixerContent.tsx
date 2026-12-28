@@ -58,10 +58,9 @@ function PluginChainMobile({
           <div
             key={p.name}
             className={cn(
-              'grid items-center gap-2 border px-inset py-2 relative',
+              'mx-plugin-row items-center border py-2 relative',
               p.active ? 'mx-plugin-mobile-on' : 'mx-plugin-mobile-off',
             )}
-            style={{ gridTemplateColumns: '14px minmax(90px, auto) 1fr' }}
             data-testid={`plugin-mobile-${channelId}-${p.name}`}
           >
             <span
@@ -71,11 +70,14 @@ function PluginChainMobile({
               )}
               aria-hidden="true"
             />
-            <span className="text-xs font-bold tracking-lg uppercase leading-ratio-1 whitespace-nowrap">
+            <span className="text-xs font-bold tracking-lg uppercase leading-ratio-1">
               {p.name}
             </span>
             <span
-              className={cn('flex gap-hair items-end h-chip', !p.active && 'opacity-40')}
+              className={cn(
+                'mx-plugin-strength flex gap-hair items-end h-chip',
+                !p.active && 'opacity-40',
+              )}
               aria-hidden="true"
             >
               <StrengthDots strength={p.strength} dotClassName="w-1 h-pip" />
@@ -90,7 +92,7 @@ function PluginChainMobile({
 function SessionHeaderMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <div
-      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) px-panel py-inset tracking-3xl mx-session-header-tint"
+      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset mx-session-line mx-session-header-tint"
       data-testid="session-header-mobile"
     >
       <div>
@@ -109,7 +111,7 @@ function MixLegendMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy 
   if (!lead) return null;
   return (
     <div
-      className="flex flex-col gap-tight px-panel py-2 border-b border-(color:--color-signal-quiet) bg-(color:--color-mixer-lead-tint) text-xs tracking-4xl text-signal-400 uppercase"
+      className="flex flex-col gap-tight mx-gutter py-2 border-b border-(color:--color-signal-quiet) bg-(color:--color-mixer-lead-tint) text-xs tracking-4xl text-signal-400 uppercase"
       aria-hidden="true"
     >
       <span>
@@ -123,10 +125,7 @@ function MixLegendMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy 
 function ChannelHeadingMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }) {
   const isMaster = ch.id === MASTER_CHANNEL_ID;
   return (
-    <div
-      className="grid items-center gap-inset"
-      style={{ gridTemplateColumns: 'auto minmax(0,1fr) auto' }}
-    >
+    <div className="flex flex-wrap items-center gap-inset">
       <span
         className={cn(
           'text-xs tracking-5xl border font-bold whitespace-nowrap shrink-0 px-chip py-tight',
@@ -142,13 +141,13 @@ function ChannelHeadingMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixe
       </span>
       <span
         className={cn(
-          'text-sm font-bold tracking-xs leading-ratio-1-15 min-w-0 wrap-break-word',
+          'flex-[1_1_min-content] min-w-0 text-sm font-bold tracking-xs leading-ratio-1-15',
           ch.focused || isMaster ? 'text-(color:--color-accent)' : 'text-(color:--color-text)',
         )}
       >
         {ch.name}
       </span>
-      <div className="text-xs text-signal-400 tabular-nums tracking-xs text-right leading-ratio-1-1 whitespace-nowrap">
+      <div className="ml-auto text-xs text-signal-400 tabular-nums tracking-xs text-right leading-ratio-1-1 whitespace-nowrap">
         <span className="font-bold text-(color:--color-accent) text-xs max-md:text-sm">
           {pctToDb(ch.faderPct)}
         </span>
@@ -162,13 +161,13 @@ function ChannelControlsMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMix
   return (
     <div className="flex flex-col gap-panel pt-panel border-t border-dashed border-(color:--color-signal-quiet)">
       <div className="flex items-center justify-center gap-3">
-        <div className="flex gap-panel-wide">
+        <div className="flex flex-wrap justify-center gap-panel-wide">
           <StaticKnob angleDeg={ch.knob1.angleDeg} label={ch.knob1.label} />
           <StaticKnob angleDeg={ch.knob2.angleDeg} label={ch.knob2.label} />
         </div>
       </div>
       <div className="flex items-center justify-center gap-3">
-        <div className="flex gap-pip">
+        <div className="flex flex-wrap justify-center gap-pip">
           {ch.buttons.map((btn) => (
             <div
               key={btn}
@@ -186,8 +185,13 @@ function ChannelControlsMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMix
       <div className="flex flex-col gap-1">
         <FaderBar pct={ch.faderPct} />
         {ch.footer ? (
-          <span className="text-xs text-signal-400 block text-center tracking-lg opacity-80">
-            {copy.loudnessLabel} {ch.footer.lufs} {copy.separator} {copy.peakLabel} {ch.footer.pk}
+          <span className="text-xs text-signal-400 flex flex-col items-center tracking-lg opacity-80">
+            <span>
+              {copy.loudnessLabel} {ch.footer.lufs}
+            </span>
+            <span>
+              {copy.peakLabel} {ch.footer.pk}
+            </span>
           </span>
         ) : null}
       </div>
@@ -200,7 +204,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
   return (
     <div
       className={cn(
-        'relative border-b border-(color:--color-signal-quiet) px-panel pt-4 pb-panel-wide flex flex-col gap-3',
+        'relative border-b border-(color:--color-signal-quiet) mx-gutter pt-4 pb-panel-wide flex flex-col gap-3',
         ch.focused
           ? 'bg-(color:--color-accent-tint-light) channel-row-focused'
           : 'bg-(color:--color-mixer-row-tint)',
@@ -225,7 +229,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
       <PluginChainMobile plugins={ch.plugins} channelId={ch.id} copy={copy} />
       <ChannelControlsMobile ch={ch} copy={copy} />
       {ch.terminalLines ? (
-        <div className="border border-(color:--color-signal-quiet) px-inset py-2 mt-1">
+        <div className="border border-(color:--color-signal-quiet) mx-terminal py-2 mt-1">
           {ch.terminalLines.map((line, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat each line in the flight payload
             <div key={i} className="text-xs text-signal-400 leading-ratio-1-8">
@@ -241,7 +245,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
 export function DawMixerMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <div
-      className="font-mono text-xs text-(color:--color-text) flex flex-col"
+      className="daw-mixer-mobile font-mono text-xs text-(color:--color-text) flex flex-col"
       data-testid="daw-mixer-mobile"
     >
       <SessionHeaderMobile mixer={mixer} copy={copy} />

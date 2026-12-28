@@ -113,7 +113,7 @@ describe('FaderDbIsland: labels come from props', () => {
     const doc = document.createElement('div');
     doc.innerHTML = html;
     expect(getByText(doc, 'unit-x')?.textContent).toBe('unit-x');
-    expect(getByText(doc, 'loud-x -14 · peak-x -0.3').textContent).toBe('loud-x -14 · peak-x -0.3');
+    expect(getByText(doc, 'loud-x -14 peak-x -0.3').textContent).toBe('loud-x -14\npeak-x -0.3');
   });
 
   it('uses the given unit in the slider value text', async () => {

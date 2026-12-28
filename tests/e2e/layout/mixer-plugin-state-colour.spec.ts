@@ -88,7 +88,7 @@ test.describe('desktop mixer at 1280px', () => {
     const signal = await roleColour(page, SIGNAL);
     const accent = await roleColour(page, ACCENT);
     const quiet = await roleColour(page, QUIET);
-    const toggle = page.getByRole('button', { name: 'RHYTHM GTR mute', exact: true });
+    const toggle = page.getByRole('button', { name: 'RHYTHM mute', exact: true });
     await scrollToCenter(toggle);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => paint(toggle)).toMatchObject({ text: signal, border: quiet });

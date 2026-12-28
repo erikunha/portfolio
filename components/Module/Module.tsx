@@ -1,10 +1,22 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, Fragment, type ReactNode } from 'react';
 import { deferProps } from '@/lib/dom/defer-props';
 import { type ModuleVariant, moduleHeaderId } from './module.constants';
 
 const TYPE_CHARS_PROPERTY = '--module-type-chars';
 
 const COMMAND_LANG = 'en';
+
+const AFTER_PATH_SEPARATOR = /(?<=\/)/;
+
+function breakablePath(command: string): ReactNode {
+  return command.split(AFTER_PATH_SEPARATOR).map((part, position) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts come from one fixed string and never reorder
+    <Fragment key={position}>
+      {position > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
+}
 
 function scrollTypeStyle(text: string): CSSProperties {
   return { [TYPE_CHARS_PROPERTY]: text.length } as CSSProperties;
@@ -68,7 +80,7 @@ export function Module({
             lang={COMMAND_LANG}
             aria-hidden={commandDecorative}
           >
-            <span className="module-scroll-type-text">{header}</span>
+            <span className="module-scroll-type-text">{breakablePath(header)}</span>
           </span>
           <span
             className="module-scroll-type md:hidden"
@@ -76,7 +88,7 @@ export function Module({
             lang={COMMAND_LANG}
             aria-hidden={commandDecorative}
           >
-            <span className="module-scroll-type-text">{mobileHeader ?? header}</span>
+            <span className="module-scroll-type-text">{breakablePath(mobileHeader ?? header)}</span>
           </span>
         </h2>
       </header>
