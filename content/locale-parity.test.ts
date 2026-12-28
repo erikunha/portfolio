@@ -173,7 +173,7 @@ describe('pt perf receipts', () => {
 });
 
 describe('DAW mixer control names', () => {
-  const SAME_IN_BOTH_LANGUAGES = new Set(['fader', 'solo']);
+  const SAME_IN_BOTH_LANGUAGES = new Set(['fader']);
 
   it('translates each control name for pt unless the term is identical in both languages', () => {
     const en = dawMixerCopy[SITE_LOCALE.en].controls;

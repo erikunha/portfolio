@@ -1,4 +1,4 @@
-import { getByRole, getByText, queryByText } from '@testing-library/react';
+import { getByRole, getByText, queryAllByText, queryByText } from '@testing-library/react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -43,10 +43,10 @@ describe('DawMixerContent: desktop', () => {
     }
   });
 
-  it('counts the guitar tracks in the session header', async () => {
+  it('gives only the session name and state on the session line', async () => {
     const doc = await renderDesktop();
-    expect(doc.querySelector('[data-testid="session-header"]')?.textContent).toContain(
-      '2 GTR TRACKS + MASTER',
+    expect(doc.querySelector('[data-testid="session-header"] > span')?.textContent).toBe(
+      'YELLOW_TAKE_03.ALS · MIXING',
     );
   });
 
@@ -77,7 +77,7 @@ describe('DawMixerContent: desktop', () => {
   it('each channel renders a VuMeter with correct initial level', async () => {
     const doc = await renderDesktop();
     const vu = getByRole(doc, 'slider', {
-      name: `RHYTHM GTR ${dawMixerCopy[SITE_LOCALE.en].controls.vuMeter}`,
+      name: `RHYTHM ${dawMixerCopy[SITE_LOCALE.en].controls.vuMeter}`,
     });
     expect(vu.getAttribute('aria-valuenow')).toBe('71');
   });
@@ -89,13 +89,11 @@ describe('DawMixerContent: mobile', () => {
     expect(doc.querySelectorAll('[data-testid^="channel-mobile-"]').length).toBe(3);
   });
 
-  it('counts the guitar tracks once, in the session header', async () => {
+  it('gives only the session name and state on the phone session line', async () => {
     const doc = await renderMobile();
-    expect(doc.querySelector('[data-testid="session-header-mobile"]')?.textContent).toContain(
-      '2 GTR TRACKS + MASTER',
+    expect(doc.querySelector('[data-testid="session-header-mobile"] > div')?.textContent).toBe(
+      'YELLOW_TAKE_03.ALS · MIXING',
     );
-    const whole = doc.querySelector('[data-testid="daw-mixer-mobile"]')?.textContent ?? '';
-    expect(whole.match(/GTR[^·]*MASTER/g)).toHaveLength(1);
   });
 
   it('renders mobile session header', async () => {
@@ -130,8 +128,7 @@ describe('DawMixerContent: copy per locale', () => {
   it('speaks Portuguese in the desktop session header and column labels', async () => {
     const doc = await renderDesktop(SITE_LOCALE.pt);
     const header = doc.querySelector('[data-testid="session-header"]')?.textContent ?? '';
-    expect(header).toContain('SESSÃO:');
-    expect(header).toContain('2 FAIXAS DE GTR + MASTER');
+    expect(header).toContain('YELLOW_TAKE_03.ALS · MIXAGEM');
     const labels = doc.querySelector('.daw-mixer-labels')?.textContent ?? '';
     expect(labels).toContain('CADEIA DE PLUGINS');
     expect(labels).not.toContain('PLUGIN CHAIN');
@@ -140,7 +137,7 @@ describe('DawMixerContent: copy per locale', () => {
   it('speaks Portuguese in the mobile header, signal flow title and lead legend', async () => {
     const doc = await renderMobile(SITE_LOCALE.pt);
     const header = doc.querySelector('[data-testid="session-header-mobile"]')?.textContent ?? '';
-    expect(header).toContain('SESSÃO:');
+    expect(header).toContain('YELLOW_TAKE_03.ALS · MIXAGEM');
     const whole = doc.querySelector('[data-testid="daw-mixer-mobile"]')?.textContent ?? '';
     expect(whole).toContain('// fluxo do sinal');
     expect(whole).toContain('CH 02 = principal');
@@ -202,5 +199,61 @@ describe('DawMixerContent variant selection', () => {
     const ids = Array.from(doc.querySelectorAll('[id]'), (element) => element.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+const TRACKS = [
+  { locale: SITE_LOCALE.en, names: ['RHYTHM', 'LEAD', '2-BUSS'] },
+  { locale: SITE_LOCALE.pt, names: ['BASE', 'SOLO', '2-BUSS'] },
+];
+const DESCRIPTIONS = {
+  [SITE_LOCALE.en]: [
+    'Gretsch · clean strums',
+    'lead with drive · the voice',
+    '2 tracks · mastering',
+  ],
+  [SITE_LOCALE.pt]: [
+    'Gretsch · palhetada limpa',
+    'solo com drive · a voz',
+    '2 faixas · masterização',
+  ],
+};
+const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
+const VIEWS = [
+  { view: 'desktop', render: renderDesktop, inRows: '.plugin-chip *' },
+  { view: 'phone', render: renderMobile, inRows: '.mx-plugin-row *' },
+];
+
+function shows(doc: HTMLElement, words: string): boolean {
+  return queryAllByText(doc, (_, element) => element?.textContent === words).length > 0;
+}
+
+describe('DawMixerContent: the words a visitor reads', () => {
+  for (const { view, render, inRows } of VIEWS) {
+    for (const { locale, names } of TRACKS) {
+      it(`${view} ${locale}: names the three tracks and the short plugins`, async () => {
+        const doc = await render(locale);
+        for (const name of names) {
+          expect(shows(doc, name), name).toBe(true);
+        }
+        for (const plugin of SHORT_PLUGINS) {
+          expect(queryAllByText(doc, plugin, { selector: inRows }), plugin).not.toHaveLength(0);
+        }
+      });
+
+      it(`${view} ${locale}: describes each track in the short words`, async () => {
+        const doc = await render(locale);
+        for (const description of DESCRIPTIONS[locale]) {
+          expect(shows(doc, description), description).toBe(true);
+        }
+      });
+    }
+  }
+
+  it('tells the Portuguese lead track apart from its solo and mute buttons', async () => {
+    const doc = await renderDesktop(SITE_LOCALE.pt);
+    for (const name of ['SOLO isolar (S)', 'SOLO silenciar (M)', 'BASE isolar (S)']) {
+      expect(getByRole(doc, 'button', { name })).not.toBeNull();
+    }
   });
 });
