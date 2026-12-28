@@ -4,8 +4,9 @@ import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
+import { hrefLangOf } from '@/content/href-lang';
 import { LINKS_PATH } from '@/content/links.constants';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
+import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
 import {
   LanguageSwitch,
   MenuTrigger,
@@ -47,7 +48,7 @@ function currentState(
 }
 
 function TopbarLinks({ pathname }: { pathname: string | null }) {
-  const { chrome, jump } = useSectionNavigation();
+  const { chrome, jump, locale } = useSectionNavigation();
   const currentId = useCurrentSection();
 
   return chrome.topbarNav.map(({ label, href }) => (
@@ -55,6 +56,7 @@ function TopbarLinks({ pathname }: { pathname: string | null }) {
       key={href}
       className="topbar-link hidden xl:inline"
       href={href}
+      hrefLang={hrefLangOf(locale, href)}
       aria-current={currentState(pathname, currentId, href)}
       onClick={(event) => {
         const target = hashTarget(href);
@@ -94,7 +96,7 @@ export function DesktopTopbar({ brand }: { brand: ReactNode }) {
             >
               <StatusDot blink className={joinClassNames(!motionOn && 'opacity-40')} />
               <span>
-                {TOPBAR_MOTION_LABEL}
+                {copy.motionLabel}
                 <span aria-hidden="true">
                   {MOTION_STATE_SEPARATOR}
                   <span

@@ -149,7 +149,7 @@ function ChannelHeadingMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixe
       </span>
       <div className="ml-auto text-xs text-signal-400 tabular-nums tracking-xs text-right leading-ratio-1-1 whitespace-nowrap">
         <span className="font-bold text-(color:--color-accent) text-xs max-md:text-sm">
-          {pctToDb(ch.faderPct)}
+          {pctToDb(ch.faderPct, copy.numberLang)}
         </span>
         <span className="text-xs max-md:text-sm text-signal-400">{copy.decibelUnit}</span>
       </div>

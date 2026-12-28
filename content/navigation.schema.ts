@@ -47,6 +47,7 @@ const NavigationCopySchema = z.object({
   openMenu: NavTextSchema,
   closeDrawer: NavTextSchema,
   dockLabel: NavTextSchema,
+  motionLabel: NavTextSchema,
   motionOn: NavTextSchema,
   motionOff: NavTextSchema,
   langSwitchLabel: NavTextSchema,

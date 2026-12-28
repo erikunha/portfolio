@@ -13,9 +13,15 @@ function barStyle(heightPct: number, delaySeconds: number, cycleBeats: number): 
   } as CSSProperties;
 }
 
-export function EqSpectrumStrip({ spectrum }: { spectrum: EqSpectrum }) {
+export function EqSpectrumStrip({
+  spectrum,
+  numberLang,
+}: {
+  spectrum: EqSpectrum;
+  numberLang?: string;
+}) {
   const { bars, curvePath, gridPath, axis, axisTracks, insetPct, beatSeconds, ariaLabel } =
-    buildEqSpectrum(spectrum);
+    buildEqSpectrum(spectrum, numberLang);
   return (
     <div
       className="eq-strip"

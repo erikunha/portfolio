@@ -12,6 +12,7 @@ export const HTTP_STATUS = {
   badRequest: 400,
   unauthorized: 401,
   forbidden: 403,
+  notFound: 404,
   payloadTooLarge: HTTP_PAYLOAD_TOO_LARGE,
   unsupportedMediaType: 415,
   tooManyRequests: HTTP_TOO_MANY_REQUESTS,

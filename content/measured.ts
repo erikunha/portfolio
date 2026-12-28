@@ -16,7 +16,7 @@ const askEvalFor = (locale: SiteLocale): Measured['ask'] => {
     timestampLabel: 'eval',
     percentUnit: '%',
     latencyUnit: 'ms',
-    currencyUnit: '$',
+    currencyUnit: pt ? 'US$ ' : '$',
     pending: pt
       ? 'Avaliação pendente. Ainda não há resultados disponíveis.'
       : 'Eval pending. No results are available yet.',
@@ -32,7 +32,7 @@ const askEvalFor = (locale: SiteLocale): Measured['ask'] => {
         key: 'evalPassRate',
         label: pt ? 'TAXA DE ACERTO DO EVAL' : 'EVAL PASS-RATE',
         description: pt
-          ? 'corretude · corpus factual + edge'
+          ? 'corretude · corpus factual + casos de borda'
           : 'correctness · factual + edge corpus',
       },
       {

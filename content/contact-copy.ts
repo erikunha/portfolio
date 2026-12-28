@@ -196,7 +196,7 @@ const contactFieldsFor = (locale: SiteLocale) => {
     messageLabel: pt ? '$ mensagem:' : '$ message:',
     requiredNote: pt ? 'Todos os campos são obrigatórios.' : 'All fields are required.',
     namePlaceholder: pt ? 'seu nome' : 'your name',
-    emailPlaceholder: 'you@company.com',
+    emailPlaceholder: pt ? 'voce@empresa.com' : 'you@company.com',
     messagePlaceholder: pt
       ? '[vaga ou projeto, empresa, remoto ou presencial...]'
       : '[role or project, company, remote or on-site...]',
