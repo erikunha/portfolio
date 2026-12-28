@@ -44,7 +44,7 @@ const KEY_UP = 'ArrowUp';
 const KEY_ENTER = 'Enter';
 const KEY_ESCAPE = 'Escape';
 const PRESS = 'mousedown';
-const RELEASE = 'mouseup';
+const RELEASES = ['mouseup', 'dragend', 'contextmenu', 'pointercancel'];
 
 type Moved = false | 'key' | 'point';
 
@@ -82,23 +82,31 @@ function useLeave(open: boolean, leave: () => void) {
   const pressed = useRef(false);
   useEffect(() => {
     if (!open) return;
+    const listening = new AbortController();
+    const options = { capture: true, signal: listening.signal };
     const track = ({ type }: Event) => {
       pressed.current = type === PRESS;
     };
-    document.addEventListener(PRESS, track, true);
-    document.addEventListener(RELEASE, track, true);
+    for (const type of [PRESS, ...RELEASES]) document.addEventListener(type, track, options);
     return () => {
       pressed.current = false;
-      document.removeEventListener(PRESS, track, true);
-      document.removeEventListener(RELEASE, track, true);
+      listening.abort();
     };
   }, [open]);
   return ({ currentTarget: field }: FocusEvent<HTMLInputElement>) => {
+    if (document.activeElement === field) return;
     if (!pressed.current) return leave();
+    const released = new AbortController();
     const afterClick = () => {
       if (document.activeElement !== field) leave();
     };
-    document.addEventListener(RELEASE, () => setTimeout(afterClick), { once: true });
+    const release = () => {
+      released.abort();
+      setTimeout(afterClick);
+    };
+    for (const type of RELEASES) {
+      document.addEventListener(type, release, { signal: released.signal });
+    }
   };
 }
 

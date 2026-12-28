@@ -518,30 +518,30 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 50.7rem;
+    --ctz-host-min: 52rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 51.75rem;
+    --ctz-host-min: 53.05rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51.55rem;
+      --ctz-host-min: 51.7rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 51.55rem;
+      --ctz-host-min: 51.7rem;
     }
   }
 
   @media (min-width: theme(--viewport-hero-compact)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 49.75rem;
+      --ctz-host-min: 51.05rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 51.45rem;
+      --ctz-host-min: 51.75rem;
     }
   }
 
@@ -587,11 +587,11 @@
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 52.05rem;
+      --ctz-host-min: 53.35rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 52.05rem;
+      --ctz-host-min: 53.35rem;
     }
   }
 
@@ -914,6 +914,17 @@
   .ctz-youare,
   .ctz-place {
     overflow-wrap: anywhere;
+  }
+
+  @container ctz (max-width: 22rem) {
+    .ctz-youare {
+      min-height: 2lh;
+    }
+
+    .ctz-place {
+      display: block;
+      white-space: normal;
+    }
   }
 
   .ctz-detected,

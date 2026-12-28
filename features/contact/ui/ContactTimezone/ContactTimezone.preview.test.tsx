@@ -235,6 +235,53 @@ describe('time zone list', () => {
     expect(input()).toHaveValue('');
   });
 
+  it('keeps the search while another window has the focus', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await type(user, 'tokyo');
+
+    fire(input(), new FocusEvent('focusout', { bubbles: true }));
+
+    expect(document.activeElement).toBe(input());
+    expect(input()).toHaveProperty('value', 'tokyo');
+    expect(input().getAttribute('aria-expanded')).toBe('true');
+    expect(line()).toBe('Preview: Asia/Tokyo');
+  });
+
+  it.each(['dragend', 'contextmenu', 'pointercancel'])(
+    'leaves the search when a press outside ends in %s',
+    async (ending) => {
+      const user = setupUser();
+      renderAt(ONLINE_INSTANT);
+      await type(user, 'tokyo');
+
+      fire(document.body, new MouseEvent('mousedown', { bubbles: true }));
+      act(() => input().blur());
+      expect(input().getAttribute('aria-expanded')).toBe('true');
+      fire(document.body, new MouseEvent(ending, { bubbles: true }));
+      act(() => vi.advanceTimersByTime(10));
+
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+      expect(input()).toHaveProperty('value', '');
+      expect(line()).toBe('Time zone: Europe/Berlin');
+    },
+  );
+
+  it('keeps the search when a press gives the focus back to the field', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await type(user, 'tokyo');
+
+    fire(document.body, new MouseEvent('mousedown', { bubbles: true }));
+    act(() => input().blur());
+    act(() => input().focus());
+    fire(document.body, new MouseEvent('mouseup', { bubbles: true }));
+    act(() => vi.advanceTimersByTime(10));
+
+    expect(input()).toHaveProperty('value', 'tokyo');
+    expect(input().getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('proposing during a preview confirms the previewed city', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);

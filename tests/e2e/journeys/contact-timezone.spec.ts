@@ -410,6 +410,28 @@ test.describe('contact timezone panel, visitor in São Paulo', { tag: '@cross-br
   });
 });
 
+test.describe('contact timezone panel, visitor in a zone with a long name', {
+  tag: '@cross-browser',
+}, () => {
+  test.use({ timezoneId: 'America/Argentina/Rio_Gallegos', locale: 'en-US' });
+
+  for (const path of ['/', '/pt']) {
+    for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE, WIDTH.LAPTOP, WIDTH.DESKTOP]) {
+      test(`shows the whole zone name on ${path} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: PHONE.height });
+        const panel = await openPanel(page, path);
+        const zone = panel.getByTestId('ctz-place');
+        await expect(zone).toHaveText('America/…/Rio_Gallegos');
+
+        const cut = await panel
+          .getByTestId('ctz-youare')
+          .evaluate((line) => line.scrollWidth - line.clientWidth);
+        expect(cut).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});
+
 test.describe('contact timezone panel in Portuguese, visitor in Berlin', {
   tag: '@cross-browser',
 }, () => {
