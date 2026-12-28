@@ -1,11 +1,15 @@
 import { AUTOMATED_LOAD_BODY } from '@/features/measured/wire/metrics';
 import { waitForLcpCandidate } from '@/tests/e2e/_helpers/lcp';
+import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const VITALS_ROUTE = '**/api/vitals';
 const POLL_TIMEOUT_MS = 20_000;
 const CHUNK_MARKER = 'interactionId';
+const SCRIPT_ROUTE = '**/_next/static/**/*.js*';
+const LEAVE_TARGET = '/robots.txt';
+const HANDED_OVER_KEY = 'e2e-vitals-handed-over';
 
 async function presentAsPerson(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -22,7 +26,80 @@ interface VitalsPost {
   body: { path: string; metrics: Record<string, unknown>[] };
 }
 
+async function recordHandedOverPayloads(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    const NativeBlob = window.Blob;
+    window.Blob = class extends NativeBlob {
+      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options);
+        if (options?.type !== 'application/json') return;
+        const seen = JSON.parse(localStorage.getItem(key) ?? '[]');
+        localStorage.setItem(key, JSON.stringify([...seen, JSON.parse(String(parts?.[0]))]));
+      }
+    };
+  }, HANDED_OVER_KEY);
+}
+
+async function holdReportingChunk(page: Page): Promise<() => void> {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  await page.route(SCRIPT_ROUTE, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes(CHUNK_MARKER)) await released;
+    await route.fulfill({ response, body });
+  });
+  return release;
+}
+
+async function watchDeliveries(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const win = window as unknown as { __delivered: string[] };
+    win.__delivered = [];
+    window.PerformanceObserver = class extends PerformanceObserver {
+      constructor(callback: PerformanceObserverCallback) {
+        super((list, observer) => {
+          callback(list, observer);
+          win.__delivered.push(...list.getEntries().map((entry) => entry.entryType));
+        });
+      }
+    };
+  });
+}
+
+async function waitForDelivery(page: Page, entryType: string): Promise<void> {
+  await page.waitForFunction(
+    (type) => (window as unknown as { __delivered: string[] }).__delivered.includes(type),
+    entryType,
+  );
+}
+
+async function loadWithReporter(page: Page): Promise<void> {
+  await presentAsPerson(page);
+  await recordHandedOverPayloads(page);
+  await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
+  const release = await holdReportingChunk(page);
+  try {
+    await gotoSettled(page, '/');
+    await waitForLcpCandidate(page);
+    await watchDeliveries(page);
+  } finally {
+    release();
+  }
+  await waitForDelivery(page, 'largest-contentful-paint');
+}
+
+async function leaveAndReadBeacons(page: Page): Promise<string[][]> {
+  await page.goto(LEAVE_TARGET);
+  const payloads: VitalsPost['body'][] = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? '[]'),
+    HANDED_OVER_KEY,
+  );
+  return payloads.map((payload) => payload.metrics.map((metric) => String(metric.name)).sort());
+}
+
 test.describe('field vitals beacon', () => {
+  test.afterEach(({ page }) => drainRoutes(page));
+
   test('sends first-party beacons with LCP attribution after an interaction, loading after LCP', async ({
     page,
   }) => {
@@ -105,6 +182,40 @@ test.describe('field vitals beacon', () => {
       expect(start).toBeGreaterThanOrEqual(timing.loadEventEnd);
       expect(start).toBeGreaterThan(timing.lastLcpStart);
     }
+  });
+
+  test('hands LCP to the beacon when the visitor navigates away without any input', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+
+    expect((await leaveAndReadBeacons(page)).flat()).toContain('LCP');
+  });
+
+  test('sends one beacon with every metric when the visitor clicks and then navigates away', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.mouse.click(5, 5);
+    await waitForDelivery(page, 'first-input');
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: 5000 })),
+    );
+
+    expect(await leaveAndReadBeacons(page)).toEqual([['CLS', 'INP', 'LCP']]);
+  });
+
+  test('hands INP to the beacon when the visitor leaves before the browser turns idle', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.evaluate(() => {
+      window.requestIdleCallback = () => 0;
+    });
+    await page.mouse.click(5, 5);
+    await waitForDelivery(page, 'first-input');
+
+    expect((await leaveAndReadBeacons(page)).flat()).toContain('INP');
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {
