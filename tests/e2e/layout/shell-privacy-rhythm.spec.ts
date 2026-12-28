@@ -1,4 +1,5 @@
 import { CORE_COMPACT_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -16,7 +17,7 @@ for (const width of CORE_COMPACT_WIDTHS) {
     await gotoSettled(page, '/');
     await revealDeferredContent(page);
     const link = page.locator(SHELL_EMAIL);
-    await link.scrollIntoViewIfNeeded();
+    await scrollToCenter(link);
     const measure = await link.evaluate((node) => {
       const paragraph = node.closest('p') as HTMLElement;
       const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);

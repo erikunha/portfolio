@@ -7,6 +7,7 @@ import { ASK_MODEL } from '@/features/ask/server/model';
 import {
   finishWith,
   type StreamPart,
+  stallsAfter,
   streamingModel,
   textChunks,
 } from '@/features/ask/testing/ask-model';
@@ -306,12 +307,13 @@ describe('the identical question lock in a conversation', () => {
   });
 
   it('turns away a second send while the first is still being answered', async () => {
+    upstream.current = stallsAfter(textChunks('Erik builds'));
     const first = await post({ question: 'tell me more', conversationId: CONVERSATION });
 
     const second = await ask('tell me more');
 
     expect(second.res.status).toBe(429);
-    await first.text();
+    await first.body?.cancel();
   });
 
   it('keeps the minute for a question that has no conversation', async () => {

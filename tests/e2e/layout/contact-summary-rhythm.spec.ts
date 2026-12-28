@@ -1,6 +1,7 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -19,7 +20,7 @@ for (const route of ROUTES) {
       await freezeMotion(page);
       await gotoSettled(page, route);
       await revealDeferredContent(page);
-      await page.locator(FORM_SELECTOR).scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator(FORM_SELECTOR));
       await waitForHydration(page, FORM_SELECTOR);
       await page.locator(`${FORM_SELECTOR} button[type="submit"]`).click();
       await expect(page.locator('.contact-alert')).toBeVisible();

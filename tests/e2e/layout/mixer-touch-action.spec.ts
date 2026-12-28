@@ -1,5 +1,6 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MIXER = '#sec-guitar [data-testid="daw-mixer-desktop"]';
@@ -16,7 +17,7 @@ test.describe('the interactive mixer keeps its drags on touch screens', () => {
     test(`the ${control.name} declares touch-action ${control.touchAction}`, async ({ page }) => {
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.goto('/');
-      await page.locator('#sec-guitar').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator('#sec-guitar'));
       const node = page.locator(control.selector).first();
       await expect(node).toBeVisible();
       await expect(

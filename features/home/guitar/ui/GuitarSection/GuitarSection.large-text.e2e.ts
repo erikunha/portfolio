@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 import { fitFaults } from '@/tests/e2e/_helpers/text-fit';
@@ -25,7 +26,7 @@ for (const path of ['/', '/pt']) {
         document.documentElement.style.fontSize = '200%';
       });
       const rig = page.locator('#sec-guitar');
-      await rig.scrollIntoViewIfNeeded();
+      await scrollToCenter(rig);
 
       const faults = await rig.evaluate((section) => {
         const found: string[] = [];
@@ -84,7 +85,7 @@ test.describe('the rig keeps its words and level bars in their boxes @cross-brow
 
         for (const selector of RIG_PARTS) {
           const part = page.locator(selector);
-          await part.scrollIntoViewIfNeeded();
+          await scrollToCenter(part);
           const faults = await fitFaults(part, { frames: RIG_FRAMES, controls: '.guitar-bar' });
 
           expect(faults.measured, `${selector} was not measured`).toBeGreaterThan(0);
@@ -105,7 +106,7 @@ test.describe('the rig keeps its words and level bars in their boxes @cross-brow
             document.documentElement.style.fontSize = size;
           }, text);
           const chain = page.locator('#sec-guitar .guitar-chain');
-          await chain.scrollIntoViewIfNeeded();
+          await scrollToCenter(chain);
 
           const bars = await chain.locator('.guitar-node').evaluateAll((nodes) =>
             nodes.map((node) => {

@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 import { fitFaults } from '@/tests/e2e/_helpers/text-fit';
@@ -27,7 +28,7 @@ test.describe('every section heading with the text at 200% @cross-browser', () =
         const faults: string[] = [];
         for (let index = 0; index < count; index += 1) {
           const header = headers.nth(index);
-          await header.scrollIntoViewIfNeeded();
+          await scrollToCenter(header);
           const found = await fitFaults(header, { frames: 'header', controls: 'svg' });
           const id = await header.evaluate((node) => node.parentElement?.id);
           expect(found.measured, `${id}: the heading was not measured`).toBeGreaterThan(0);
@@ -55,7 +56,7 @@ test.describe('every section heading with the text at 200% @cross-browser', () =
 
       for (let index = 0; index < count; index += 1) {
         const section = sections.nth(index);
-        await section.scrollIntoViewIfNeeded();
+        await scrollToCenter(section);
         const measure = () =>
           section.evaluate((node) => {
             const header = node.querySelector(':scope > header');

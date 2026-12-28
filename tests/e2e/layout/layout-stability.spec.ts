@@ -2,6 +2,7 @@ import { heightOf, settleFrames, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/g
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import {
   type Browser,
   type BrowserContext,
@@ -74,7 +75,7 @@ test.describe('the interactive shell keeps its height while an answer is pending
         });
       });
       await page.goto('/');
-      await page.getByTestId('shell-form').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.getByTestId('shell-form'));
       await waitForHydration(page, '[data-testid="shell-form"]');
       await settleFrames(page);
       const idle = await heightOf(page, '#sec-shell');

@@ -1,4 +1,5 @@
 import { PHONE_RANGE_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -13,7 +14,7 @@ for (const width of PHONE_RANGE_WIDTHS) {
     await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
     await gotoSettled(page, '/');
     const chrome = page.locator('.contact-chrome').first();
-    await chrome.scrollIntoViewIfNeeded();
+    await scrollToCenter(chrome);
 
     const layout = await chrome.evaluate((element) => {
       const box = element.getBoundingClientRect();

@@ -1,6 +1,7 @@
 import { expectStableFor } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const HYDRATION_DELAY_MS = 2000;
@@ -18,7 +19,7 @@ test.describe('shell input before it hydrates', () => {
     await page.goto('/', { waitUntil: 'commit' });
     const input = page.locator(SHELL_INPUT_SELECTOR);
     await input.waitFor({ state: 'attached' });
-    await input.scrollIntoViewIfNeeded();
+    await scrollToCenter(input);
     await input.pressSequentially(TYPED_COMMAND);
     await waitForHydration(page, SHELL_FORM_SELECTOR);
 
@@ -41,7 +42,7 @@ test.describe('shell input before it hydrates', () => {
     await page.goto('/', { waitUntil: 'commit' });
     const input = page.locator(SHELL_INPUT_SELECTOR);
     await input.waitFor({ state: 'attached' });
-    await input.scrollIntoViewIfNeeded();
+    await scrollToCenter(input);
     const entryUrl = page.url();
     await input.pressSequentially(TYPED_COMMAND);
     await input.press('Enter');
