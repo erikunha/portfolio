@@ -2,6 +2,7 @@ import { serverErrorCore } from '@/content/server-error-core';
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
+import { HTTP_INTERNAL_SERVER_ERROR } from '@/lib/http/http-status';
 import { GUARD_ABORT_PREFIX, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
 import { type FailureDetail, failureForResponse } from './settled-lines';
@@ -28,9 +29,18 @@ function failed(message: string, detail: FailureDetail = {}): TurnOutcome {
   return { message, error: true, detail };
 }
 
-function serverErrorMessage(message: string, ui: ShellUi): string {
-  if (message.startsWith(GUARD_ABORT_PREFIX)) return ui.answerWithheld;
-  return message.startsWith(REFUSAL_PREFIX) ? message.slice(REFUSAL_PREFIX.length) : message;
+function nothingReceived(command: string, ui: ShellUi): TurnOutcome {
+  return failed(ui.bodyUnavailable, { retry: command, hint: true });
+}
+
+function serverFailure(
+  message: string,
+  turn: { command: string; text: string },
+  ui: ShellUi,
+): TurnOutcome {
+  if (message.startsWith(GUARD_ABORT_PREFIX)) return failed(ui.answerWithheld);
+  if (message.startsWith(REFUSAL_PREFIX)) return failed(message.slice(REFUSAL_PREFIX.length));
+  return turn.text ? failed(message, { retry: turn.command }) : nothingReceived(turn.command, ui);
 }
 
 export function outcomeOf(
@@ -43,7 +53,7 @@ export function outcomeOf(
     case 'end':
       return { message: undefined, error: false, detail: {} };
     case 'serverError':
-      return failed(serverErrorMessage(ending.message, ui));
+      return serverFailure(ending.message, turn, ui);
     case 'rejected': {
       const { message, detail } = failureForResponse({
         status: ending.status,
@@ -52,15 +62,18 @@ export function outcomeOf(
         states,
         ui,
       });
-      return failed(message, detail);
+      return ending.status === HTTP_INTERNAL_SERVER_ERROR && ending.detail
+        ? failed(ui.bodyUnavailable, { ...detail, retry: turn.command })
+        : failed(message, detail);
     }
     case 'noBody':
-      return failed(ui.bodyUnavailable);
+      return nothingReceived(turn.command, ui);
     case 'network':
       return failed(ending.online ? ui.networkError : ui.offline);
     case 'timeout': {
       const seconds = String(SHELL_LIMITS.requestTimeoutMs / MS_PER_SECOND);
-      return failed(fillShellState(states.timeoutBody, { seconds }), {
+      const quiet = fillShellState(states.timeoutBody, { seconds });
+      return failed(turn.text ? `${quiet} ${states.incomplete}` : quiet, {
         prefix: `${states.stderrCommand} ${states.timeoutName}`,
         retry: turn.command,
       });
