@@ -40,6 +40,7 @@ export type ApiErrorCode =
   | 'rate_limited'
   | 'invalid_json'
   | 'invalid_body'
+  | 'payload_too_large'
   | 'validation_failed'
   | 'forbidden_origin'
   | 'unauthorized'
