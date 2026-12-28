@@ -4,14 +4,8 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { isHiddenAtWidth } from '@/__tests__/helpers/tailwind-visibility';
-import {
-  HIRE_ACCESSIBLE_NAME,
-  HIRE_SHORT_LABEL,
-  MOTION_STATE_SEPARATOR,
-  NAV_VOCABULARY,
-  TOPBAR_MOTION_LABEL,
-  TOPBAR_NAV,
-} from '@/content/nav';
+import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
+import { HIRE_ACCESSIBLE_NAME, HIRE_SHORT_LABEL, NAV_VOCABULARY, TOPBAR_NAV } from '@/content/nav';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { localizedSectionLabel, SECTION_ID } from '@/content/section-registry';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
