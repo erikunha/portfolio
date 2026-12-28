@@ -37,6 +37,9 @@ patchedDependencies:
   next@16.5.2:
     hash: b30768e706b1add970a4702a7e0194894be053c387546227da1938853068fa5f
     path: patches/next@16.5.2.patch
+  web-vitals@6.2.3:
+    hash: c406e45ef9fab6bb85a858031ae6dea8a528d453aad6002c59bbc3009ffd4748
+    path: patches/web-vitals@6.2.3.patch
 
 importers:
 
@@ -97,8 +100,8 @@ importers:
         specifier: ~4.6.1
         version: 4.6.1
       web-vitals:
-        specifier: ^6.2.3
-        version: 6.2.3
+        specifier: ~6.2.3
+        version: 6.2.3(patch_hash=c406e45ef9fab6bb85a858031ae6dea8a528d453aad6002c59bbc3009ffd4748)
       zod:
         specifier: ~4.6.7
         version: 4.6.7
@@ -9519,7 +9522,7 @@ snapshots:
 
   web-namespaces@2.0.1: {}
 
-  web-vitals@6.2.3: {}
+  web-vitals@6.2.3(patch_hash=c406e45ef9fab6bb85a858031ae6dea8a528d453aad6002c59bbc3009ffd4748): {}
 
   webdriver-bidi-protocol@1.0.2: {}
 

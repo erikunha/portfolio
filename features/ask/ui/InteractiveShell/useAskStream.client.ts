@@ -140,8 +140,8 @@ function publishTurn(options: AskStreamOptions, screen: Screen, turn: Turn, endi
   try {
     const { message, answerId } = writeOutcome(options, screen, turn, ending);
     finishTyping(screen, answerId);
-    if (message) options.restoreInput(turn.command);
-    else options.announce(options.ui.complete);
+    if (turn.text && !message) options.announce(options.ui.complete);
+    else options.restoreInput(turn.command);
   } finally {
     options.onSettled();
   }

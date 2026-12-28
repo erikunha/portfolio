@@ -123,6 +123,7 @@ describe('InteractiveShell r106 controls', () => {
     let complete: () => void = () => undefined;
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
+        controller.enqueue(new TextEncoder().encode('an answer'));
         complete = () => controller.close();
       },
     });
