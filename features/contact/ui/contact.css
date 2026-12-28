@@ -1017,6 +1017,12 @@
     outline-offset: var(--focus-ring-offset-inset);
   }
 
+  @container ctz (max-width: 17rem) {
+    .ctz-input:placeholder-shown {
+      padding-inline-end: 3.75rem;
+    }
+  }
+
   .ctz-prompt[data-back] .ctz-input {
     grid-column-end: 2;
     padding-inline-end: var(--spacing-2);
