@@ -114,6 +114,7 @@ A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` direc
 | Hero animations                                 | Boot sequence and system-failure interaction                                                |
 | Interactive shell, contact form, timezone panel | Streamed ASK output, form submission, timezone overlap                                      |
 | DAW mixer controls                              | Fader, knob, mute/solo buttons, VU meter                                                    |
+| `FirstScript`                                   | The inline script of the document; its text is only in the server HTML                      |
 | `GlobalMotion`                                  | Scroll type reveal and Matrix Rain with the CRT overlay                                     |
 | Role and tagline typewriters                    | Text typing over server-rendered text                                                       |
 | Footer counters, `/links` controls              | Session counters, halt and reboot, copy and subscribe                                       |

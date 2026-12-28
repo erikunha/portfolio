@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFERRED_CLASS } from './defer-props';
-import { KEEP_MODULE_SIZES_SCRIPT } from './module-sizes';
+import { keepModuleSizesScript } from './module-sizes';
 
 const HEIGHT = 2263;
 const RULE = `#sec-contact{--module-estimate:${HEIGHT}px}`;
@@ -25,7 +25,7 @@ function arriveBy(type: string, width = PHONE_PX) {
     writable: true,
     value: [],
   });
-  new Function(KEEP_MODULE_SIZES_SCRIPT)();
+  new Function(keepModuleSizesScript())();
 }
 
 function leave() {

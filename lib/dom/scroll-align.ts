@@ -33,10 +33,29 @@ function alignAtRest(target: HTMLElement, aim: number) {
   pendingAlignment = alignment;
   const { signal } = alignment;
   const cancel = () => alignment.abort();
-  onScrollRest(() => {
-    if (Math.abs(window.scrollY - aim) > AIM_TOLERANCE_PX) return;
-    cancel();
+  const isAt = (position: number) => Math.abs(window.scrollY - position) <= AIM_TOLERANCE_PX;
+  let mark = aim;
+  let rested = false;
+  const land = () => {
     target.scrollIntoView({ block: 'start' });
+    mark = window.scrollY;
+  };
+  const settling = new ResizeObserver(() => {
+    if (isAt(aimedScrollY(target))) mark = window.scrollY;
+    else if (isAt(mark)) land();
+    else cancel();
+  });
+  signal.addEventListener('abort', () => settling.disconnect(), { once: true });
+  if (isAt(aim)) settling.observe(document.body);
+  onScrollRest(() => {
+    if (!isAt(mark)) {
+      if (rested) cancel();
+      return;
+    }
+    if (rested) return;
+    rested = true;
+    land();
+    settling.observe(document.body);
   }, signal);
   for (const type of USER_SCROLL_EVENTS) {
     window.addEventListener(type, cancel, { once: true, passive: true, signal });

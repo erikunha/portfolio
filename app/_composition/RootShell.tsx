@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Suspense } from 'react';
+import { FirstScript } from '@/app/_composition/FirstScript.client';
 import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { NoscriptBar } from '@/components/NoscriptBar';
 import { profile, profileMetaDescription, profilePageTitle } from '@/content/profile';
@@ -12,10 +13,7 @@ import { social } from '@/content/social';
 import { VitalsReporter } from '@/features/measured/ui/VitalsReporter';
 import { GlobalMotion } from '@/features/motion/ui/GlobalMotion';
 import { serializeJsonLd } from '@/lib/discovery/json-ld';
-import { KEEP_MODULE_SIZES_SCRIPT } from '@/lib/dom/module-sizes';
 import { AfterActivation } from '@/lib/dom/prerender.client';
-import { UNMARK_FAILED_ADDRESS_SCRIPT } from '@/lib/errors/failed-address';
-import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
 
 const SURFACE_TOKEN = 'surface';
 const COLOR_SCHEME = 'dark';
@@ -95,8 +93,6 @@ export const rootJsonLd = { '@context': jsonLdContext, '@graph': [personNode, we
 
 const rootJsonLdText = serializeJsonLd(rootJsonLd);
 
-const initScript = `${UNMARK_FAILED_ADDRESS_SCRIPT}${KEEP_MODULE_SIZES_SCRIPT}${MOTION_BOOTSTRAP_SCRIPT}`;
-
 export const ROOT_HTML_CLASS_NAME = `${mono.variable} ${display.variable}`;
 
 export function RootShell({
@@ -107,8 +103,7 @@ export function RootShell({
     <body suppressHydrationWarning>
       <script type="application/ld+json">{rootJsonLdText}</script>
       <NoscriptBar locale={locale} />
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: initScript is a hardcoded build-time constant, no user input */}
-      <script dangerouslySetInnerHTML={{ __html: initScript }} />
+      <FirstScript />
       <Suspense fallback={null}>
         <GlobalMotion />
       </Suspense>

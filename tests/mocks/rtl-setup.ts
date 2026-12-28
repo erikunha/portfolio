@@ -39,6 +39,12 @@ function noMatchMediaQueryList(query: string): MediaQueryList {
   };
 }
 
+class IdleResizeObserver implements ResizeObserver {
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+}
+
 beforeEach(({ onTestFinished }) => {
   onTestFinished(() => cleanup());
   if (typeof window === 'undefined') return;
@@ -46,6 +52,11 @@ beforeEach(({ onTestFinished }) => {
     configurable: true,
     writable: true,
     value: noMatchMediaQueryList,
+  });
+  Object.defineProperty(window, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: IdleResizeObserver,
   });
 });
 
