@@ -177,3 +177,17 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
     expect(decide({ type: 'defect' }, PARTIAL)).toEqual(failed(serverErrorCore[locale].message));
   });
 });
+
+describe('a timeout is a state the visitor reads', () => {
+  it.each([
+    [SITE_LOCALE.en, 'ask: timeout'],
+    [SITE_LOCALE.pt, 'ask: tempo esgotado'],
+  ])('is named in %s', (locale, prefix) => {
+    const copy = { locale, ui: shellUi[locale], states: shellStates[locale] };
+
+    expect(outcomeOf({ type: 'timeout' }, { command: COMMAND, text: '' }, copy).detail).toEqual({
+      prefix,
+      retry: COMMAND,
+    });
+  });
+});

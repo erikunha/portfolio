@@ -42,6 +42,7 @@ const NavigationCopySchema = z.object({
   otherPagesLabel: NavTextSchema,
   youAreHere: NavTextSchema,
   dockLabel: NavTextSchema,
+  motionLabel: NavTextSchema,
   motionOn: NavTextSchema,
   motionOff: NavTextSchema,
   langSwitchLabel: NavTextSchema,

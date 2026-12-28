@@ -16,7 +16,7 @@ export const LinksProfileSchema = z.object({
     en: z.array(z.string().min(1)).min(1),
   }),
   host: LocalizedTextSchema,
-  stack: z.string().min(1),
+  stack: LocalizedTextSchema,
 });
 
 export const LinksChannelSchema = z.object({
@@ -32,7 +32,7 @@ export const LinksChannelSchema = z.object({
 
 export const LinksPlaylistSchema = z.object({
   id: z.string().min(1),
-  tag: z.string().min(1),
+  tag: LocalizedTextSchema,
   title: LocalizedTextSchema,
   description: LocalizedTextSchema,
   playlistId: z.string().min(1).optional(),
@@ -68,6 +68,7 @@ export const LinksCopySchema = z.object({
   subscriberWords: CountWordsSchema,
   videoWords: CountWordsSchema,
   viewWords: CountWordsSchema,
+  portugueseVideoNote: LocalizedTextSchema,
   latestHeading: LocalizedTextSchema,
   historyCommand: z.string().min(1),
   historyEmpty: LocalizedTextSchema,

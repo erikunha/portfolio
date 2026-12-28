@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { askFacts } from '@/content/ask-facts';
 import { contactCopy } from '@/content/contact-copy';
 import { personSchema } from '@/content/seo';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
@@ -51,7 +51,7 @@ const surfaces = (): Array<[string, string]> => [
   ['SYSTEM_TEXT', SYSTEM_TEXT],
   ['askFacts', JSON.stringify(askFacts)],
   ['judge fact sheet', buildJudgeFactSheet(new Date())],
-  ['shell canned answers', JSON.stringify(SHELL_RESPONSES)],
+  ['shell canned answers', JSON.stringify(shellResponses)],
   ['shell suggestions and commands', JSON.stringify(shellUi)],
   ['HIRING_PROFILE', JSON.stringify(HIRING_PROFILE)],
   ['personSchema', JSON.stringify(personSchema)],

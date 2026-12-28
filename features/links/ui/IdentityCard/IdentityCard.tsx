@@ -24,12 +24,14 @@ export function IdentityCard({ locale }: { locale: SiteLocale }) {
         />
       ),
     },
-    { label: copy.stackLabel[locale], value: profile.stack },
+    { label: copy.stackLabel[locale], value: profile.stack[locale] },
   ];
 
   return (
     <div className="links-identity">
-      <p className="links-identity-prompt">$ {copy.whoami}</p>
+      <p className="links-identity-prompt" translate="no">
+        $ {copy.whoami}
+      </p>
 
       <div className="links-identity-box">
         <div className="links-identity-head">

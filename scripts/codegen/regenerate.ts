@@ -17,7 +17,10 @@ export const DERIVED_STEPS: readonly DerivedStep[] = [
     command: 'baseline:docs --only client-boundaries,gate-scan-counts',
     writes: 'docs/generated',
   },
-  { command: 'generate:og', writes: 'public/og.png, only when its inputs changed' },
+  {
+    command: 'generate:og',
+    writes: 'public/og.png and public/og-pt.png, only when their inputs changed',
+  },
   {
     command: 'generate:prompt-baseline',
     writes:

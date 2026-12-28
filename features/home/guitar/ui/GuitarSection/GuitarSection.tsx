@@ -10,7 +10,7 @@ import {
 } from '@/content/guitar-rig';
 import { GUITAR_SIGNAL_BAR_COUNT, GUITAR_SIGNAL_LABEL_TOKENS } from '@/content/schemas';
 import { SECTION_LABELS } from '@/content/section-labels';
-import type { SiteLocale } from '@/content/site-locale';
+import { SITE_HTML_LANG, type SiteLocale } from '@/content/site-locale';
 import { DawMixerContent } from '@/features/home/mixer/ui/DawMixerSection';
 import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 import { EqSpectrumStrip } from './EqSpectrumStrip';
@@ -40,7 +40,7 @@ export function GuitarContent({ locale }: { locale: SiteLocale }) {
       <div>
         <p className="guitar-chain-label">{eqSpectrum.label}</p>
         <div className="guitar-eq-panel">
-          <EqSpectrumStrip spectrum={eqSpectrum} />
+          <EqSpectrumStrip spectrum={eqSpectrum} numberLang={SITE_HTML_LANG[locale]} />
         </div>
       </div>
       <div className="guitar-signal-panel">

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import SHELL_RESPONSES from '@/content/shell-commands';
+import { shellResponses } from '@/content/shell-commands';
 import { ShellCommand } from '@/content/shell-ui';
 import { PRIVACY_COMMAND_KIND } from './privacy-command';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
 import { HISTORY_STEP } from './useCommandHistory.client';
+
+const SHELL_RESPONSES = shellResponses.en;
 
 const KEYSTROKE = { composing: false, modified: false };
 const ENTER_KEYCODE = 13;
@@ -37,7 +39,7 @@ describe('parseShellInput', () => {
     for (const raw of [command, ` ${command.toUpperCase()} `]) {
       const parsed = parseShellInput(raw);
       expect(parsed.kind).toBe(ShellInputKind.Local);
-      if (parsed.kind === ShellInputKind.Local) expect(parsed.response).toBe(entry);
+      if (parsed.kind === ShellInputKind.Local) expect(entry.commands).toContain(parsed.name);
     }
   });
 

@@ -1,7 +1,8 @@
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { dmesgLines, dmesgStatus } from '@/content/dmesg';
+import { dmesgStatus, localizedDmesgLines } from '@/content/dmesg';
 import { footerContent, footerSectionIds } from '@/content/footer';
+import { hrefLangOf } from '@/content/href-lang';
 import type { SiteLocale } from '@/content/site-locale';
 import { HaltClock, RebootControl, SessionCounters, SessionReceipt } from './Footer.client';
 
@@ -48,12 +49,14 @@ function SitemapRowLabel({
   );
 }
 
-function SitemapLinks({ links }: { links: readonly SitemapLink[] }) {
+function SitemapLinks({ links, locale }: { links: readonly SitemapLink[]; locale: SiteLocale }) {
   return (
     <ul className="sm-list">
       {links.map((link) => (
         <li key={link.href}>
-          <a href={link.href}>{link.label}</a>
+          <a href={link.href} hrefLang={hrefLangOf(locale, link.href)}>
+            {link.label}
+          </a>
         </li>
       ))}
     </ul>
@@ -133,7 +136,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
               >
                 <thead {...TABLE_ROLES.rowgroup}>
                   <tr {...TABLE_ROLES.row}>
-                    <th scope="col" {...TABLE_ROLES.columnheader}>
+                    <th scope="col" translate="no" {...TABLE_ROLES.columnheader}>
                       {content.connectionLabels.protocol}
                     </th>
                     <th scope="col" {...TABLE_ROLES.columnheader}>
@@ -147,8 +150,11 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                 <tbody {...TABLE_ROLES.rowgroup}>
                   {content.connections.map((connection) => (
                     <tr key={connection.href} {...TABLE_ROLES.row}>
-                      <td {...TABLE_ROLES.cell}>{connection.protocol}</td>
+                      <td translate="no" {...TABLE_ROLES.cell}>
+                        {connection.protocol}
+                      </td>
                       <td
+                        translate="no"
                         {...TABLE_ROLES.cell}
                         className={CONNECTION_STATE_CLASS[connection.state]}
                       >
@@ -158,6 +164,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                         <a
                           className="footer-link"
                           href={connection.href}
+                          hrefLang={hrefLangOf(locale, connection.href)}
                           {...externalLinkProps(connection.external)}
                         >
                           {connection.label}
@@ -188,7 +195,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                   <h4 className="sm-title sm-row">
                     <SitemapRowLabel group={group} fileCount={content.fileCount} />
                   </h4>
-                  <SitemapLinks links={group.links} />
+                  <SitemapLinks links={group.links} locale={locale} />
                 </li>
               ))}
             </ul>
@@ -203,14 +210,14 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                   <summary className="sm-fold-head sm-row">
                     <SitemapRowLabel group={group} fileCount={content.fileCount} />
                   </summary>
-                  <SitemapLinks links={group.links} />
+                  <SitemapLinks links={group.links} locale={locale} />
                 </details>
               ))}
             </div>
           </nav>
         </section>
         <ul className="footer-dmesg" aria-hidden="true">
-          {dmesgLines.map((line) => (
+          {localizedDmesgLines[locale].map((line) => (
             <li key={line.off}>
               <span className="footer-timestamp">[ {line.off.toFixed(DMESG_PRECISION)}]</span>
               <span>

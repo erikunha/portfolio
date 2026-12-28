@@ -83,7 +83,7 @@ pnpm ci:local                 # static gates and unit tests
 | `pnpm gates:runtime [--skip-build]`                          | Build, start a server, advisory Lighthouse, blocking axe and Chromium e2e                 |
 | `pnpm ask:eval`                                              | `/api/ask` correctness, jailbreak and cost eval; writes `ask-eval-result.json`            |
 | `pnpm test:mutation`                                         | Stryker mutation run (weekly in CI)                                                       |
-| `pnpm generate:og` / `pnpm generate:icons`                   | Regenerate `public/og.png` / the favicon and app icons                                    |
+| `pnpm generate:og` / `pnpm generate:icons`                   | Regenerate `public/og.png` and `og-pt.png` / the favicon and app icons                    |
 | `pnpm generate:lastmod`                                      | Move the sitemap `lastmod` of each route whose page or `content/` files changed (`--check` fails on a stale ledger) |
 | `pnpm changelog:sync`                                        | Regenerate the design-system changelog page from `(design-system)`-scoped commits         |
 

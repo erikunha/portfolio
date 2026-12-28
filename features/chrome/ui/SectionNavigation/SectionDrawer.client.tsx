@@ -10,7 +10,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
+import { hrefLangOf } from '@/content/href-lang';
+import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
 import type { SectionId } from '@/content/section-registry';
 import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';
@@ -137,7 +138,7 @@ function useFocusTrap(panelRef: RefObject<HTMLDialogElement | null>, drawerOpen:
 }
 
 function DrawerMotionControl() {
-  const { toggleMotion } = useSectionNavigation();
+  const { toggleMotion, copy } = useSectionNavigation();
   const motionOn = useMotionOn();
   const motionState = useMotionState();
   return (
@@ -148,7 +149,7 @@ function DrawerMotionControl() {
       aria-pressed={motionOn}
       onClick={toggleMotion}
     >
-      <span>{TOPBAR_MOTION_LABEL}</span>
+      <span>{copy.motionLabel}</span>
       <span aria-hidden="true">
         {MOTION_STATE_SEPARATOR}
         <span data-motion-state="">{motionState}</span>
@@ -201,11 +202,17 @@ function MenuNames() {
 }
 
 function MenuLinks() {
-  const { chrome, copy } = useSectionNavigation();
+  const { chrome, copy, locale } = useSectionNavigation();
   return (
     <nav className="wm-links" aria-label={copy.otherPagesLabel}>
       {chrome.navigation.siteLinks.map(({ label, shortLabel, href, external, accessibleName }) => (
-        <a key={href} href={href} aria-label={accessibleName} {...externalLinkProps(external)}>
+        <a
+          key={href}
+          href={href}
+          hrefLang={hrefLangOf(locale, href)}
+          aria-label={accessibleName}
+          {...externalLinkProps(external)}
+        >
           <span className={shortLabel && 'wm-long'}>{label}</span>
           <span className="wm-short">{shortLabel}</span>
         </a>

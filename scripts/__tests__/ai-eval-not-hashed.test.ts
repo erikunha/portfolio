@@ -89,6 +89,7 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
       'credentialSchemaOrg',
       'institutionAddress',
       'careerCredentials',
+      'localizedCredentials',
     ],
   },
   'content/education.ts': { [RENDERED]: ['education', 'educationTags'] },

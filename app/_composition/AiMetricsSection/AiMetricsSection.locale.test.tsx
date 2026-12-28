@@ -36,7 +36,7 @@ async function renderData(locale: typeof SITE_LOCALE.en | typeof SITE_LOCALE.pt)
 describe('AiMetricsSection: cost per answer follows the page locale', () => {
   it('writes the pt cost with the decimal comma, like the pt latency tile', async () => {
     const html = await renderData(SITE_LOCALE.pt);
-    expect(html).toContain('$0,0021');
+    expect(html).toContain('US$ 0,0021');
     expect(html).not.toContain('$0.0021');
     expect(html).toContain('2.840ms');
   });

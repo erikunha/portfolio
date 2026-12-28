@@ -204,6 +204,7 @@ export function ShellLine({ held = false, ...props }: ShellLineProps) {
       data-kind={line.kind}
       data-held={held || undefined}
       lang={lang}
+      translate={line.kind === ShellLineKind.Prompt ? 'no' : undefined}
     >
       <ShellLineBody {...props} />
     </span>

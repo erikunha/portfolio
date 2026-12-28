@@ -1,10 +1,11 @@
-import { NOW_CURRENTLY, WHOIS_TITLE } from './now-currently';
+import { NOW_CURRENTLY, nowCurrently, WHOIS_TITLE, whoisTitle } from './now-currently';
 import { ShellCommand, ShellLineKind } from './shell-ui';
 import type { ShellResponse } from './shell-ui.schema';
-import { SITE_LOCALE } from './site-locale';
+import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS } from './social-urls';
 
-export const SHELL_RESPONSE_LANG = SITE_LOCALE.en;
+const WHOIS_TOOLS =
+  'TypeScript, JavaScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, Redis, React, Next.js, Angular, Tailwind CSS, AWS, Docker · LangChain, LangGraph, LangSmith, Vercel AI SDK';
 
 const SHELL_RESPONSES: ShellResponse[] = [
   {
@@ -15,7 +16,7 @@ const SHELL_RESPONSES: ShellResponse[] = [
   {
     commands: [ShellCommand.WhoIs, ShellCommand.WhoAmI],
     kind: ShellLineKind.Output,
-    text: `erik · ${WHOIS_TITLE} · TypeScript, JavaScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, Redis, React, Next.js, Angular, Tailwind CSS, AWS, Docker · LangChain, LangGraph, LangSmith, Vercel AI SDK, LLM systems and evals`,
+    text: `erik · ${WHOIS_TITLE} · ${WHOIS_TOOLS}, LLM systems and evals`,
   },
   {
     commands: [ShellCommand.WhoIsRecursive, ShellCommand.WhoAmIRecursive],
@@ -57,4 +58,58 @@ const SHELL_RESPONSES: ShellResponse[] = [
   },
 ];
 
-export default SHELL_RESPONSES;
+const SHELL_RESPONSES_PT: ShellResponse[] = [
+  {
+    commands: [ShellCommand.Help],
+    kind: ShellLineKind.Output,
+    text: 'comandos: help · whois · whois --recursive · whoami · whoami --recursive · cat stack.md · cat ~/.now · contact · ask <pergunta> · privacy [forget [<n|id|--all>]] · clear\nqualquer outra coisa → vai para o Claude, que só responde sobre o Erik · dá para continuar a conversa até usar clear',
+  },
+  {
+    commands: [ShellCommand.WhoIs, ShellCommand.WhoAmI],
+    kind: ShellLineKind.Output,
+    text: `erik · ${whoisTitle[SITE_LOCALE.pt]} · ${WHOIS_TOOLS}, sistemas de LLM e evals`,
+  },
+  {
+    commands: [ShellCommand.WhoIsRecursive, ShellCommand.WhoAmIRecursive],
+    kind: ShellLineKind.Output,
+    text: 'erik → engenheiro → construtor → curioso → criança de 9 anos com uma guitarra',
+  },
+  {
+    commands: [ShellCommand.Stack],
+    kind: ShellLineKind.Output,
+    text: [
+      'sistemas de llm (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 em um endpoint no ar; os harnesses de eval avaliam um corpus contra o modelo no ar e condicionam a troca de modelo no CI, com um juiz llm obrigado a atingir 0,85 de concordância em 41 casos',
+      'orquestração de agentes: langchain, langgraph, langsmith (ferramentas); agente langchain, seis ferramentas, verificador de afirmações (ledgerlens, pessoal); skills, hooks e políticas de guarda do claude code e do codex (uso diário)',
+      'servidores mcp: get_profile e ask_erik',
+      'guardrails: barreira contra injeção, detector de vazamento em streaming, orçamento de gasto no redis que falha fechado, kill switch',
+      'rag: busca de políticas com faiss e reescrita de consulta (ledgerlens, projeto pessoal, fora de produção)',
+      'backend: node.js, python, fastify, express, typeorm, postgresql, mongodb: migração escrita à mão, correção de filtro de 14 → 74 correspondências (raylu); api express de 40s → <2s (venturus)',
+      'apis: rest, json:api, gateway bff (sbf), notificações websocket stomp/sockjs (confidencial), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
+      'frontend: react, next.js, typescript, javascript: motor de tabela com 94,7% de cobertura de linhas (raylu); angular, rxjs, ngrx, stencil: caixa com mais de 40M de transações por ano (betsson)',
+      'ui: tanstack table e query, plate, tailwind css, radix, storybook (raylu); styled-components, webpack (sbf); redux toolkit, ngrx, máquinas de estado assíncronas em rxjs; angular elements (zup); primeng, pwa (confidencial)',
+      'plataforma web: ssr, ssg, isr (sbf); seo técnico; web components com stencil (betsson) e custom elements (zup); core web vitals, cls de 0,166 → 0 em uma rota (raylu); wcag 2.2 aa, wai-aria; i18n (encora)',
+      'plataformas anteriores: react native, electron, redux (mb labs); vue.js',
+      'dados: postgresql, mongodb, etl de redis → postgresql (venturus), ms sql server (mb labs)',
+      'gateway de ia: vercel ai gateway',
+      'nuvem: aws s3 + cloudfront (zup, encora), codepipeline (zup), codebuild (zup, encora), ec2 + rds + nginx (mb labs), nginx (confidencial), docker, vercel',
+      'entrega: github actions (betsson, confidencial), jenkins (venturus), docker compose (venturus), sentry (sbf), husky (betsson, confidencial), eslint, releases com bash e ssh (confidencial)',
+      'testes: playwright, jest, wiremock (betsson); react testing library, chromatic (raylu); msw (sbf); vitest, testes de mutação com stryker (erikunha.dev); karma, jasmine (encora, venturus); detox, spectron (mb labs)',
+      'python: agentes langchain e langgraph, rag com faiss, evals (ledgerlens, vault-of-loci)',
+    ].join('\n'),
+  },
+  {
+    commands: [ShellCommand.Now],
+    kind: ShellLineKind.Output,
+    text: nowCurrently[SITE_LOCALE.pt],
+  },
+  {
+    commands: [ShellCommand.Contact],
+    kind: ShellLineKind.Output,
+    text: `e-mail: ${EMAIL_ADDRESS}`,
+  },
+];
+
+export const shellResponses: Record<SiteLocale, ShellResponse[]> = {
+  [SITE_LOCALE.en]: SHELL_RESPONSES,
+  [SITE_LOCALE.pt]: SHELL_RESPONSES_PT,
+};

@@ -352,8 +352,8 @@
   }
 
   .sitemap .sm-group .sm-row {
-    grid-template-columns: auto auto;
-    justify-content: start;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     column-gap: var(--spacing-2);
     min-height: 0;
