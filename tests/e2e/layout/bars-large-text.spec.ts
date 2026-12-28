@@ -1,4 +1,4 @@
-import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { DOCK_MENU, STATUS_BAR, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
@@ -133,6 +133,24 @@ for (const viewport of PHONES) {
 
     await expect(page.locator(TITLE_BAR)).toBeInViewport({ ratio: 1 });
     await expect(page.locator(STATUS_BAR)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+for (const viewport of [PHONES[2], VIEWPORTS.DESKTOP]) {
+  test(`the room above a jump target doubles with the text at ${viewport.width}px`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    const room = () =>
+      page.evaluate(() =>
+        Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+      );
+    await openAt(page, viewport, HOME_PATHS[0], 100);
+    const before = await room();
+    expect(before).toBeGreaterThan(0);
+
+    await setTextSize(page, DOUBLE_TEXT);
+
+    expect(Math.abs((await room()) - 2 * before)).toBeLessThanOrEqual(SUBPIXEL_PX);
   });
 }
 
