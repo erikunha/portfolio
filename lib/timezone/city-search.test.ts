@@ -3,7 +3,7 @@ import { CITIES } from '@/content/cities';
 import { buildPlaces } from './build-places';
 import { cityIndex, searchCities } from './city-search';
 
-const PT = cityIndex(buildPlaces('pt', CITIES), 'pt');
+const PT = cityIndex(buildPlaces('pt', CITIES));
 const found = (query: string) => searchCities(PT, query, 8).ids;
 
 describe('searching the city list', () => {
@@ -46,7 +46,7 @@ describe('searching the city list', () => {
   });
 
   it('opens on the cities of the visitor zone, then those that share its hour', () => {
-    const { ids, total } = searchCities(PT, '', 8, 'Europe/Berlin');
+    const { ids, total } = searchCities(PT, '', 8, { home: 'Europe/Berlin' });
 
     expect(ids[0]).toBe('de-berlin');
     expect(ids).toContain('de-munich');
@@ -60,5 +60,35 @@ describe('searching the city list', () => {
 
   it('finds nothing for an unknown name', () => {
     expect(searchCities(PT, 'qqqq', 8)).toEqual({ ids: [], total: 0 });
+  });
+});
+
+const PAGES = {
+  en: cityIndex(buildPlaces('en', CITIES)),
+  pt: cityIndex(buildPlaces('pt', CITIES)),
+};
+
+describe.each(['en', 'pt'] as const)('the first result on the %s page', (language) => {
+  it.each([
+    ['united arab emirates', 'ae-dubai'],
+    ['emirados arabes unidos', 'ae-dubai'],
+    ['south carolina', 'us-charleston-south-carolina'],
+    ['carolina do sul', 'us-charleston-south-carolina'],
+    ['st louis', 'us-st-louis'],
+    ['port au prince', 'ht-port-au-prince'],
+    ['n’djamena', 'td-ndjamena'],
+    ["n'djamena", 'td-ndjamena'],
+    ['burma', 'mm-yangon'],
+  ])('for %s is %s', (query, id) => {
+    expect(searchCities(PAGES[language], query, 8).ids[0]).toBe(id);
+  });
+});
+
+describe('the list with nothing typed', () => {
+  it.each([
+    ['America/Mazatlan', 'mx-mazatlan'],
+    ['Asia/Samarkand', 'uz-samarkand'],
+  ])('starts at the city on the location line of %s', (zone, id) => {
+    expect(searchCities(PAGES.en, '', 8, { home: zone, located: id }).ids[0]).toBe(id);
   });
 });

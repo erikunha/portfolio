@@ -369,8 +369,17 @@ test.describe('contact timezone city list on a bad network', { tag: '@cross-brow
     await expect(panel.getByTestId('ctz-clock-you')).toBeVisible();
     const before = await panel.boundingBox();
 
+    const reachable = await retry.evaluate((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const x = left + width / 2;
+      const y = top + height / 2;
+      return [-21, 21].every((offset) => document.elementFromPoint(x, y + offset) === button);
+    });
+    expect(reachable, 'a 44 px target around the retry button').toBe(true);
+
     answers = true;
     await retry.click();
+    await expect(panel.getByRole('combobox')).toBeFocused();
 
     await expect(panel.getByTestId('ctz-youare')).toHaveText('Your time zone: Berlin / Germany');
     const after = await panel.boundingBox();

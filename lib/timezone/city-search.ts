@@ -1,11 +1,11 @@
 import { foldSearchText } from '@/content/zone-text';
-import { NAME_SEPARATOR, type PlaceFile, type PlaceLanguage } from './place-lookup';
+import { NAME_SEPARATOR, type PlaceFile } from './place-lookup';
 import { zoneOffsetMinutes } from './zones';
 
 type Indexed = {
   readonly id: string;
   readonly names: readonly string[];
-  readonly region: string;
+  readonly regions: readonly string[];
   readonly countries: readonly string[];
   readonly zone: string;
 };
@@ -15,28 +15,30 @@ const startsWord = (text: string, needle: string) => ` ${text}`.includes(` ${nee
 const RANKS: readonly ((city: Indexed, needle: string) => boolean)[] = [
   (city, needle) => city.names[0]?.startsWith(needle) ?? false,
   (city, needle) => city.names.some((name) => startsWord(name, needle)),
-  (city, needle) => startsWord(city.region, needle),
+  (city, needle) => city.regions.some((region) => startsWord(region, needle)),
   (city, needle) => city.names.some((name) => name.includes(needle)),
   (city, needle) => city.countries.some((country) => startsWord(country, needle)),
 ];
 
-function otherCountryNames(language: PlaceLanguage): (code: string) => string {
+function officialCountryNames(locale: string): (code: string) => string {
   try {
-    const names = new Intl.DisplayNames(language === 'pt' ? 'en' : 'pt-BR', { type: 'region' });
+    const names = new Intl.DisplayNames(locale, { type: 'region' });
     return (code) => (code ? (names.of(code) ?? '') : '');
   } catch {
     return () => '';
   }
 }
 
-export function cityIndex(file: PlaceFile, language: PlaceLanguage): readonly Indexed[] {
-  const otherCountry = otherCountryNames(language);
+export function cityIndex(file: PlaceFile): readonly Indexed[] {
+  const official = ['en', 'pt-BR'].map(officialCountryNames);
   return Object.entries(file.cities).map(([id, [city, code, zone, region, otherName]]) => ({
     id,
     zone,
     names: [city, ...otherName.split(NAME_SEPARATOR)].filter(Boolean).map(foldSearchText),
-    region: foldSearchText(region),
-    countries: [file.countries[code] ?? code, otherCountry(code)].map(foldSearchText),
+    regions: region.split(NAME_SEPARATOR).map(foldSearchText),
+    countries: [file.countries[code] ?? code, ...official.map((nameOf) => nameOf(code))].map(
+      foldSearchText,
+    ),
   }));
 }
 
@@ -63,9 +65,10 @@ export function searchCities(
   index: readonly Indexed[],
   query: string,
   limit: number,
-  home?: string,
+  { home, located }: { home?: string; located?: string | undefined } = {},
 ) {
   const needle = foldSearchText(query);
+  const first = needle === '' ? located : undefined;
   const rankOf =
     needle === '' && home
       ? nearness(home)
@@ -73,6 +76,6 @@ export function searchCities(
   const ranked = index
     .map((city) => ({ id: city.id, rank: rankOf(city) }))
     .filter(({ rank }) => rank >= 0)
-    .sort((a, b) => a.rank - b.rank);
+    .sort((a, b) => a.rank - b.rank || Number(b.id === first) - Number(a.id === first));
   return { ids: ranked.slice(0, limit).map(({ id }) => id), total: ranked.length };
 }

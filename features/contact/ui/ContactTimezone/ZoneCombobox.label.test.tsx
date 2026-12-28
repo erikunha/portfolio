@@ -16,6 +16,8 @@ describe.each(Object.values(SITE_LOCALE))('ZoneCombobox label (%s)', (locale) =>
         copy={copy}
         cities={cities}
         home="Europe/Berlin"
+        located={undefined}
+        inputRef={{ current: null }}
         now={NOW}
         onSelect={() => undefined}
       />,

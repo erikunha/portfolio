@@ -64,6 +64,37 @@ describe('ContactTimezone while the city list is on its way', () => {
     expect(screen.getByRole('option', { name: /Tokyo/ })).toBeTruthy();
   });
 
+  it('announces that the list did not load', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    renderAt(ONLINE_INSTANT);
+    await elapse(0);
+
+    const announced = screen.getAllByRole('status').map((status) => status.textContent);
+    expect(announced).toContain(copy.location.failed);
+  });
+
+  it.each(['the retry button', 'the network coming back'])(
+    'moves focus to the search field when %s takes the focused button away',
+    async (trigger) => {
+      let online = false;
+      vi.stubGlobal('fetch', () =>
+        online ? Promise.resolve(cityFile('en')) : Promise.reject(new TypeError('offline')),
+      );
+      const user = setupUser();
+      renderAt(ONLINE_INSTANT);
+      await elapse(0);
+      const retry = screen.getByRole('button', { name: copy.location.retry });
+      act(() => retry.focus());
+
+      online = true;
+      if (trigger === 'the retry button') await user.click(retry);
+      else act(() => void window.dispatchEvent(new Event('online')));
+      await elapse(0);
+
+      expect(document.activeElement).toBe(input());
+    },
+  );
+
   it('loads the list by itself when the browser comes back online', async () => {
     let online = false;
     vi.stubGlobal('fetch', () =>

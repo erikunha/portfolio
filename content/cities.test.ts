@@ -48,3 +48,15 @@ describe('the city list', () => {
     expect(Object.values(ZONE_ALIASES).filter((zone) => !defaults.has(zone))).toEqual([]);
   });
 });
+
+const UNASSIGNED_COUNTRY_CITIES = ['xk-pristina'];
+const currentZone = (zone: string) => ZONE_ALIASES[zone] ?? zone;
+
+it('puts every city in a time zone of its own country', () => {
+  const misplaced = CITIES.filter((city) => {
+    const zones = new Intl.Locale('und', { region: city.country }).getTimeZones() ?? [];
+    return !zones.map(currentZone).includes(currentZone(city.zone));
+  }).map((city) => city.id);
+
+  expect(misplaced).toEqual(UNASSIGNED_COUNTRY_CITIES);
+});

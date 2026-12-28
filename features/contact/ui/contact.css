@@ -687,7 +687,15 @@
     }
   }
 
+  .ctz-retry::after {
+    position: absolute;
+    inset-block: calc((1lh - var(--spacing-target)) / 2);
+    inset-inline: 0;
+    content: "";
+  }
+
   .ctz-retry {
+    position: relative;
     padding: 0;
     border: 0;
     font: inherit;

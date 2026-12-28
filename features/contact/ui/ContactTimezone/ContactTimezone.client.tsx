@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusDot } from '@/components/StatusDot';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
@@ -63,12 +63,20 @@ function LocationLine({
   picked,
   placeText,
   onRetry,
+  onRetryGone,
 }: {
   copy: TimezonePanelCopy;
   picked: boolean;
   placeText: string;
   onRetry: (() => void) | null;
+  onRetryGone: () => void;
 }) {
+  const retryRef = useCallback(
+    (button: HTMLButtonElement) => () => {
+      if (document.activeElement === button) onRetryGone();
+    },
+    [onRetryGone],
+  );
   const { location } = copy;
   const lead = (picked ? location.picked : location.auto).split(PLACE_SLOT)[0];
   return (
@@ -77,7 +85,7 @@ function LocationLine({
         {onRetry ? (
           <>
             {location.failed}{' '}
-            <button type="button" className="ctz-retry" onClick={onRetry}>
+            <button ref={retryRef} type="button" className="ctz-retry" onClick={onRetry}>
               {location.retry}
             </button>
           </>
@@ -114,6 +122,8 @@ function visitorPlace(zone: string, place: Place | null, loaded: boolean, at: Da
 
 export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const focusSearch = useCallback(() => searchRef.current?.focus(), []);
   const active = usePanelActive(rootRef);
   const clockNow = useNow(active, MS_PER_MINUTE);
   const [autoZone] = useState(detectTimeZone);
@@ -193,11 +203,14 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
           picked={picked !== null}
           placeText={you.text}
           onRetry={cities.failed && !cities.file ? cities.load : null}
+          onRetryGone={focusSearch}
         />
         <ZoneCombobox
           copy={copy}
           cities={cities}
           home={autoZone}
+          located={place?.id}
+          inputRef={searchRef}
           now={at}
           onSelect={(id) => {
             const chosen = cities.file ? cityPlace(cities.file, id) : null;

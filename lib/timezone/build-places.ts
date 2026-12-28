@@ -22,6 +22,11 @@ function otherNames(row: City, language: PlaceLanguage): string {
     .join(NAME_SEPARATOR);
 }
 
+function regionNames(row: City, language: PlaceLanguage): string {
+  const names = [row.region?.[language], row.region?.[language === 'en' ? 'pt' : 'en']];
+  return [...new Set(names)].filter(Boolean).join(NAME_SEPARATOR);
+}
+
 const bySizeThenZoneDefault = (a: City, b: City) =>
   a.size - b.size || Number(b.zoneDefault ?? false) - Number(a.zoneDefault ?? false);
 
@@ -43,7 +48,7 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
       city,
       row.aloneFor ? '' : row.country,
       row.zone,
-      region ?? '',
+      regionNames(row, language),
       otherName,
       Math.floor(cell.x / WORLD_MAP_GRID.cellPx),
       Math.floor(cell.y / WORLD_MAP_GRID.cellPx),

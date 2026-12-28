@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { fillCopy } from '@/content/contact-phrases';
 import { cityIndex, searchCities } from '@/lib/timezone/city-search';
@@ -105,12 +105,16 @@ export function ZoneCombobox({
   copy,
   cities,
   home,
+  located,
+  inputRef,
   now,
   onSelect,
 }: {
   copy: TimezonePanelCopy;
   cities: ReturnType<typeof useCities>;
   home: string;
+  located: string | undefined;
+  inputRef: RefObject<HTMLInputElement | null>;
   now: Date;
   onSelect: (id: string) => void;
 }) {
@@ -122,14 +126,14 @@ export function ZoneCombobox({
   const optionId = (position: number) => `${id}-option-${position}`;
   const [query, setQuery] = useState('');
 
-  const index = useMemo(
-    () => (file ? cityIndex(file, copy.placeLocale) : null),
-    [file, copy.placeLocale],
-  );
+  const index = useMemo(() => (file ? cityIndex(file) : null), [file]);
   const homeZone = (file ? zonePlaceName(file, home)?.zone : undefined) ?? home;
   const result = useMemo(
-    () => (index ? searchCities(index, query, RESULT_LIMIT, homeZone) : { ids: [], total: 0 }),
-    [index, query, homeZone],
+    () =>
+      index
+        ? searchCities(index, query, RESULT_LIMIT, { home: homeZone, located })
+        : { ids: [], total: 0 },
+    [index, query, homeZone, located],
   );
   const options = result.ids
     .map((cityId) => (file ? cityPlace(file, cityId) : null))
@@ -157,7 +161,9 @@ export function ZoneCombobox({
     open && countText !== '',
     `${query} ${countText}`,
   );
-  const announced = useAnnounced(loading, search.loading, settled ? countText : '');
+  const resting = settled ? countText : '';
+  const settledText = failed && !file ? copy.location.failed : resting;
+  const announced = useAnnounced(loading, search.loading, settledText);
   const listed = open && options.length > 0;
   const activeId =
     listed && active >= FIRST_OPTION && options[active] ? optionId(active) : undefined;
@@ -168,6 +174,7 @@ export function ZoneCombobox({
         {search.label}
       </label>
       <input
+        ref={inputRef}
         id={inputId}
         className="ctz-input"
         type="text"

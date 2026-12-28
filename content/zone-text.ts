@@ -9,11 +9,15 @@ const PLAIN_LETTERS: Readonly<Record<string, string>> = {
   đ: 'd',
 };
 
+const SILENT_MARKS = /['‘’.()]/g;
+const WORD_BREAKS = /[\s_-]+/g;
+
 export const foldSearchText = (text: string) =>
   text
     .normalize('NFD')
     .replace(COMBINING_MARKS, '')
-    .replaceAll('_', ' ')
+    .replace(SILENT_MARKS, '')
+    .replace(WORD_BREAKS, ' ')
     .trim()
     .toLowerCase()
     .replace(UNSPLIT_LETTERS, (letter) => PLAIN_LETTERS[letter] ?? letter);
