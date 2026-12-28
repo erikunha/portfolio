@@ -1,6 +1,6 @@
 'use client';
 
-import { shellAnswersPath } from '@/content/shell-ui';
+import { shellAnswersPath } from '@/content/shell-answers-path';
 import type { ShellResponse } from '@/content/shell-ui.schema';
 import type { SiteLocale } from '@/content/site-locale';
 
