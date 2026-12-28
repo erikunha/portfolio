@@ -12,6 +12,7 @@ import { social } from '@/content/social';
 import { VitalsReporter } from '@/features/measured/ui/VitalsReporter';
 import { GlobalMotion } from '@/features/motion/ui/GlobalMotion';
 import { serializeJsonLd } from '@/lib/discovery/json-ld';
+import { KEEP_MODULE_SIZES_SCRIPT } from '@/lib/dom/module-sizes';
 import { AfterActivation } from '@/lib/dom/prerender.client';
 import { UNMARK_FAILED_ADDRESS_SCRIPT } from '@/lib/errors/failed-address';
 import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
@@ -94,7 +95,7 @@ export const rootJsonLd = { '@context': jsonLdContext, '@graph': [personNode, we
 
 const rootJsonLdText = serializeJsonLd(rootJsonLd);
 
-const initScript = `history.scrollRestoration="manual";window.scrollTo(0,0);${UNMARK_FAILED_ADDRESS_SCRIPT}${MOTION_BOOTSTRAP_SCRIPT}`;
+const initScript = `${UNMARK_FAILED_ADDRESS_SCRIPT}${KEEP_MODULE_SIZES_SCRIPT}${MOTION_BOOTSTRAP_SCRIPT}`;
 
 export const ROOT_HTML_CLASS_NAME = `${mono.variable} ${display.variable}`;
 

@@ -18,6 +18,7 @@ const PHONE = VIEWPORTS.PHONE;
 const BLANK = 'about:blank';
 const TRAVERSALS_KEY = 'traversals';
 const DOCUMENTS_KEY = 'documents-seen';
+const TOP_QUARTER = 0.25;
 
 type SectionKey = 'home' | 'projects' | 'shell' | 'contact';
 type Route = { surface: 'header' | 'drawer' | 'dock'; key: SectionKey; width: number };
@@ -239,6 +240,30 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
     await expect(heading(page)).toBeVisible();
   });
 });
+
+for (const locale of Object.values(SITE_LOCALE)) {
+  for (const surface of Object.values(CRASH_SURFACE)) {
+    for (const viewport of [PHONE, DESKTOP]) {
+      test(`try again lands on the section in the address, ${surface} crash, ${locale} at ${viewport.width}px`, {
+        tag: '@cross-browser',
+      }, async ({ page }) => {
+        await freezeMotion(page);
+        await page.setViewportSize(viewport);
+        await crashOnce(page, surface);
+        await page.goto(sectionPath(locale, SECTION_ID.projects));
+
+        await page.locator('.err-sentence button').click();
+
+        const section = page.locator(`#${SECTION_ID.projects}`);
+        await expect(section).toBeFocused();
+        await expect
+          .poll(async () => (await section.boundingBox())?.y, { message: 'the section is on top' })
+          .toBeLessThan(viewport.height * TOP_QUARTER);
+        await expect(section).toBeInViewport();
+      });
+    }
+  }
+}
 
 for (const locale of Object.values(SITE_LOCALE)) {
   for (const [screen, open] of Object.entries(ERROR_SCREENS)) {
