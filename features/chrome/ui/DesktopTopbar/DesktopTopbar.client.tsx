@@ -4,8 +4,9 @@ import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
+import { hrefLangOf } from '@/content/href-lang';
 import { LINKS_PATH } from '@/content/links.constants';
-import { hrefLangOf, MOTION_STATE_SEPARATOR } from '@/content/nav';
+import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
 import {
   LanguageSwitch,
   MenuTrigger,

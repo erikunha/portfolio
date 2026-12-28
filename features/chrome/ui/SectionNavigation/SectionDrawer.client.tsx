@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
-import { hrefLangOf, MOTION_STATE_SEPARATOR } from '@/content/nav';
+import { hrefLangOf } from '@/content/href-lang';
+import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
 import { NavItem } from '@/design-system';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { longestTransitionMs } from '@/lib/dom/longest-transition-ms';

@@ -2,7 +2,7 @@ import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { externalLinkProps } from '@/components/ExternalLink';
 import { dmesgStatus, localizedDmesgLines } from '@/content/dmesg';
 import { footerContent, footerSectionIds } from '@/content/footer';
-import { hrefLangOf } from '@/content/nav';
+import { hrefLangOf } from '@/content/href-lang';
 import type { SiteLocale } from '@/content/site-locale';
 import { HaltClock, RebootControl, SessionCounters, SessionReceipt } from './Footer.client';
 

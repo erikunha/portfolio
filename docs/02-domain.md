@@ -101,6 +101,7 @@ Supporting content that is not a section:
 - `seo.ts`: JSON-LD `Person`.
 - `profile.ts`: identity shared by the hero, reading views, `/api/erik.json` and the ask prompt.
 - `nav.ts`, `navigation.ts` and `section-labels.ts`: topbar, drawer and dock vocabulary.
+- `motion-toggle.ts`: the motion button label and separator, a leaf module because the topbar and the drawer import it in the first load.
 - `footer.ts`, `errors.ts` and `offline.ts`: page chrome copy.
 - `display-labels.ts`: the Portuguese wording of receipt metrics, company names and the AI line, applied at render because their sources are hashed by the AI eval.
 - `links.ts`, `links-ui.ts` and `links.constants.ts`: the `/links` pages.

@@ -1,10 +1,10 @@
 import { LINKS_PATH } from './links.constants';
+import { TOPBAR_MOTION_LABEL } from './motion-toggle';
 import {
   DOCK_HIRE_LABEL,
   HIRE_ACCESSIBLE_NAME,
   NAV_VOCABULARY,
   TOPBAR_HIRE_LINK,
-  TOPBAR_MOTION_LABEL,
   TOPBAR_NAV,
   TOPBAR_READING_LINK,
   type TopbarNavLink,
