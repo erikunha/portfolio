@@ -507,7 +507,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 105 files keep the tag (1403 tests).
+The counts are tests per project before any drop. 107 files keep the tag (1493 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -567,7 +567,7 @@ The counts are tests per project before any drop. 105 files keep the tag (1403 t
 | `tests/e2e/journeys/to-top-scroll-direction.spec.ts` | the back-to-top tab shows only on a scroll up | 2 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
 | `tests/e2e/journeys/visitor-journey.spec.ts` | one visitor session: drawer, shell, contact, language switch, CV and links | 1 | keep | Engine dependent: focus and keyboard, motion, dialog or drawer, streaming or request handling. |
 | `tests/e2e/layout/about-single-column.spec.ts` | About is one column | 12 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
-| `tests/e2e/layout/bars-large-text.spec.ts` | at twice the text size the bars leave half of the screen to the page; at twice the text size the bottom bar is two whole rows and opens the menu; and 3 more | 34 | keep | Engine dependent: layout boxes, fonts, computed style or paint. |
+| `tests/e2e/layout/bars-large-text.spec.ts` | at twice the text size the bars leave half of the screen to the page; at twice the text size the bottom bar is two whole rows and opens the menu; and 16 more | 88 | keep | Engine dependent: layout boxes, fonts, computed style or paint. |
 | `tests/e2e/layout/career-wrap.spec.ts` | / career place, work mode and dates never wrap inside a unit at 320; / career place, work mode and dates never wrap inside a unit at 375; and 10 more | 14 | keep | Engine dependent: layout boxes, computed style or paint, media emulation, accessibility tree. |
 | `tests/e2e/layout/command-wrap.spec.ts` | / git log command never wraps inside a flag at 320; / git log command never wraps inside a flag at 360; and 4 more | 6 | keep | Engine dependent: layout boxes, media emulation. |
 | `tests/e2e/layout/contact-chrome-axis.spec.ts` | the contact window bar centres its labels on the bar axis at 320px; the contact window bar centres its labels on the bar axis at 360px; and 3 more | 5 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
@@ -583,6 +583,7 @@ The counts are tests per project before any drop. 105 files keep the tag (1403 t
 | `tests/e2e/layout/error-pages-fit.spec.ts` | the 404 page at 320x700 | 4 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
 | `tests/e2e/layout/guitar-eq.spec.ts` | names the plot with the EQ bands for assistive technology; lays the strip out with grid and flex, never absolute positioning; and 7 more | 24 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
 | `tests/e2e/layout/guitar-mobile.spec.ts` | stacked signal arrows stay between the nodes at 390px; stacked signal arrows stay between the nodes at 767px; and 10 more | 22 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/header-large-text.spec.ts` | every bar control stays whole and on screen as text grows; the menu reaches every link the header drops for large text; and 1 more | 30 | keep | Engine dependent: layout boxes, fonts, computed style or paint. |
 | `tests/e2e/layout/header-text-size.spec.ts` | at normal text size the header stays with the reader; a half parsed bottom bar does not stretch the entries it has; and 1 more | 22 | keep | Engine dependent: layout boxes, fonts. |
 | `tests/e2e/layout/hero-layout.spec.ts` | hero desktop layout; hero mobile layout | 10 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
 | `tests/e2e/layout/hero-stat-label-words.spec.ts` | / at 320px keeps every hero stat label word whole; / at 360px keeps every hero stat label word whole; and 14 more | 16 | keep | Engine dependent: layout boxes, media emulation. |

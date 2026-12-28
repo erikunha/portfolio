@@ -3,16 +3,30 @@
     --topbar-rems: 2.75;
     --mobile-bars-rems: 5.875;
     --dock-rems: 4.5;
+    --dock-tall-rems: 8;
     --to-top-size-rems: 2.75;
     --to-top-inset-rems: 0.5;
     --bar-gap-rems: 0.75;
     --dock-chrome-rems: var(--dock-rems);
+    --narrow-rems: 16.5;
+    --tight-rems: 22.5;
+    --cramped-rems: 10.5;
+    --short-rems: 20;
+    --step-gain: 10000;
+    --step-edge-rems: 0.03125;
     --separator-glyph: "·";
     --topbar-height: calc(var(--topbar-rems) * 1rem + var(--border-width));
     --position-line-thickness: var(--spacing-hair);
     --icon-menu: calc(var(--spacing-target) / var(--phi) / var(--phi));
-    --mobile-bars-height: calc(var(--mobile-bars-rems) * 1rem);
-    --dock-height: calc(var(--dock-rems) * 1rem);
+    --bars-narrow: calc(-1px * var(--step-gain));
+    --bars-tight: calc(
+      ((var(--tight-rems) - var(--step-edge-rems)) * 1rem - 100vw) *
+      var(--step-gain)
+    );
+    --bars-cramped: calc((var(--cramped-rems) * 1rem - 100vw) * var(--step-gain));
+    --bars-loose: var(--bars-narrow);
+    --mobile-bars-height: clamp(0px, -1 * var(--bars-loose), var(--mobile-bars-rems) * 1rem);
+    --dock-height: clamp(var(--dock-rems) * 1rem, var(--bars-narrow), var(--dock-tall-rems) * 1rem);
     --dock-clearance: var(--dock-height);
     --to-top-size: calc(var(--to-top-size-rems) * 1rem);
     --to-top-inset: calc(var(--to-top-inset-rems) * 1rem);
@@ -27,6 +41,20 @@
     color-scheme: dark;
     scrollbar-color: var(--color-signal-700) var(--color-surface);
     scrollbar-width: thin;
+  }
+
+  @supports (container-type: size) {
+    :root {
+      --bars-narrow: calc(
+        ((var(--narrow-rems) - var(--step-edge-rems)) * 1rem - 100vw) *
+        var(--step-gain)
+      );
+      --bars-loose: max(
+        var(--bars-narrow),
+        ((var(--short-rems) - var(--step-edge-rems)) * 1rem - 100vh) *
+        var(--step-gain)
+      );
+    }
   }
 
   *,
@@ -127,6 +155,27 @@
   @media (width < theme(--viewport-md)) {
     html {
       scroll-padding-top: calc((var(--mobile-bars-rems) + var(--bar-gap-rems)) * 1em);
+    }
+
+    @supports (container-type: size) {
+      html {
+        scroll-padding-top: calc(
+          clamp(
+            0px,
+            -1 *
+            max(
+              ((var(--narrow-rems) - var(--step-edge-rems)) * 1em - 100vw) *
+              var(--step-gain),
+              ((var(--short-rems) - var(--step-edge-rems)) * 1em - 100vh) *
+              var(--step-gain)
+            ),
+            var(--mobile-bars-rems) *
+            1em
+          ) +
+          var(--bar-gap-rems) *
+          1em
+        );
+      }
     }
 
     .mobile-title-bar :is(a, button),
@@ -306,6 +355,23 @@
   @media (width < theme(--viewport-lg)) {
     html {
       scroll-padding-bottom: calc(var(--dock-chrome-rems) * 1em + env(safe-area-inset-bottom, 0px));
+    }
+
+    @supports (container-type: size) {
+      html {
+        scroll-padding-bottom: calc(
+          var(--dock-chrome-rems) *
+          1em +
+          clamp(
+            0px,
+            ((var(--narrow-rems) - var(--step-edge-rems)) * 1em - 100vw) *
+            var(--step-gain),
+            min(var(--dock-chrome-rems), var(--dock-tall-rems) - var(--dock-rems)) *
+            1em
+          ) +
+          env(safe-area-inset-bottom, 0px)
+        );
+      }
     }
 
     body {
