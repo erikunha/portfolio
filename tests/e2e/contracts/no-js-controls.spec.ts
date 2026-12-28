@@ -37,6 +37,7 @@ for (const route of ROUTES) {
       const dead = await page.evaluate((submit) => {
         return [...document.querySelectorAll('button')]
           .filter((button) => (button.getAttribute('type') ?? submit) !== submit)
+          .filter((button) => !button.popoverTargetElement)
           .filter((button) => button.checkVisibility({ checkVisibilityCSS: true }))
           .map((button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim());
       }, SUBMIT);
@@ -47,3 +48,21 @@ for (const route of ROUTES) {
     });
   }
 }
+
+test('the menu opened without scripting offers no control that needs it', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[popovertarget="section-drawer"]:visible').first().click();
+  const seen = await page.evaluate(() => {
+    const menu = document.getElementById('section-drawer');
+    const buttons = [...(menu?.getElementsByTagName('button') ?? [])];
+    return {
+      open: menu?.matches(':popover-open'),
+      dead: buttons.filter((button) => !button.popoverTargetElement && button.checkVisibility())
+        .length,
+    };
+  });
+
+  expect(seen).toEqual({ open: true, dead: 0 });
+});

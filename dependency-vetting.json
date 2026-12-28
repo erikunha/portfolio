@@ -238,5 +238,9 @@
   "knip": {
     "purpose": "dead code gate: unused files, exports and dependencies",
     "license": "ISC"
+  },
+  "sharp": {
+    "purpose": "resizes and encodes the section menu pictures in scripts/menu-shots",
+    "license": "Apache-2.0"
   }
 }

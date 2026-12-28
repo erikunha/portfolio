@@ -17,7 +17,6 @@ const SCROLL_LOCK = 'html[data-scroll-locked]';
 const SUBPIXEL_PX = 1;
 const SCROLLED_PX = 400;
 const WHEEL_PX = 600;
-const SCRIM_INSET_PX = 10;
 const SCROLL_STILL_GAP_MS = 150;
 const SCROLL_OBSERVATION_WINDOW_MS = 150;
 const WEBKIT = 'webkit';
@@ -138,14 +137,15 @@ for (const locale of Object.values(SITE_LOCALE)) {
         'the page behind the drawer moved',
       ).toEqual([before]);
 
-      const scrimX = SMALL_PHONE.width - SCRIM_INSET_PX;
-      const drawer = await boxOf(page.locator(DRAWER), 'the open drawer');
-      expect(drawer.x + drawer.width, 'the scrim strip is beside the drawer').toBeLessThan(scrimX);
-      await page.mouse.move(scrimX, SMALL_PHONE.height / 2);
+      const drawer = await boxOf(page.locator(DRAWER), 'the open menu');
+      const pageWidth = await page.evaluate(() => document.body.getBoundingClientRect().width);
+      expect(drawer.x, 'the menu starts at the left edge').toBe(0);
+      expect(drawer.width, 'the menu is as wide as the page').toBe(pageWidth);
+      await page.mouse.move(SMALL_PHONE.width - 1, SMALL_PHONE.height / 2);
       await page.mouse.wheel(0, WHEEL_PX);
       expect(
         await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
-        'the page behind the scrim moved',
+        'the page behind the reserved gutter moved',
       ).toEqual([before]);
     });
 

@@ -1,4 +1,6 @@
+import { SECTION_REGISTRY } from '@/content/section-registry';
 import { horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { MENU_TRIGGER } from '@/tests/e2e/_helpers/hydration';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -76,6 +78,29 @@ test.describe('home with JavaScript off', { tag: '@cross-browser' }, () => {
       page.locator('.section-menu'),
       'the menu opens only from the menu button',
     ).toBeHidden();
+  });
+
+  for (const path of ['/', '/pt']) {
+    test(`a section chosen in the menu on ${path} is the one on screen`, async ({ page }) => {
+      await page.goto(path);
+      await page.locator(`${MENU_TRIGGER}:visible`).first().click();
+      const menu = page.locator('#section-drawer');
+      await menu.locator('.wm-item[data-sec="sec-projects"]').click();
+      await expect(page).toHaveURL(/#sec-projects$/);
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#sec-projects h2').first()).toBeInViewport();
+    });
+  }
+
+  test('the section menu opens, its links work and no empty window is drawn', async ({ page }) => {
+    await page.goto('/pt');
+    await page.locator(`${MENU_TRIGGER}:visible`).first().click();
+    const menu = page.locator('#section-drawer');
+    await expect(menu.locator('.wm-item')).toHaveCount(SECTION_REGISTRY.length);
+    await expect(menu.locator('.wm-slot')).toBeHidden();
+    await expect(menu.locator('[aria-current="location"]')).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Ver CV' }).click();
+    await expect(page).toHaveURL(/\/pt\/cv$/);
   });
 
   test('the contact section keeps its channels, facts and static map in order', async ({

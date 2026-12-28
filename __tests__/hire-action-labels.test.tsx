@@ -139,20 +139,20 @@ describe('the LinkedIn hire action reads the same on every surface', () => {
     }
   });
 
-  it('keeps the rail row reading LinkedIn and gives it the shared accessible name', () => {
+  it('keeps the menu link reading LinkedIn and gives it the shared accessible name', () => {
     render(
       <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
         <SectionNavigation />
         <Dock />
       </SectionNavigationProvider>,
     );
-    const foot = document.querySelector('.menu-foot');
-    expect(foot, 'the drawer foot carries the site links').not.toBeNull();
+    const foot = document.querySelector('.wm-links');
+    expect(foot, 'the menu carries the site links').not.toBeNull();
     const links = hireLinks(foot as ParentNode, '');
 
-    expect(links.length, 'the rail carries one LinkedIn row').toBeGreaterThan(0);
+    expect(links.length, 'the menu carries one LinkedIn link').toBeGreaterThan(0);
     for (const link of links) {
-      expect(link.querySelector('.nav-label')?.textContent).toBe(RAIL_LABEL);
+      expect(link.textContent).toBe(`${RAIL_LABEL} ${ARROW_GLYPH}`);
       expect(link.getAttribute('aria-label')).toBe(ACCESSIBLE_NAME);
       expectLabelInName(link);
     }

@@ -93,7 +93,7 @@ describe('ci:full --linux command line', { timeout: CLI_TIMEOUT_MS }, () => {
     const linux = linuxStages('gate').map((stage) => at(stage.id));
     expect(last).toBeGreaterThan(-1);
     expect(linux.every((position, index) => position > (linux[index - 1] ?? last))).toBe(true);
-    expect(result.stdout).toContain('tests/e2e/journeys/drawer-dialog');
+    expect(result.stdout).toContain('tests/e2e/journeys/section-menu');
     expect(result.stdout).not.toContain('pass --linux');
   });
 
@@ -101,13 +101,13 @@ describe('ci:full --linux command line', { timeout: CLI_TIMEOUT_MS }, () => {
     const result = run(['--list', '--linux']);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('specs-changed-since-the-merge-base');
-    expect(result.stdout).toContain('tests/e2e/journeys/drawer-dialog');
+    expect(result.stdout).toContain('tests/e2e/journeys/section-menu');
   });
 
   it('lists the whole matrix project with --linux=all', () => {
     const result = run(['--list', '--linux=all']);
     expect(result.status).toBe(0);
-    expect(result.stdout).not.toContain('drawer-dialog');
+    expect(result.stdout).not.toContain('section-menu');
     expect(result.stdout).toContain('--output=/results tests/e2e/');
   });
 

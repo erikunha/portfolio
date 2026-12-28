@@ -2,6 +2,7 @@ import { SHELL_PROMPT, SHELL_USER } from './brand';
 import { FooterContentSchema } from './footer.schema';
 import { MAIN_CONTENT_ID } from './landmarks';
 import { LINKS_PATH } from './links.constants';
+import { NAV_VOCABULARY } from './nav';
 import { localizedSectionLabel, SECTION_ID, type SectionId } from './section-registry';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -89,7 +90,7 @@ const siteMapGroupsFor = (locale: SiteLocale) => {
     {
       directory: './pages/',
       links: [
-        { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
+        { label: NAV_VOCABULARY[locale].summary, href: localizedPath(locale, '/summary') },
         { label: 'DESIGN_SYSTEM', href: '/design-system' },
         { label: pt ? 'LINK_NA_BIO' : 'LINK_IN_BIO', href: LINKS_PATH[locale] },
         { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv') },

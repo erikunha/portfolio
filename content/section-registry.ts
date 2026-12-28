@@ -1,59 +1,74 @@
 import { localizedPath, type SiteLocale } from './site-locale';
 
+export const SECTION_DOCKS = ['home', 'work', 'shell', 'menu'] as const;
+export type SectionDock = (typeof SECTION_DOCKS)[number];
+
 export const SECTIONS = {
   home: {
     id: 'bio',
     label: { en: 'Home', pt: 'Início' },
     srLabel: { en: 'Home', pt: 'Início' },
     icon: 'home',
-  },
-  about: {
-    id: 'sec-readme',
-    label: { en: 'About', pt: 'Sobre' },
-    srLabel: { en: 'About', pt: 'Sobre' },
-    icon: 'readme',
-  },
-  projects: {
-    id: 'sec-projects',
-    label: { en: 'Projects', pt: 'Projetos' },
-    srLabel: { en: 'Projects', pt: 'Projetos' },
-    icon: 'projects',
-  },
-  career: {
-    id: 'sec-git-log',
-    label: { en: 'Career', pt: 'Carreira' },
-    srLabel: { en: 'Career history', pt: 'Histórico profissional' },
-    icon: 'git-log',
+    dock: 'home',
   },
   shell: {
     id: 'sec-shell',
     label: { en: 'Interactive shell', pt: 'Shell interativo' },
     srLabel: { en: 'Interactive shell', pt: 'Shell interativo' },
     icon: 'shell',
+    dock: 'shell',
   },
-  measured: {
-    id: 'sec-live-metrics',
-    label: { en: 'Measured', pt: 'Medições' },
-    srLabel: { en: 'Measured', pt: 'Medições' },
-    icon: 'live-perf',
-  },
-  guitar: {
-    id: 'sec-guitar',
-    label: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
-    srLabel: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
-    icon: 'guitar',
-  },
-  opinions: {
-    id: 'sec-hottest-takes',
-    label: { en: 'Opinions', pt: 'Opiniões' },
-    srLabel: { en: 'Opinions', pt: 'Opiniões' },
-    icon: 'hottest-takes',
+  about: {
+    id: 'sec-readme',
+    label: { en: 'About', pt: 'Sobre' },
+    srLabel: { en: 'About', pt: 'Sobre' },
+    icon: 'readme',
+    dock: 'home',
   },
   contact: {
     id: 'sec-contact',
     label: { en: 'Contact', pt: 'Contato' },
     srLabel: { en: 'Contact', pt: 'Contato' },
     icon: 'contact',
+    dock: 'menu',
+    prominent: true,
+  },
+  measured: {
+    id: 'sec-live-metrics',
+    label: { en: 'Measured', pt: 'Medições' },
+    srLabel: { en: 'Measured', pt: 'Medições' },
+    icon: 'live-perf',
+    dock: 'shell',
+  },
+  projects: {
+    id: 'sec-projects',
+    label: { en: 'Projects', pt: 'Projetos' },
+    srLabel: { en: 'Projects', pt: 'Projetos' },
+    icon: 'projects',
+    dock: 'work',
+    prominent: true,
+  },
+  career: {
+    id: 'sec-git-log',
+    label: { en: 'Career', pt: 'Carreira' },
+    srLabel: { en: 'Career history', pt: 'Histórico profissional' },
+    icon: 'git-log',
+    dock: 'work',
+    prominent: true,
+  },
+  guitar: {
+    id: 'sec-guitar',
+    label: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
+    srLabel: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
+    icon: 'guitar',
+    dock: 'menu',
+  },
+  opinions: {
+    id: 'sec-hottest-takes',
+    label: { en: 'Opinions', pt: 'Opiniões' },
+    srLabel: { en: 'Opinions', pt: 'Opiniões' },
+    icon: 'hottest-takes',
+    dock: 'menu',
   },
 } as const satisfies Record<
   string,
@@ -62,6 +77,8 @@ export const SECTIONS = {
     label: Record<SiteLocale, string>;
     srLabel: Record<SiteLocale, string>;
     icon: string;
+    dock: SectionDock;
+    prominent?: boolean;
   }
 >;
 

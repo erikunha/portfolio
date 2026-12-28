@@ -12,7 +12,6 @@ import { ERROR_SECONDS_TOKEN } from '@/content/measured-states.schema';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
 import type { AskMetrics } from '@/features/ask/server/metrics';
-import { getAskMetrics } from '@/features/ask/server/metrics';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { ASK_METRICS_CACHE_TAG } from '@/features/measured/server/measured-cache-tags';
 import {
@@ -23,11 +22,16 @@ import {
   measuredHeadingReserve,
 } from '@/features/measured/ui/LivePerfSection';
 import { MeasuredStatus } from '@/features/measured/ui/MeasuredStatus';
-import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS } from '@/lib/http/with-timeout';
+import { SSR_REDIS_TIMEOUT_MS } from '@/lib/http/with-timeout';
 import { MS_PER_SECOND } from '@/lib/time/time';
+import {
+  ASK_FAILURE,
+  type AskFailure,
+  askCacheProfile,
+  percent,
+  readAskMetrics,
+} from './ask-metrics-reading';
 
-const percent = (content: Measured) => (rate: number) =>
-  `${Math.round(rate * content.format.percentScale)}${content.ask.percentUnit}`;
 const latency = (content: Measured) => (value: number) =>
   `${Math.round(value).toLocaleString(content.format.locale)}${content.ask.latencyUnit}`;
 const cost = (content: Measured) => (value: number) =>
@@ -41,12 +45,6 @@ const formatMetricFor = (content: Measured) => ({
   p95LatencyMs: latency(content),
   costPerAnswer: cost(content),
 });
-
-const ASK_FAILURE = { timeout: 'timeout', unreadable: 'unreadable' } as const;
-type AskFailure = (typeof ASK_FAILURE)[keyof typeof ASK_FAILURE];
-
-const askFailureOf = (error: unknown): AskFailure =>
-  error instanceof ReadTimeoutError ? ASK_FAILURE.timeout : ASK_FAILURE.unreadable;
 
 function AskError({ locale, failure }: { locale: SiteLocale; failure: AskFailure }) {
   const { askError } = measuredStates[locale];
@@ -161,14 +159,9 @@ function AiMetricsBody({
 export async function AiMetricsData({ locale }: { locale: SiteLocale }) {
   'use cache';
   cacheTag(ASK_METRICS_CACHE_TAG);
-  try {
-    const metrics = await getAskMetrics();
-    cacheLife(metrics === null ? 'minutes' : 'days');
-    return <AiMetricsBody locale={locale} metrics={metrics} />;
-  } catch (error) {
-    cacheLife('minutes');
-    return <AiMetricsBody locale={locale} metrics={null} failure={askFailureOf(error)} />;
-  }
+  const { metrics, failure } = await readAskMetrics();
+  cacheLife(askCacheProfile(metrics));
+  return <AiMetricsBody locale={locale} metrics={metrics} failure={failure} />;
 }
 
 export function AiMetricsSection({ locale, defer }: { locale: SiteLocale; defer?: boolean }) {

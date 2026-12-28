@@ -378,6 +378,7 @@ const KEPT_TERMS = {
     stack
     id
     DESIGN_SYSTEM
+    Design system
     DRIVE
     DELAY
     SSL

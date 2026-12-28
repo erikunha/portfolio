@@ -24,10 +24,6 @@ function requestClose(): void {
   if (!cancel.defaultPrevented) closeDialog(top);
 }
 
-export function isModalDialog(dialog: HTMLDialogElement): boolean {
-  return modalStack.includes(dialog);
-}
-
 export function installDialogShim(): void {
   if (typeof HTMLDialogElement === 'undefined') return;
   if (typeof HTMLDialogElement.prototype.showModal === 'function') return;

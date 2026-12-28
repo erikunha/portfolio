@@ -13,6 +13,13 @@ export type TopbarNavLink = {
 const sectionName = (locale: SiteLocale, id: Parameters<typeof localizedSectionLabel>[1]) =>
   localizedSectionLabel(locale, id).toUpperCase();
 
+export const SUMMARY_SHORT_LABEL: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: '30s summary',
+  [SITE_LOCALE.pt]: 'Resumo 30s',
+};
+
+const commandLabel = (words: string) => words.toUpperCase().replaceAll(' ', '_');
+
 export const NAV_VOCABULARY: Record<
   SiteLocale,
   {
@@ -33,7 +40,7 @@ export const NAV_VOCABULARY: Record<
     career: sectionName(SITE_LOCALE.en, SECTION_ID.career),
     contact: sectionName(SITE_LOCALE.en, SECTION_ID.contact),
     designSystem: 'DESIGN_SYSTEM',
-    summary: '30S_SUMMARY',
+    summary: commandLabel(SUMMARY_SHORT_LABEL[SITE_LOCALE.en]),
     links: 'LINKS',
     hire: 'HIRE_ON_LINKEDIN ↗',
     linkedin: 'LinkedIn',
@@ -44,7 +51,7 @@ export const NAV_VOCABULARY: Record<
     career: sectionName(SITE_LOCALE.pt, SECTION_ID.career),
     contact: sectionName(SITE_LOCALE.pt, SECTION_ID.contact),
     designSystem: 'DESIGN_SYSTEM',
-    summary: 'RESUMO_30S',
+    summary: commandLabel(SUMMARY_SHORT_LABEL[SITE_LOCALE.pt]),
     links: 'LINKS',
     hire: 'CONTRATE_NO_LINKEDIN ↗',
     linkedin: 'LinkedIn',

@@ -27,7 +27,7 @@ function Trigger() {
 
 function Page() {
   return (
-    <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
+    <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE} route="/">
       <Trigger />
       <SectionNavigation />
       <main id="main-content" tabIndex={-1}>

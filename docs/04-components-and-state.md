@@ -91,14 +91,26 @@ flowchart LR
 - Islands: `InteractiveShell`, `ContactForm`, `ContactTimezone`, the `DawMixer` controls (`Fader`, `Knob`, `Vu`, `Rms`), `HeroBootAnimation`, `RoleTyper`.
 - Career owns its section and header. About owns its section and hosts the `RoleTyper` island; its responsibilities and retry code are named keyboard scroll regions.
 
-### The section drawer
+### The section menu
 
-The section menu is a modal drawer at every width.
-It opens from the icon-only menu trigger (`Open menu`) or the dock `MENU` control, keeps Tab inside the panel, and closes on Escape, the close control or the scrim.
+The section menu is a full page modal dialog at every width.
+It opens from the icon-only menu trigger (`Open menu`) or the dock `MENU` control, keeps Tab inside the dialog, and closes on Escape or the close control.
 Closing it returns focus to the control that opened it.
 A viewport change can stop that control from being rendered (the dock is `display: none` from 1024px), and focusing an element in a `display: none` subtree is a no-op.
-In that case the drawer falls back to the first rendered menu trigger.
-Focus always lands on a control the visitor can see.
+In that case the menu falls back to the first rendered menu trigger.
+
+The client renders the names, `View CV`, LinkedIn and the other pages, so they are in the served HTML and add nothing to the server component payload.
+Without JavaScript the dialog opens as a popover and every link works.
+The window, its sentence and the page strip come from the static route `/menu-view/<locale>`, read by `SectionMenu/follow.ts` the first time the menu opens.
+The same script moves the window on pointer, focus and touch, keeps the last pointed section, and grows it from and into the page unless `MOTION` is off.
+
+The pictures are served by `/menu-shots` from the GitHub release `menu-shots`.
+The workflow `menu-shots.yml` takes them from production after each deployment and once a day, and `menu-shots-freshness.yml` fails when they are older than 36 hours or behind the deployed commit.
+For a local preview, take them from your own build with `pnpm exec tsx scripts/menu-shots/run.ts <url> <directory>` and start the server with `MENU_SHOTS_DIR=<directory>`.
+The switch has no effect on a Vercel deployment.
+`scripts/menu-shots/publish.ts` creates the release when it does not exist, uploads each set under new names, replaces `manifest.json` last and keeps up to ten newest sets plus the served one, fewer when a set holds more files; the site reads the manifest to choose the set.
+A window picture is one section, whole up to 40 seconds of slide; a longer one ends after its last complete row inside that length. The capture loads a section with unavailable data again and leaves it out of the set if it stays so. `SectionMenu/follow.ts` reads the loaded picture against the window: whole and still when it nearly fits, otherwise sliding from its title at a constant speed.
+Without JavaScript a section link loads the page again (`?menu=<id>#<id>`), which closes the popover; `SectionNavigationProvider` removes that mark from the address once scripts run.
 
 ### The `Module` wrapper
 

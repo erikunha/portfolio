@@ -34,7 +34,7 @@ for (const locale of LOCALES) {
   ShellUiSchema.parse(shellUi[locale]);
   TerminalChromeSchema.parse(shellChrome[locale]);
   TerminalChromeSchema.parse(contactChrome[locale]);
-  createNavigationSchema(SECTION_REGISTRY.map(({ id }) => id)).parse(NAVIGATION[locale]);
+  createNavigationSchema(SECTION_REGISTRY).parse(NAVIGATION[locale]);
   ContactContentSchema.parse(contactCopy[locale]);
   ErrorsContentSchema.parse(errorsContent[locale]);
   BrandSchema.parse(brandByLocale[locale]);

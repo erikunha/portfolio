@@ -314,15 +314,15 @@ test.describe('section navigation: drawer rows', () => {
     await expect(drawer.getByRole('button', { name: /^(SEARCH|BUSCAR)/ })).toHaveCount(0);
     await expect(drawer.locator('.menu-search')).toHaveCount(0);
     await expect(
-      drawer.locator('[data-lang-switch], a[hreflang]'),
-      'the language switch lives in the header, not the drawer',
-    ).toHaveCount(0);
-    await expect(drawer.getByRole('link', { name: 'VIEW_CV' })).toHaveAttribute('href', '/cv');
-    await expect(drawer.getByRole('link', { name: '30S_SUMMARY' })).toHaveAttribute(
+      drawer.getByRole('navigation', { name: LANGUAGE_LABEL.en }),
+      'the dialog covers the header, so it carries its own language switch',
+    ).toHaveCount(1);
+    await expect(drawer.getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/cv');
+    await expect(drawer.getByRole('link', { name: '30s summary' })).toHaveAttribute(
       'href',
       '/summary',
     );
-    await expect(drawer.getByRole('link', { name: 'DESIGN_SYSTEM' })).toHaveAttribute(
+    await expect(drawer.getByRole('link', { name: 'Design system' })).toHaveAttribute(
       'href',
       '/design-system',
     );
@@ -332,7 +332,7 @@ test.describe('section navigation: drawer rows', () => {
     await expect(drawer.locator('.menu-motion')).toBeVisible();
   });
 
-  test('the drawer foot follows the section list instead of floating at the bottom', async ({
+  test('the other pages follow the section list instead of floating at the bottom', async ({
     page,
   }) => {
     await gotoHydrated(page, '/', DOCK_MENU);
@@ -344,8 +344,8 @@ test.describe('section navigation: drawer rows', () => {
 
     const gap = await drawer.evaluate((panel) => {
       const nav = panel.querySelector('#section-nav') as HTMLElement;
-      const foot = panel.querySelector('.menu-foot') as HTMLElement;
-      return foot.getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
+      const links = panel.querySelector('.wm-links') as HTMLElement;
+      return links.getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
     });
 
     expect(
@@ -547,7 +547,7 @@ for (const { name, selector, width, height } of HEADER_VIEWPORTS) {
       const header = page.locator(selector);
       const langSwitch = header.getByRole('navigation', { name: LANGUAGE_LABEL.en });
       await expect(langSwitch).toBeVisible();
-      await expect(page.locator('#section-drawer [data-lang-switch]')).toHaveCount(0);
+      await expect(page.locator('#section-drawer [data-lang-switch]')).toHaveCount(1);
 
       const geometry = await header.evaluate((element) => {
         const barBox = element.getBoundingClientRect();

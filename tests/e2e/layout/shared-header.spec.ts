@@ -1,4 +1,4 @@
-import { drawerGroups } from '@/content/navigation';
+import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { headerControls, headerReferenceProblems } from '@/tests/e2e/_helpers/header-reference';
@@ -99,7 +99,7 @@ async function drawerLinks(page: Page): Promise<Array<{ name: string; href: stri
   });
   return page.locator(DRAWER_NAV).evaluateAll((nodes) =>
     nodes.map((node) => ({
-      name: (node.textContent ?? '').trim(),
+      name: (node.querySelector('.nav-label')?.firstChild?.textContent ?? '').trim(),
       href: node.getAttribute('href'),
     })),
   );
@@ -154,12 +154,10 @@ for (const { locale, home, routes } of GROUPS) {
         });
       }
 
-      const expected = drawerGroups(locale).flatMap((group) =>
-        group.sections.map(({ label, order, href }) => ({
-          name: `${label}${String(order).padStart(2, '0')}`,
-          href,
-        })),
-      );
+      const expected = siteNavChrome(locale).stops.map(({ label, href }) => ({
+        name: label,
+        href,
+      }));
       for (const path of [home, ...routes.map((route) => route.path)]) {
         test(`${path} clears the header and opens the drawer with the home sections in order`, async ({
           page,

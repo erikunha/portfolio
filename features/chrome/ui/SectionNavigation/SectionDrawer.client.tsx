@@ -7,15 +7,18 @@ import {
   type SyntheticEvent,
   useEffect,
   useRef,
+  useSyncExternalStore,
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { StatusDot } from '@/components/StatusDot';
 import { hrefLangOf } from '@/content/href-lang';
 import { MOTION_STATE_SEPARATOR } from '@/content/motion-toggle';
+import type { SectionId } from '@/content/section-registry';
+import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';
+import type { Follower } from '@/features/chrome/ui/SectionMenu/follow';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
-import { longestTransitionMs } from '@/lib/dom/longest-transition-ms';
-import { DRAWER_ID } from './navigationIds';
+import { LanguageSwitch } from './LanguageSwitch.client';
+import { CURRENT_STOP_SELECTOR, DRAWER_ID, RELOAD_MARK } from './navigationIds';
 import {
   useCurrentSection,
   useDrawerOpen,
@@ -24,95 +27,85 @@ import {
   useSectionNavigation,
 } from './SectionNavigationProvider.client';
 
-const POSITION_DIGITS = 2;
-const formatSectionNumber = (order: number) => String(order).padStart(POSITION_DIGITS, '0');
-const TRAPPED_CONTROLS = 'a[href], button';
-const CURRENT_ITEM = '[aria-current]';
+const TRAPPED_CONTROLS = 'a[href]:not([tabindex="-1"]), button';
 const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
-const EXIT_PROPERTY = 'transform';
 const EXITING_ATTRIBUTE = 'data-exiting';
-const EXIT_FALLBACK_SLACK_MS = 50;
-const EXIT_START_CAP_MS = 1000;
-const NO_ELAPSED_TIME = 0;
+const SECTION_LINK = 'a[data-sec]';
+const PAGE_LINKS = '.wm-links a';
+const NATIVE_OPEN_SELECTOR = ':popover-open';
 
-const isExitSlide = (animation: Animation): animation is CSSTransition =>
-  'transitionProperty' in animation && animation.transitionProperty === EXIT_PROPERTY;
-
-const findExitSlide = (panel: HTMLDialogElement): CSSTransition | undefined =>
-  typeof panel.getAnimations === 'function' ? panel.getAnimations().find(isExitSlide) : undefined;
-
-const ignoreCancelledStart = () => undefined;
-
-const hasStarted = (slide: CSSTransition): boolean => !slide.pending && slide.startTime !== null;
-
-function slideOut(panel: HTMLDialogElement, slideMs: number, onDone: () => void): () => void {
-  const onTransitionEnd = (event: TransitionEvent) => {
-    if (event.target !== panel || event.propertyName !== EXIT_PROPERTY) return;
-    if (event.elapsedTime !== NO_ELAPSED_TIME) done();
-  };
-  const slide = findExitSlide(panel);
-  let settled = false;
-  let startTimer: ReturnType<typeof setTimeout> | undefined;
-  const fallbackMs = slideMs + EXIT_FALLBACK_SLACK_MS;
-  const capTimer = setTimeout(
-    () => done(),
-    slide ? Math.max(EXIT_START_CAP_MS, fallbackMs) : fallbackMs,
-  );
-  const armFromStart = (started: CSSTransition) => {
-    if (settled) return;
-    const leftMs = slideMs - Number(started.currentTime);
-    startTimer = setTimeout(() => done(), leftMs + EXIT_FALLBACK_SLACK_MS);
-  };
-  const done = () => {
-    settled = true;
-    clearTimeout(capTimer);
-    clearTimeout(startTimer);
-    panel.removeEventListener('transitionend', onTransitionEnd);
-    onDone();
-    panel.removeAttribute(EXITING_ATTRIBUTE);
-    panel.inert = false;
-    panel.close();
-  };
-  if (slide && hasStarted(slide)) armFromStart(slide);
-  else if (slide) slide.ready.then(() => armFromStart(slide), ignoreCancelledStart);
-  panel.addEventListener('transitionend', onTransitionEnd);
-  return done;
+function markCurrentPage(panel: HTMLElement) {
+  for (const link of panel.querySelectorAll<HTMLAnchorElement>(PAGE_LINKS)) {
+    if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 }
 
-function useModalPanel(
+function useNativeOpenTakeover(
   panelRef: RefObject<HTMLDialogElement | null>,
-  closeRef: RefObject<HTMLButtonElement | null>,
-  drawerOpen: boolean,
-  settleDrawer: () => void,
+  openDrawer: (trigger: HTMLElement | null) => void,
 ) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (typeof panel?.hidePopover !== 'function' || !panel.matches(NATIVE_OPEN_SELECTOR)) return;
+    panel.hidePopover();
+    openDrawer(null);
+  }, [panelRef, openDrawer]);
+}
+
+type ModalPanel = {
+  panelRef: RefObject<HTMLDialogElement | null>;
+  closeRef: RefObject<HTMLButtonElement | null>;
+  drawerOpen: boolean;
+  settleDrawer: () => void;
+  viewSource: string;
+};
+
+function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSource }: ModalPanel) {
   const settleExitRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const panel = panelRef.current;
     if (!drawerOpen || !panel) return;
     settleExitRef.current?.();
+    markCurrentPage(panel);
     panel.showModal();
     document.documentElement.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
-    const current = panel.querySelector<HTMLElement>(CURRENT_ITEM);
+    const current = panel.querySelector<HTMLElement>(CURRENT_STOP_SELECTOR);
     (current ?? closeRef.current)?.focus();
+    let follower: Follower | undefined;
+    let closed = false;
+    import('@/features/chrome/ui/SectionMenu/follow')
+      .then(({ follow }) => follow(panel, viewSource, () => closed))
+      .then((followed) => {
+        if (closed) followed.stop();
+        else follower = followed;
+      }, reportError);
     return () => {
-      const slideMs = panel.open ? longestTransitionMs(panel) : 0;
+      closed = true;
       document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
-      if (slideMs === 0) {
-        panel.close();
+      const leaving = follower?.leave();
+      follower?.stop();
+      panel.close();
+      if (!leaving) {
         settleDrawer();
         return;
       }
       panel.setAttribute(EXITING_ATTRIBUTE, '');
-      panel.close();
       panel.inert = true;
       panel.show();
       settleDrawer();
-      settleExitRef.current = slideOut(panel, slideMs, () => {
+      const done = () => {
+        if (settleExitRef.current !== done) return;
         settleExitRef.current = null;
-      });
+        panel.removeAttribute(EXITING_ATTRIBUTE);
+        panel.inert = false;
+        panel.close();
+      };
+      settleExitRef.current = done;
+      leaving.then(done, done);
     };
-  }, [panelRef, closeRef, drawerOpen, settleDrawer]);
+  }, [panelRef, closeRef, drawerOpen, settleDrawer, viewSource]);
 
   useEffect(() => () => settleExitRef.current?.(), []);
 }
@@ -149,86 +142,100 @@ function DrawerMotionControl() {
   const motionOn = useMotionOn();
   const motionState = useMotionState();
   return (
-    <div className="menu-controls">
-      <button
-        type="button"
-        className="menu-motion"
-        data-motion-toggle=""
-        aria-pressed={motionOn}
-        onClick={toggleMotion}
-      >
-        <StatusDot blink />
-        <span>{copy.motionLabel}</span>
-        <span aria-hidden="true">
-          {MOTION_STATE_SEPARATOR}
-          <span data-motion-state="">{motionState}</span>
-        </span>
-      </button>
-    </div>
+    <button
+      type="button"
+      className="menu-motion"
+      data-motion-toggle=""
+      aria-pressed={motionOn}
+      onClick={toggleMotion}
+    >
+      <span>{copy.motionLabel}</span>
+      <span aria-hidden="true">
+        {MOTION_STATE_SEPARATOR}
+        <span data-motion-state="">{motionState}</span>
+      </span>
+    </button>
   );
 }
 
-function DrawerSections() {
-  const { jump, copy, chrome } = useSectionNavigation();
+const subscribeNothing = () => () => undefined;
+
+function MenuNames() {
+  const { chrome, copy, route, locale } = useSectionNavigation();
   const currentId = useCurrentSection();
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+  const onSectionsPage = useSyncExternalStore(
+    subscribeNothing,
+    () => route === LOCALE_HOME_PATH[locale],
+    () => false,
+  );
   return (
-    <nav id="section-nav" aria-label={copy.navLabel}>
-      {chrome.drawerGroups.map((group) => {
-        const titleId = `menu-group-${group.id}`;
-        return (
-          <div key={group.id} className="menu-group">
-            <span className="menu-group-title" id={titleId}>
-              {group.title}
-            </span>
-            <ul aria-labelledby={titleId}>
-              {group.sections.map(({ id, label, order, href }) => (
-                <li key={id}>
-                  <NavItem
-                    href={href}
-                    label={label}
-                    index={formatSectionNumber(order)}
-                    current={id === currentId}
-                    onClick={(event) => jump(event, id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+    <nav id="section-nav" className="wm-names" aria-label={copy.navLabel}>
+      <ul>
+        {chrome.stops.map(({ id, label, href, prominent }, index) => (
+          <li key={id}>
+            <NavItem
+              className="wm-item"
+              href={hydrated ? href : href.replace('#', `?${RELOAD_MARK}=${id}#`)}
+              current={onSectionsPage && id === currentId}
+              data-sec={id}
+              data-on={index === 0 ? '' : undefined}
+              data-prominent={prominent ? '' : undefined}
+              label={
+                <>
+                  <span className="wm-label">{label}</span>
+                  <span className="wm-you" aria-hidden="true">
+                    {copy.youAreHere}
+                  </span>
+                </>
+              }
+            />
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
 
-function DrawerSiteLinks() {
-  const { chrome, locale } = useSectionNavigation();
+function MenuLinks() {
+  const { chrome, copy, locale } = useSectionNavigation();
   return (
-    <ul className="menu-foot">
-      {chrome.navigation.siteLinks.map(({ label, index, href, external, accessibleName }) => (
-        <li key={href}>
-          <NavItem
-            href={href}
-            hrefLang={hrefLangOf(locale, href)}
-            label={label}
-            index={index}
-            aria-label={accessibleName}
-            {...externalLinkProps(external)}
-          />
-        </li>
+    <nav className="wm-links" aria-label={copy.otherPagesLabel}>
+      {chrome.navigation.siteLinks.map(({ label, shortLabel, href, external, accessibleName }) => (
+        <a
+          key={href}
+          href={href}
+          hrefLang={hrefLangOf(locale, href)}
+          aria-label={accessibleName}
+          {...externalLinkProps(external)}
+        >
+          <span className={shortLabel && 'wm-long'}>{label}</span>
+          <span className="wm-short">{shortLabel}</span>
+        </a>
       ))}
-    </ul>
+    </nav>
   );
 }
 
-const CLOSE_GLYPH = '[ X ]';
-
 export function SectionNavigation({ extra }: { extra?: ReactNode }) {
-  const { store, closeDrawer, settleDrawer, copy } = useSectionNavigation();
+  const { store, openDrawer, closeDrawer, settleDrawer, jump, copy, locale } =
+    useSectionNavigation();
   const drawerOpen = useDrawerOpen();
   const panelRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  useModalPanel(panelRef, closeRef, drawerOpen, settleDrawer);
+  useNativeOpenTakeover(panelRef, openDrawer);
+  useModalPanel({
+    panelRef,
+    closeRef,
+    drawerOpen,
+    settleDrawer,
+    viewSource: `/menu-view/${locale}`,
+  });
   useFocusTrap(panelRef, drawerOpen);
 
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
@@ -241,7 +248,9 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
   };
 
   const onPanelClick = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) closeDrawer(true);
+    const link = (event.target as Element).closest<HTMLElement>(SECTION_LINK);
+    if (link?.dataset.sec) jump(event, link.dataset.sec as SectionId);
+    else if (event.target === event.currentTarget) closeDrawer(true);
   };
 
   return (
@@ -249,30 +258,35 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
       <dialog
         ref={panelRef}
         id={DRAWER_ID}
+        popover="auto"
         className={joinClassNames('section-menu', drawerOpen && 'is-open')}
         aria-label={copy.drawerLabel}
         onCancel={onCancel}
         onClose={onClose}
         onClick={onPanelClick}
       >
-        <div className="menu-head">
-          <span className="menu-title">{copy.title}</span>
-          <button
-            ref={closeRef}
-            type="button"
-            className="menu-close"
-            aria-label={copy.closeDrawer}
-            onClick={() => closeDrawer(true)}
-          >
-            <span aria-hidden="true">{CLOSE_GLYPH}</span>
-          </button>
+        <div className="wm">
+          <div className="wm-top">
+            <button
+              ref={closeRef}
+              type="button"
+              className="menu-close"
+              aria-label={copy.closeDrawer}
+              popoverTarget={DRAWER_ID}
+              popoverTargetAction="hide"
+              onClick={() => closeDrawer(true)}
+            >
+              {copy.closeText}
+            </button>
+            <DrawerMotionControl />
+            <LanguageSwitch className="menu-lang" />
+          </div>
+          <div className="wm-slot" />
+          <MenuNames />
+          <MenuLinks />
+          {extra ? <div className="menu-extra">{extra}</div> : null}
         </div>
-        <DrawerMotionControl />
-        <DrawerSections />
-        {extra ? <div className="menu-extra">{extra}</div> : null}
-        <DrawerSiteLinks />
       </dialog>
-      <div className={joinClassNames('menu-scrim', drawerOpen && 'is-open')} aria-hidden="true" />
     </div>
   );
 }
