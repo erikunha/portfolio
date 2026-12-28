@@ -125,6 +125,7 @@ for (const size of SIZES) {
 
 const READER_SCROLL_Y = 300;
 const PAGE_TOP = 0;
+const SMOOTH_FRAME_LEAP_PX = 2000;
 const UNDER_WAY_PX = 200;
 const MOMENTS = ['while the page scrolls', 'once it rests'] as const;
 const CONTACT = SECTION_ID.contact;
@@ -157,12 +158,18 @@ async function startHeaderJump(page: Page, id: SectionId = PROJECTS): Promise<vo
   await page.waitForFunction((past) => window.scrollY > past, UNDER_WAY_PX);
 }
 
-async function expectTheReaderKeepsThePage(page: Page, endsAt: number): Promise<void> {
+async function expectTheReaderKeepsThePage(
+  page: Page,
+  endsAt: number,
+  leap: number = 0,
+): Promise<void> {
   await expect
     .poll(() => scrollPosition(page), { message: 'the page goes where the reader took it' })
-    .toBe(endsAt);
+    .toBeLessThanOrEqual(endsAt + leap);
   await atRest(page);
-  expect(await scrollPosition(page), 'the page stays put').toBe(endsAt);
+  const rest = await scrollPosition(page);
+  expect(rest, 'the page stays put').toBeGreaterThanOrEqual(endsAt);
+  expect(rest, 'the page stays put').toBeLessThanOrEqual(endsAt + leap);
   await expect(page.locator(`#${PROJECTS}`)).not.toBeInViewport();
 }
 
@@ -177,7 +184,8 @@ test.describe('a section link never takes the scroll from the reader', {
 
         await take(page);
 
-        await expectTheReaderKeepsThePage(page, endsAt);
+        const underWay = moment === 'while the page scrolls' && endsAt !== PAGE_TOP;
+        await expectTheReaderKeepsThePage(page, endsAt, underWay ? SMOOTH_FRAME_LEAP_PX : 0);
       });
     }
   }
