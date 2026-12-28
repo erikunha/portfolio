@@ -3,6 +3,7 @@ import { localizedPath, SITE_LOCALE, type SiteLocale } from '@/content/site-loca
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const SIZES = [
@@ -67,8 +68,9 @@ async function follow(
     await page.goto(href);
     return;
   }
+  const requests = trackPendingRequests(page);
   await page.goto(localizedPath(locale, '/'));
-  await page.waitForLoadState('networkidle');
+  await requests.answered();
   if (route === 'menu link') {
     await openSectionMenu(page);
     await page.locator(`#section-nav a[href="${href}"]`).click();
