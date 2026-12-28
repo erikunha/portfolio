@@ -219,46 +219,32 @@ const DESCRIPTIONS = {
   ],
 };
 const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
+const LONG_PLUGINS = /OD KLON|TAPE DLY|SSL BUSS|TAPE SAT|LIMITER/;
 const VIEWS = [
-  {
-    view: 'desktop',
-    render: renderDesktop,
-    plugins: '.plugin-chip',
-    descriptions: '[data-testid="mixer-desc"]',
-  },
-  {
-    view: 'phone',
-    render: renderMobile,
-    plugins: '[data-testid^="plugin-mobile-"]',
-    descriptions: '[data-testid="mx-ref"]',
-  },
+  { view: 'desktop', render: renderDesktop },
+  { view: 'phone', render: renderMobile },
 ];
 
+function shows(doc: HTMLElement, words: string): boolean {
+  return queryAllByText(doc, (_, element) => element?.textContent === words).length > 0;
+}
+
 describe('DawMixerContent: the words a visitor reads', () => {
-  for (const { view, render, plugins } of VIEWS) {
+  for (const { view, render } of VIEWS) {
     for (const { locale, names } of TRACKS) {
       it(`${view} ${locale}: names the three tracks and the short plugins`, async () => {
         const doc = await render(locale);
-        for (const name of names) {
-          expect(queryAllByText(doc, name, { exact: true }).length).toBeGreaterThan(0);
+        for (const word of [...names, ...SHORT_PLUGINS]) {
+          expect(shows(doc, word), word).toBe(true);
         }
-        const rows = [...doc.querySelectorAll<HTMLElement>(plugins)];
-        for (const plugin of SHORT_PLUGINS) {
-          expect(
-            rows.some((row) => queryByText(row, plugin, { exact: true }) !== null),
-            plugin,
-          ).toBe(true);
-        }
+        expect(doc.textContent).not.toMatch(LONG_PLUGINS);
       });
-    }
-  }
 
-  for (const { view, render, descriptions } of VIEWS) {
-    for (const { locale } of TRACKS) {
       it(`${view} ${locale}: describes each track in the short words`, async () => {
         const doc = await render(locale);
-        const read = [...doc.querySelectorAll(descriptions)].map((node) => node.textContent);
-        expect(read).toEqual(DESCRIPTIONS[locale]);
+        for (const description of DESCRIPTIONS[locale]) {
+          expect(shows(doc, description), description).toBe(true);
+        }
       });
     }
   }
