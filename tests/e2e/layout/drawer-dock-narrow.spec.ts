@@ -138,7 +138,15 @@ for (const locale of Object.values(SITE_LOCALE)) {
       ).toEqual([before]);
 
       const drawer = await boxOf(page.locator(DRAWER), 'the open menu');
-      expect(drawer.width, 'the menu leaves no strip of page beside it').toBe(SMALL_PHONE.width);
+      const pageWidth = await page.evaluate(() => document.body.getBoundingClientRect().width);
+      expect(drawer.x, 'the menu starts at the left edge').toBe(0);
+      expect(drawer.width, 'the menu is as wide as the page').toBe(pageWidth);
+      await page.mouse.move(SMALL_PHONE.width - 1, SMALL_PHONE.height / 2);
+      await page.mouse.wheel(0, WHEEL_PX);
+      expect(
+        await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
+        'the page behind the reserved gutter moved',
+      ).toEqual([before]);
     });
 
     test('a scroll key over the open drawer leaves the page behind it where it was', async ({
