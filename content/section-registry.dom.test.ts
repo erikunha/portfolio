@@ -32,33 +32,33 @@ vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => nul
 vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 describe('section registry', () => {
-  it('contains the nine destinations in rail and position-meter order', () => {
+  it('contains the nine destinations in page and menu order', () => {
     expect(
       SECTION_REGISTRY.map(({ id, label, order }) => ({ id, label: label.en, order })),
     ).toEqual([
       { id: 'bio', label: 'Home', order: 1 },
-      { id: 'sec-readme', label: 'About', order: 2 },
-      { id: 'sec-projects', label: 'Projects', order: 3 },
-      { id: 'sec-git-log', label: 'Career', order: 4 },
-      { id: 'sec-shell', label: 'Interactive shell', order: 5 },
-      { id: 'sec-live-metrics', label: 'Measured', order: 6 },
-      { id: 'sec-guitar', label: 'Guitar and mixer', order: 7 },
-      { id: 'sec-hottest-takes', label: 'Opinions', order: 8 },
-      { id: 'sec-contact', label: 'Contact', order: 9 },
+      { id: 'sec-shell', label: 'Interactive shell', order: 2 },
+      { id: 'sec-readme', label: 'About', order: 3 },
+      { id: 'sec-contact', label: 'Contact', order: 4 },
+      { id: 'sec-live-metrics', label: 'Measured', order: 5 },
+      { id: 'sec-projects', label: 'Projects', order: 6 },
+      { id: 'sec-git-log', label: 'Career', order: 7 },
+      { id: 'sec-guitar', label: 'Guitar and mixer', order: 8 },
+      { id: 'sec-hottest-takes', label: 'Opinions', order: 9 },
     ]);
     // pt-BR labels exist for every destination and keep the same ids and order.
     expect(
       SECTION_REGISTRY.map(({ id, label, order }) => ({ id, label: label.pt, order })),
     ).toEqual([
       { id: 'bio', label: 'Início', order: 1 },
-      { id: 'sec-readme', label: 'Sobre', order: 2 },
-      { id: 'sec-projects', label: 'Projetos', order: 3 },
-      { id: 'sec-git-log', label: 'Carreira', order: 4 },
-      { id: 'sec-shell', label: 'Shell interativo', order: 5 },
-      { id: 'sec-live-metrics', label: 'Medições', order: 6 },
-      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 7 },
-      { id: 'sec-hottest-takes', label: 'Opiniões', order: 8 },
-      { id: 'sec-contact', label: 'Contato', order: 9 },
+      { id: 'sec-shell', label: 'Shell interativo', order: 2 },
+      { id: 'sec-readme', label: 'Sobre', order: 3 },
+      { id: 'sec-contact', label: 'Contato', order: 4 },
+      { id: 'sec-live-metrics', label: 'Medições', order: 5 },
+      { id: 'sec-projects', label: 'Projetos', order: 6 },
+      { id: 'sec-git-log', label: 'Carreira', order: 7 },
+      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 8 },
+      { id: 'sec-hottest-takes', label: 'Opiniões', order: 9 },
     ]);
     expect(SectionRegistrySchema.safeParse(SECTION_REGISTRY).success).toBe(true);
   });
@@ -138,9 +138,8 @@ describe('section registry', () => {
 
 describe('navigation content', () => {
   const sectionIds = SECTION_REGISTRY.map(({ id }) => id);
-  const schema = createNavigationSchema(sectionIds);
+  const schema = createNavigationSchema(SECTION_REGISTRY);
   type MutableNavigation = {
-    groups: { sectionIds: string[] }[];
     dock: { key: string; sectionId?: string; href?: string }[];
     siteLinks: { href: string }[];
   };
@@ -155,9 +154,7 @@ describe('navigation content', () => {
     for (const locale of Object.values(SITE_LOCALE)) {
       expect(schema.safeParse(NAVIGATION[locale]).success).toBe(true);
     }
-    expect(NAVIGATION[SITE_LOCALE.en].groups.flatMap(({ sectionIds: ids }) => ids)).toEqual(
-      sectionIds,
-    );
+    expect(siteNavChrome(SITE_LOCALE.en).stops.map(({ id }) => id)).toEqual(sectionIds);
     expect(HOME_SECTION_ID).toBe(SECTION_REGISTRY[0].id);
   });
 
@@ -188,12 +185,12 @@ describe('navigation content', () => {
     const { dockKeyBySection } = siteNavChrome(SITE_LOCALE.en);
     expect(sectionIds.map((id) => dockKeyBySection[id])).toEqual([
       'home',
+      'shell',
       'home',
-      'work',
-      'work',
-      'shell',
-      'shell',
       'menu',
+      'shell',
+      'work',
+      'work',
       'menu',
       'menu',
     ]);
@@ -205,16 +202,9 @@ describe('navigation content', () => {
     expect(Object.keys(NAVIGATION[SITE_LOCALE.en].copy)).not.toContain('indexLabel');
   });
 
-  it('rejects groups that drop, reorder or invent sections', () => {
-    const dropped = clone();
-    at(dropped.groups, 4).sectionIds = [];
-    const reordered = clone();
-    reordered.groups.reverse();
-    const invented = clone();
-    at(invented.groups, 0).sectionIds.push('sec-missing');
-    for (const candidate of [dropped, reordered, invented]) {
-      expect(schema.safeParse(candidate).success).toBe(false);
-    }
+  it('rejects a section whose dock control the dock does not have', () => {
+    const orphaned = createNavigationSchema([{ id: 'bio', dock: 'missing' }]);
+    expect(orphaned.safeParse(NAVIGATION[SITE_LOCALE.en]).success).toBe(false);
   });
 
   it('rejects dock controls that point nowhere or lose the menu', () => {
@@ -224,9 +214,9 @@ describe('navigation content', () => {
     noMenu.dock = noMenu.dock.filter((control) => control.key !== 'menu');
     const bothTargets = clone();
     at(bothTargets.dock, 0).href = 'https://example.com';
-    const danglingGroup = clone();
-    danglingGroup.dock.splice(0, 1);
-    for (const candidate of [unknownTarget, noMenu, bothTargets, danglingGroup]) {
+    const missingControl = clone();
+    missingControl.dock.splice(0, 1);
+    for (const candidate of [unknownTarget, noMenu, bothTargets, missingControl]) {
       expect(schema.safeParse(candidate).success).toBe(false);
     }
   });

@@ -48,19 +48,9 @@ describe('SectionNavigation', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       SECTION_REGISTRY.map(({ id }) => `/#${id}`),
     );
-    expect(links.map((link) => link.querySelector('.nav-label')?.textContent)).toEqual(
+    expect(links.map((link) => link.querySelector('.wm-label')?.textContent)).toEqual(
       SECTION_REGISTRY.map(({ label }) => label[LOCALE]),
     );
-  });
-
-  it('groups the destinations under labelled headings', () => {
-    render(<Page />);
-    for (const group of NAVIGATION[LOCALE].groups) {
-      const region = screen.getByRole('list', { name: group.title, hidden: true });
-      expect(within(region).getAllByRole('link', { hidden: true })).toHaveLength(
-        group.sectionIds.length,
-      );
-    }
   });
 
   it('marks Home current first, then only the section the observer reports', () => {
@@ -119,7 +109,7 @@ describe('SectionNavigation', () => {
     const user = setupUser();
     contextSnapshots.length = 0;
     render(
-      <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
+      <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE} route="/">
         <Probe />
         <Trigger />
         <SectionNavigation />
@@ -161,8 +151,8 @@ describe('SectionNavigation', () => {
       [document.getElementById('sec-projects'), true],
       [document.getElementById('sec-contact'), true],
     );
-    expect(navLink('Projects').getAttribute('aria-current')).toBe('location');
-    expect(navLink('Contact').hasAttribute('aria-current')).toBe(false);
+    expect(navLink('Contact').getAttribute('aria-current')).toBe('location');
+    expect(navLink('Projects').hasAttribute('aria-current')).toBe(false);
   });
 
   it('keeps the last current section when nothing intersects', () => {
@@ -341,7 +331,7 @@ describe('SectionNavigation', () => {
 
   it('links to the design system and to LinkedIn in a new tab', () => {
     render(<Page />);
-    const ds = within(panel()).getByRole('link', { name: 'DESIGN_SYSTEM', hidden: true });
+    const ds = within(panel()).getByRole('link', { name: 'Design system', hidden: true });
     expect(ds.getAttribute('href')).toBe('/design-system');
     const linkedin = within(panel()).getByRole('link', {
       name: HIRE_ACCESSIBLE_NAME[LOCALE],
@@ -350,28 +340,6 @@ describe('SectionNavigation', () => {
     expect(linkedin.getAttribute('target')).toBe('_blank');
     expect(linkedin.getAttribute('rel')).toContain('noopener');
     expect(linkedin.getAttribute('aria-label')).toBe(HIRE_ACCESSIBLE_NAME[LOCALE]);
-  });
-
-  it('lists the reading views and the design system in the drawer foot', () => {
-    render(<Page />);
-    const foot = document.querySelector('.menu-foot') as HTMLElement;
-    const links = within(foot).getAllByRole('link', { hidden: true });
-    const hrefs = links.map((link) => link.getAttribute('href'));
-
-    expect(hrefs).toEqual([
-      '/cv',
-      '/summary',
-      '/links/en',
-      '/design-system',
-      'https://www.linkedin.com/in/erikunha/',
-    ]);
-    expect(links.map((link) => link.querySelector('.nav-label')?.textContent)).toEqual([
-      'VIEW_CV',
-      '30S_SUMMARY',
-      'LINKS',
-      'DESIGN_SYSTEM',
-      'LinkedIn',
-    ]);
   });
 
   it('renders no section-count badge in the drawer head', () => {
@@ -394,19 +362,19 @@ describe('SectionNavigation', () => {
     expect(screen.queryByRole('dialog', { name: 'Section menu' })).toBeNull();
   });
 
-  it('keeps the language switch out of the drawer', () => {
+  it('offers the language switch inside the drawer', () => {
     fixture.mockPathname = '/';
     render(<Page />);
 
+    const languages = within(panel()).getByRole('navigation', {
+      name: NAVIGATION[LOCALE].copy.langSwitchLabel,
+      hidden: true,
+    });
     expect(
-      within(panel()).queryByRole('navigation', {
-        name: NAVIGATION[LOCALE].copy.langSwitchLabel,
-        hidden: true,
-      }),
-    ).toBeNull();
-    expect(panel().querySelector('[data-lang-switch]')).toBeNull();
-    expect(panel().querySelector('a[hreflang]')).toBeNull();
-    expect(panel().querySelector('.menu-lang, [data-lang-switch]')).toBeNull();
+      within(languages)
+        .getAllByRole('link', { hidden: true })
+        .map((link) => link.getAttribute('hreflang')),
+    ).toEqual(['en', 'pt']);
   });
 
   it('shares one motion state between the drawer toggle and the topbar toggle', async () => {

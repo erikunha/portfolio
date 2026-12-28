@@ -606,8 +606,7 @@ describe('linux stages', () => {
       expect(existsSync(join(ROOT, spec)), spec).toBe(true);
     }
     expect(LINUX_GATE_SPECS.every((spec) => spec.startsWith(PAGE_SPEC_ROOT))).toBe(true);
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-dialog.spec.ts');
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-exit-interactive.spec.ts');
+    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/section-menu.spec.ts');
   });
 
   it('puts no visual or accessibility spec in any scope', () => {

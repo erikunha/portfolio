@@ -1,15 +1,21 @@
+@property --root-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer base {
   :root {
+    --root-size: 1em;
     --separator-glyph: "·";
-    --topbar-height: calc(var(--spacing-target) + var(--border-width));
+    --topbar-height: calc(2.75 * var(--root-size) + var(--border-width));
     --position-line-thickness: var(--spacing-hair);
     --icon-menu: calc(var(--spacing-target) / var(--phi) / var(--phi));
-    --mobile-bars-height: 5.875rem;
-    --drawer-max-width: 20rem;
-    --dock-height: 4.5rem;
+    --mobile-bars-height: calc(5.875 * var(--root-size));
+    --dock-height: calc(4.5 * var(--root-size));
     --dock-clearance: var(--dock-height);
-    --to-top-size: var(--spacing-target);
-    --to-top-inset: var(--spacing-2);
+    --to-top-size: calc(2.75 * var(--root-size));
+    --to-top-inset: calc(0.5 * var(--root-size));
     --to-top-reach: calc(var(--to-top-inset) + var(--to-top-size));
     --dock-chrome: var(--dock-clearance);
     --dock-room: calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));
@@ -62,7 +68,7 @@
   }
 
   html {
-    scroll-padding-top: calc(var(--topbar-height) + var(--spacing-3));
+    scroll-padding-top: calc(var(--topbar-height) + 0.75 * var(--root-size));
     scrollbar-gutter: stable;
 
     -webkit-text-size-adjust: 100%;
@@ -117,7 +123,7 @@
 
   @media (width < theme(--viewport-md)) {
     html {
-      scroll-padding-top: calc(var(--mobile-bars-height) + var(--spacing-3));
+      scroll-padding-top: calc(var(--mobile-bars-height) + 0.75 * var(--root-size));
     }
 
     .mobile-title-bar :is(a, button),

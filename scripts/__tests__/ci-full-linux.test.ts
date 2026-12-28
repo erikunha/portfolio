@@ -56,7 +56,7 @@ const OPTIONS: DockerRunOptions = {
   runId: RUN_ID,
   origin: ORIGIN,
   env: containerEnv({ APT_CACHE_DIR: '/var/cache/ci-apt' }, '10.1.2'),
-  specs: ['tests/e2e/journeys/drawer-dialog.spec.ts', 'app/(en)/x/Y.e2e.ts'],
+  specs: ['tests/e2e/journeys/section-menu.spec.ts', 'app/(en)/x/Y.e2e.ts'],
 };
 
 const argv = (extra: Partial<DockerRunOptions> = {}): string[] =>
@@ -192,7 +192,7 @@ describe('docker argv', () => {
       '--project=webkit-desktop',
       '--workers=1',
       '--output=/results',
-      'tests/e2e/journeys/drawer-dialog\\.spec\\.ts',
+      'tests/e2e/journeys/section-menu\\.spec\\.ts',
     ]);
     expect(tail).toContain('app/\\(en\\)/x/Y\\.e2e\\.ts');
   });
@@ -251,13 +251,13 @@ describe('changed specs', () => {
         seen.push({ args, env });
         return cleanExit(
           listing(
-            ['e2e/journeys/drawer-dialog.spec.ts', 'visual/visual.spec.ts'],
+            ['e2e/journeys/section-menu.spec.ts', 'visual/visual.spec.ts'],
             join(ROOT, 'tests'),
           ),
         );
       },
     );
-    expect(specs).toEqual(['tests/e2e/journeys/drawer-dialog.spec.ts']);
+    expect(specs).toEqual(['tests/e2e/journeys/section-menu.spec.ts']);
     expect(seen[0]?.args).toEqual([
       'test',
       expect.stringMatching(/^--only-changed=[0-9a-f]{40}$/),

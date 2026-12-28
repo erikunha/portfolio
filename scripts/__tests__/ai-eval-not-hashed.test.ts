@@ -168,6 +168,7 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
   'content/section-registry.ts': {
     [RENDERED]: [
       'SECTIONS',
+      'SECTION_DOCKS',
       'SECTION_ICONS',
       'SECTION_ID',
       'SECTION_NAV',

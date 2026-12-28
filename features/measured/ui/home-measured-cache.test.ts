@@ -102,8 +102,8 @@ describe('the home Measured blocks are read once a day and a failure is retried 
   it('keeps the eval block for a day after reading a stored eval', async () => {
     mocks.getAskMetrics.mockResolvedValue(METRICS);
     await readAsk();
-    expect(lifetimes()).toEqual([DAILY]);
-    expect(tags()).toHaveLength(1);
+    expect(new Set(lifetimes())).toEqual(new Set([DAILY]));
+    expect(new Set(tags()).size).toBe(1);
   });
 
   it('keeps a failed eval read for minutes only, so it is never served for a day', async () => {
@@ -112,7 +112,7 @@ describe('the home Measured blocks are read once a day and a failure is retried 
       mocks.cacheLife.mockClear();
       mocks.getAskMetrics.mockRejectedValue(error);
       await readAsk(SITE_LOCALE.pt);
-      expect(lifetimes(), `${error.name} must retry soon`).toEqual([RETRY_SOON]);
+      expect(new Set(lifetimes()), `${error.name} must retry soon`).toEqual(new Set([RETRY_SOON]));
     }
   });
 

@@ -169,9 +169,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     another. Check: `tests/e2e/contracts/skip-link-unique.spec.ts`.
 50. A modal `<dialog>` ends its modal state when the close starts and lets only the paint finish,
     with the leaving panel `inert`, so a user or test that types during the exit is not dropped and
-    the exiting panel takes no focus, Tab stop or click. Check: during the slide-out
-    `matches(':modal')` is false, no `focusin` reaches the panel and a fill reaches the field
-    (`tests/e2e/journeys/drawer-exit-interactive.spec.ts`).
+    the exiting panel takes no focus, Tab stop or click. Check:
+    `features/chrome/ui/SectionNavigation/SectionDrawer.zoom.test.tsx`.
 51. A local mirror of CI reproduces the workflow's environment, not only its commands. `ci:full`
     runs each stage with the top-level `env:` plus the `env:` of the jobs the stage mirrors, and
     lists the values it cannot reproduce. Check: `scripts/__tests__/ci-full-workflow-env.test.ts`.
@@ -209,11 +208,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     seeked transition: pause the `CSSTransition` from `getAnimations()`, seek `currentTime` to 0.1
     through 0.9 of the effect duration, read the computed position at each step, restore and
     `play()`. The real-time test proves only the clock, with a bound taken from a probe of 100 runs
-    (0.75 of the duration), never a round share. A `transitionend` with `elapsedTime` 0 is a phase
-    hop, not an end. Check: the drawer specs (`tests/e2e/journeys/drawer-dialog.spec.ts`,
-    `tests/e2e/journeys/drawer-exit-interactive.spec.ts`) pass with `--retries=0`, and the exit unit tests
-    (`SectionDrawer.exit-start-anchor.test.tsx`, `SectionDrawer.exit.test.tsx`) fail when the app
-    closes on a zero-elapsed end.
+    (0.75 of the duration), never a round share.
 59. A click that follows a long scroll waits for the layout above the target to stop moving: a
     deferred module's placeholder shrinks to its real height after the scroll, and the pointer comes
     up on another element. Call `revealDeferredContent(page)` before the scroll. Check: probe

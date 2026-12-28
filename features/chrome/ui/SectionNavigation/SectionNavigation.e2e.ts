@@ -38,13 +38,14 @@ async function openDrawer(page: import('@playwright/test').Page) {
 }
 
 test.describe('SectionNavigation', () => {
-  test('the drawer carries no language links, the header does', async ({ page }) => {
+  test('the menu and the header both offer the language switch', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/');
     await openDrawer(page);
 
-    await expect(page.locator('#section-drawer [data-lang-switch]')).toHaveCount(0);
-    await expect(page.locator('#section-drawer a[hreflang]')).toHaveCount(0);
+    await expect(
+      page.locator('#section-drawer').getByRole('navigation', { name: 'Language' }),
+    ).toBeVisible();
     await expect(
       page.locator('.desktop-topbar').getByRole('navigation', { name: 'Language' }),
     ).toBeVisible();

@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
-import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { LOCALE_HOME_PATH, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import {
   DRAWER_ID,
   MenuTrigger,
@@ -91,7 +91,11 @@ function Page({
   withMenuTrigger?: boolean;
 }) {
   return (
-    <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
+    <SectionNavigationProvider
+      chrome={siteNavChrome(LOCALE)}
+      locale={LOCALE}
+      route={LOCALE_HOME_PATH[LOCALE]}
+    >
       {withMenuTrigger ? <MenuTrigger /> : null}
       <Trigger />
       <SectionNavigation />
@@ -107,7 +111,11 @@ function Page({
 
 function MenuPage() {
   return (
-    <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
+    <SectionNavigationProvider
+      chrome={siteNavChrome(LOCALE)}
+      locale={LOCALE}
+      route={LOCALE_HOME_PATH[LOCALE]}
+    >
       <MenuTrigger />
       <SectionNavigation />
       <main id="main-content" tabIndex={-1}>

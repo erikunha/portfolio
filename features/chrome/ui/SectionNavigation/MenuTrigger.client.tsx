@@ -27,7 +27,11 @@ export function MenuTrigger({ className }: { className?: string }) {
       aria-expanded={drawerOpen}
       aria-controls={DRAWER_ID}
       aria-haspopup="dialog"
-      onClick={(event) => openDrawer(event.currentTarget)}
+      popoverTarget={DRAWER_ID}
+      onClick={(event) => {
+        event.preventDefault();
+        openDrawer(event.currentTarget);
+      }}
     >
       <NavIcon path={MENU_ICON_PATH} focusable={false} />
     </button>
