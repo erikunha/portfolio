@@ -39,7 +39,7 @@ The shell and its `forget` command show the rate limit with the wait from `Retry
 
 `readBoundedBody` waits at most 5 seconds for the whole body, on every route that uses it. Past that the answer is `400 invalid_body`.
 
-`ApiErrorCode` is one of `rate_limited`, `invalid_json`, `invalid_body`, `validation_failed`, `forbidden_origin`, `unauthorized` and `storage_unavailable`. `withBodyLimit` also returns `payload_too_large` (HTTP 413) and `/api/psi-refresh` returns `refresh_failed` (HTTP 500), both in the same envelope.
+`ApiErrorCode` is one of `rate_limited`, `invalid_json`, `invalid_body`, `payload_too_large`, `validation_failed`, `forbidden_origin`, `unauthorized` and `storage_unavailable`. `withBodyLimit` answers `payload_too_large` with HTTP 413. `/api/psi-refresh` also returns `refresh_failed` (HTTP 500) in the same envelope.
 
 The GET and cron routes (`/api/healthz`, `/api/status`, `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`, `/api/error-digest`) and `/api/measured-revalidate` return their 429 and 401 failures in this envelope.
 `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`, `/api/error-digest` and `/api/measured-revalidate` use it for success too.
