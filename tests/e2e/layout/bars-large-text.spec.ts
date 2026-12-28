@@ -39,6 +39,7 @@ const CONTROL_SAMPLE_STEP = 4;
 const SURVIVING_ENTRIES = 2;
 const DOCK_ENTRY_COUNT = 5;
 const TIGHTEST_SPACING_AT_NORMAL_TEXT = -0.0301;
+const LOOSEST_SPACING_WHEN_CRAMPED = -0.059;
 
 test.afterEach(async ({ page }) => {
   await drainRoutes(page);
@@ -122,6 +123,13 @@ function cutLabels(page: Page): Promise<string[]> {
       })
       .map((entry) => entry.textContent ?? ''),
   );
+}
+
+function labelSpacing(page: Page): Promise<number> {
+  return page.locator(DOCK_MENU).evaluate((label) => {
+    const { letterSpacing, fontSize } = getComputedStyle(label);
+    return Number.parseFloat(letterSpacing) / Number.parseFloat(fontSize);
+  });
 }
 
 function dockTop(page: Page): Promise<number> {
@@ -260,6 +268,14 @@ for (const path of HOME_PATHS) {
   });
 }
 
+test('double text on the narrowest phone uses the tightest label spacing', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await openAt(page, PHONES[0], HOME_PATHS[1], DOUBLE_TEXT);
+
+  expect(await labelSpacing(page)).toBeLessThanOrEqual(LOOSEST_SPACING_WHEN_CRAMPED);
+});
+
 for (const viewport of PHONES) {
   for (const path of HOME_PATHS) {
     const where = `${viewport.width}x${viewport.height} on ${path}`;
@@ -359,12 +375,7 @@ for (const viewport of PHONES) {
   }, async ({ page }) => {
     await openAt(page, viewport, HOME_PATHS[1], DEFAULT_TEXT);
 
-    const [spacing = 0, size = 1] = await page.locator(DOCK_MENU).evaluate((label) => {
-      const { letterSpacing, fontSize } = getComputedStyle(label);
-      return [Number.parseFloat(letterSpacing), Number.parseFloat(fontSize)];
-    });
-
-    expect(spacing / size).toBeGreaterThanOrEqual(TIGHTEST_SPACING_AT_NORMAL_TEXT);
+    expect(await labelSpacing(page)).toBeGreaterThanOrEqual(TIGHTEST_SPACING_AT_NORMAL_TEXT);
   });
 
   test(`at normal text size the header stays with the reader at ${viewport.width}px`, {

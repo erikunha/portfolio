@@ -338,7 +338,10 @@
   .status-bar {
     max-height: clamp(0px, -1 * var(--bars-loose), 100rem);
     overflow: hidden;
-    padding-block: calc(env(safe-area-inset-top, 0px) + clamp(0px, -1 * var(--bars-loose), 6px))
+    padding-block: calc(
+        env(safe-area-inset-top, 0px) +
+        clamp(0px, -1 * var(--bars-loose), var(--spacing-pip))
+      )
       clamp(0px, -1 * var(--bars-loose), var(--spacing-3) / 2);
     border-bottom-width: clamp(0px, -1 * var(--bars-loose), var(--border-width));
   }
