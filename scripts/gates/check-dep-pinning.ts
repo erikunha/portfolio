@@ -33,6 +33,7 @@ const TILDE_REQUIRED: ReadonlySet<string> = new Set([
   'playwright',
   'shiki',
   'rehype-pretty-code',
+  'web-vitals',
 ]);
 
 const manifestPath = process.argv[MANIFEST_ARG_INDEX] ?? DEFAULT_MANIFEST_PATH;

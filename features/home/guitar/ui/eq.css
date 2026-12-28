@@ -15,6 +15,7 @@
 
 @layer components {
   .eq-strip {
+    container: eq / inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     border: var(--border-width) solid var(--color-border);
@@ -83,6 +84,12 @@
     transform-origin: 50% 100%;
     animation: eq-bounce calc(var(--eq-beat) * var(--eq-bar-cycle)) ease-in-out
       calc(var(--eq-bar-delay) * -1) infinite;
+  }
+
+  @container eq (width < 12rem) {
+    .eq-axis-tick:nth-child(even) {
+      visibility: hidden;
+    }
   }
 
   @media print {
