@@ -1,5 +1,6 @@
 import { render as renderComponent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DS_NAV } from './ds-nav';
 
 let mockPathname = '/design-system';
 
@@ -15,7 +16,7 @@ describe('Sidebar', () => {
   async function render(pathname = '/design-system') {
     mockPathname = pathname;
     const { Sidebar } = await import('@/app/(en)/design-system/_components/Sidebar.client');
-    renderComponent(<Sidebar />);
+    renderComponent(<Sidebar nav={DS_NAV} />);
   }
 
   it('renders the HOME back-link pointing to /', async () => {

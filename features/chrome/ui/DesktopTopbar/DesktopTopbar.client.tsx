@@ -5,7 +5,7 @@ import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
 import { LINKS_PATH } from '@/content/links.constants';
-import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
 import {
   LanguageSwitch,
   MenuTrigger,

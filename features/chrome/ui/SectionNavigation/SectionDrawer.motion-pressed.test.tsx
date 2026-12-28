@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOPBAR_MOTION_LABEL } from '@/content/nav';
+import { TOPBAR_MOTION_LABEL } from '@/content/motion-toggle';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
