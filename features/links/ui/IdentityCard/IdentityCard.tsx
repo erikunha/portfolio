@@ -29,7 +29,9 @@ export function IdentityCard({ locale }: { locale: SiteLocale }) {
 
   return (
     <div className="links-identity">
-      <p className="links-identity-prompt">$ {copy.whoami}</p>
+      <p className="links-identity-prompt" translate="no">
+        $ {copy.whoami}
+      </p>
 
       <div className="links-identity-box">
         <div className="links-identity-head">
