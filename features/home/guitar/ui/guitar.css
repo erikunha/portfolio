@@ -47,7 +47,8 @@
   }
 
   .guitar-signal-panel {
-    padding: var(--spacing-3);
+    --guitar-panel-inset: var(--spacing-3);
+    padding: var(--spacing-3) var(--guitar-panel-inset);
     border: var(--border-width) solid var(--color-border);
     background: var(--color-surface);
   }
@@ -306,7 +307,41 @@
   }
   /* biome-ignore-end lint/suspicious/noDuplicateSelectors: end of the @variant max-guitar block */
 
+  @media (min-width: theme(--viewport-md)) {
+    .guitar-signal-panel {
+      --guitar-panel-inset: var(--spacing-2);
+    }
+
+    .guitar-chain {
+      grid-template-columns:
+        minmax(0, 1fr) var(--spacing-lane) minmax(0, 1fr) var(--spacing-lane)
+        minmax(0, 1fr);
+    }
+
+    .guitar-node {
+      padding-inline: var(--spacing-2);
+    }
+  }
+
+  @media (min-width: theme(--viewport-lg)) {
+    .guitar-signal-panel {
+      --guitar-panel-inset: var(--spacing-3);
+    }
+
+    .guitar-chain {
+      grid-template-columns: var(--guitar-columns);
+    }
+
+    .guitar-node {
+      padding-inline: var(--spacing-3);
+    }
+  }
+
   @media (width < theme(--viewport-md)) {
+    .guitar-signal-panel {
+      --guitar-panel-inset: var(--spacing-pip);
+    }
+
     .guitar-signal-strip {
       flex-direction: column;
       align-items: center;
@@ -314,7 +349,7 @@
     }
 
     .guitar-chain-label {
-      padding: var(--phi-space-2);
+      padding: var(--phi-space-2) var(--spacing-1);
       text-align: center;
     }
 

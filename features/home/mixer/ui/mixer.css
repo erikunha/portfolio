@@ -1,10 +1,10 @@
 @theme {
   --mixer-chip-min: 5.5rem;
   --mixer-chain-rows: 3;
-  --mixer-col-id: var(--spacing-16);
+  --mixer-col-id: 5rem;
   --mixer-col-knobs: 5.375rem;
   --mixer-col-toggles: 5rem;
-  --mixer-col-db: var(--spacing-16);
+  --mixer-col-db: 4.5rem;
   --mixer-transport-gap: var(--spacing-panel);
   --mixer-rms-pad: var(--spacing-pip);
   --mixer-gutter: min(var(--spacing-panel), 5vw);
@@ -112,6 +112,16 @@
     padding-inline: var(--spacing-2);
   }
 
+  @container mixer (width < 19rem) {
+    .mx-gutter-wide {
+      padding-inline: var(--spacing-pip);
+    }
+
+    .daw-mixer-row-min {
+      padding-inline: var(--spacing-1);
+    }
+  }
+
   .mixer-transport {
     display: inline-flex;
     align-items: center;
@@ -157,7 +167,7 @@
 
   .daw-channel-row {
     display: grid;
-    grid-template-columns: var(--mixer-col-id) 1.2fr var(--mixer-col-knobs) var(--mixer-col-toggles) 3.4fr 1fr 0.9fr var(
+    grid-template-columns: var(--mixer-col-id) 1.2fr var(--mixer-col-knobs) var(--mixer-col-toggles) 4.25fr 1fr 0.9fr var(
         --mixer-col-db
       );
     gap: var(--spacing-panel);
@@ -275,6 +285,10 @@
   }
 
   @media (min-width: theme(--viewport-xl)) {
+    .daw-channel-row {
+      column-gap: var(--spacing-inset);
+    }
+
     @container mixer (width < 66rem) {
       .daw-channel-row {
         grid-template-columns: var(--mixer-col-id) 1.2fr var(--mixer-col-knobs) var(
