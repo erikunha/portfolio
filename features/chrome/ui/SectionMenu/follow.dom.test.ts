@@ -79,3 +79,49 @@ describe('the window of a first open', () => {
     expect(screen.queryByRole('link', { hidden: true })).toBeNull();
   });
 });
+
+describe('the picture in the window', () => {
+  const sized = (element: Element, sizes: Record<string, number>) => {
+    for (const [key, value] of Object.entries(sizes)) {
+      Object.defineProperty(element, key, { value, configurable: true });
+    }
+  };
+
+  it('is paced again when the window changes size', async () => {
+    const make = (tag: string, name: string) =>
+      Object.assign(document.createElement(tag), { className: name });
+    const panel = make('dialog', '');
+    const slot = make('div', 'wm-slot');
+    const shot = make('a', 'wm-shot');
+    const screenBox = make('span', 'wm-screen');
+    const image = make('img', '') as HTMLImageElement;
+    shot.setAttribute('data-sec', 'bio');
+    shot.setAttribute('data-on', '');
+    shot.setAttribute('aria-current', 'location');
+    screenBox.append(image);
+    shot.append(screenBox);
+    slot.append(shot);
+    panel.append(slot);
+    document.body.replaceChildren(panel);
+    image.decode = () => Promise.resolve();
+    sized(screenBox, { clientWidth: 800, clientHeight: 400 });
+    sized(image, { naturalWidth: 800, naturalHeight: 1000 });
+
+    const followed = await follow(panel, SOURCE);
+    expect(image.style.getPropertyValue('--wm-travel')).toBe('-656px');
+    sized(screenBox, { clientHeight: 300 });
+    dispatchEvent(new Event('resize'));
+    expect(image.style.getPropertyValue('--wm-travel')).toBe('-756px');
+    followed.stop();
+  });
+
+  it('asks for nothing when the menu closed before the script arrived', async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal('fetch', fetched);
+    const panel = document.createElement('dialog');
+    panel.innerHTML = '<div class="wm-slot"></div>';
+    const followed = await follow(panel, SOURCE, () => true);
+    expect(fetched).not.toHaveBeenCalled();
+    followed.stop();
+  });
+});

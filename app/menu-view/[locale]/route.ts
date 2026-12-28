@@ -5,6 +5,7 @@ import {
 import { SITE_LOCALES } from '@/content/site-locale';
 import { menuViewMarkup } from '@/features/chrome/ui/SectionMenu/view-markup';
 import { shotPrefix } from '@/lib/menu-shots/store';
+import { SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 const HTTP_NOT_FOUND = 404;
 
@@ -18,6 +19,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   if (!locale) return new Response(null, { status: HTTP_NOT_FOUND });
   const [{ metrics }, prefix] = await Promise.all([readAskMetrics(), shotPrefix()]);
   return new Response(menuViewMarkup(locale, measuredRates(locale, metrics), prefix), {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      ...(prefix === 'none' && { 'Cache-Control': `public, max-age=${SECONDS_PER_MINUTE}` }),
+    },
   });
 }

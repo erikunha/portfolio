@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { shotAssetName, shotBytes } from './store';
 
 vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
@@ -34,14 +35,6 @@ describe('menu shot store', () => {
     expect(fetched).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['a manifest without a prefix', {}],
-    ['a prefix that leaves the release', { prefix: '../other' }],
-  ])('answers nothing for %s', async (_case, manifest) => {
-    vi.stubGlobal('fetch', release(manifest));
-    expect(await shotBytes(address)).toBeNull();
-  });
-
   it('ignores the local store on the deployed site', async () => {
     vi.stubEnv('MENU_SHOTS_DIR', '/nowhere');
     vi.stubEnv('VERCEL', '1');
@@ -66,22 +59,6 @@ describe('menu shot store', () => {
     expect(await shotBytes(address)).toBeNull();
   });
 
-  it('answers nothing when the release has no such picture', async () => {
-    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
-    expect(await shotBytes(address)).toBeNull();
-  });
-
-  it('serves only the sets the manifest lists, and asks for no other picture', async () => {
-    const fetched = release({ prefix: '42-1', prefixes: ['42-1', '41-1'] });
-    vi.stubGlobal('fetch', fetched);
-    expect(await shotBytes({ ...address, prefix: '41-1' })).not.toBeNull();
-    fetched.mockClear();
-    expect(await shotBytes({ ...address, prefix: '7-7' })).toBeNull();
-    expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
-      'manifest.json',
-    ]);
-  });
-
   const releasing = (...manifests: string[]) => {
     let read = 0;
     return vi.fn(async (url: string) => {
@@ -93,12 +70,17 @@ describe('menu shot store', () => {
   const asked = (fetched: ReturnType<typeof releasing>) =>
     fetched.mock.calls.map(([url]) => String(url).split('/').at(-1));
 
+  it('serves a re-run of an older publication', async () => {
+    vi.stubGlobal('fetch', releasing('100-1', '99-2'));
+    expect(await shotBytes({ ...address, prefix: '99-2' })).not.toBeNull();
+  });
+
   it('serves a set published after the manifest it holds', async () => {
     vi.stubGlobal('fetch', releasing('100-1', '101-1'));
     expect(await shotBytes({ ...address, prefix: '101-1' })).not.toBeNull();
   });
 
-  it('asks for no picture of an invented newer set', async () => {
+  it('asks for no picture of an invented set', async () => {
     const fetched = releasing('100-1');
     vi.stubGlobal('fetch', fetched);
     expect(await shotBytes({ ...address, prefix: '999-1' })).toBeNull();

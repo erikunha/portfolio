@@ -1,3 +1,6 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/menu-shots/[prefix]/[locale]/[size]/[kind]/[file]/route';
 
@@ -42,9 +45,12 @@ describe('the menu picture route', () => {
   });
 
   it('never caches the local set', async () => {
-    vi.stubEnv('MENU_SHOTS_DIR', new URL('.', import.meta.url).pathname);
+    const directory = await mkdtemp(join(tmpdir(), 'shots-'));
+    await writeFile(join(directory, 'en-phone-window-bio.img'), 'RIFF0000WEBP');
+    vi.stubEnv('MENU_SHOTS_DIR', directory);
     vi.stubEnv('VERCEL', '');
     const response = await ask();
-    expect(response.headers.get('cache-control')).not.toContain('immutable');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
   });
 });

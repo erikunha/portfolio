@@ -103,23 +103,9 @@ async function newestSets(): Promise<ReleasedSets | null> {
   return readSets();
 }
 
-const runOf = (prefix: string) => {
-  const [run = 0, attempt = 0] = prefix.split('-').map(Number);
-  return { run, attempt };
-};
-
-function mayBePublished(prefix: string, sets: ReleasedSets | null) {
-  if (!RUN_SHAPE.test(prefix)) return false;
-  const asked = runOf(prefix);
-  return (sets?.prefixes ?? []).every((known) => {
-    const { run, attempt } = runOf(known);
-    return asked.run > run || (asked.run === run && asked.attempt > attempt);
-  });
-}
-
 async function setsNaming(prefix: string) {
   const sets = await releasedSets();
-  if (sets?.prefixes.includes(prefix) || !mayBePublished(prefix, sets)) return sets;
+  if (sets?.prefixes.includes(prefix) || !RUN_SHAPE.test(prefix)) return sets;
   return newestSets();
 }
 

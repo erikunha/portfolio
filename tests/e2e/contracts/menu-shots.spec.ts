@@ -12,6 +12,7 @@ import { localizedPath } from '@/content/site-locale-core';
 import { type Capture, captureShots } from '@/scripts/menu-shots/capture';
 import { WIDTH } from '../_helpers/geometry';
 import { openSectionMenu } from '../_helpers/hydration';
+import { sharpness } from '../_helpers/sharpness';
 import { gotoSettled } from '../_helpers/streamed';
 import { expect, test } from '../_helpers/test';
 
@@ -31,6 +32,7 @@ const PX_PER_SECOND = 45;
 const MOVING_SHARE = 0.88;
 const MS_PER_SECOND = 1000;
 const SUBPIXEL_PX = 0.5;
+const SHARP_DECIBELS = 38;
 const WINDOW_LIMIT_BYTES = 230 * 1024;
 const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 
@@ -41,6 +43,18 @@ const captureOnce = (browser: Browser, baseUrl: string) => {
   captured ??= captureShots(browser, baseUrl);
   return captured;
 };
+
+test('a published picture is as sharp as a capture at its final size', async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'the capture runs in Chromium only');
+  const { published, upscaled, poor } = await sharpness(browser);
+  console.log(`sharpness dB published ${published} upscaled ${upscaled} quality30 ${poor}`);
+
+  expect(published).toBeGreaterThan(SHARP_DECIBELS);
+  expect(upscaled).toBeLessThan(SHARP_DECIBELS);
+  expect(poor).toBeLessThan(SHARP_DECIBELS);
+});
 
 test('every section has a picture of the right size in both languages and sizes', async ({
   browser,
@@ -158,6 +172,9 @@ for (const locale of SITE_LOCALES) {
         expect
           .soft(seen.screen.bottom, `${id} screen is not clipped`)
           .toBeLessThanOrEqual(seen.view.bottom + SUBPIXEL_PX);
+        expect.soft(seen.screen.top, id).toBeGreaterThanOrEqual(seen.view.top - SUBPIXEL_PX);
+        expect.soft(seen.screen.left, id).toBeGreaterThanOrEqual(seen.view.left - SUBPIXEL_PX);
+        expect.soft(seen.screen.right, id).toBeLessThanOrEqual(seen.view.right + SUBPIXEL_PX);
         expect.soft(seen.fit, `${id} is never cropped`).toBe('contain');
         expect.soft(seen.fade, `${id} fade`).toBe(long ? FADE_PX : 0);
         expect.soft(seen.start.left, id).toBeGreaterThanOrEqual(seen.screen.left - SUBPIXEL_PX);

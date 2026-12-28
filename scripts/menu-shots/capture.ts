@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { Browser, CDPSession, Locator, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import {
@@ -25,7 +25,7 @@ const UNCOUNTED_ROUTES = [
 ];
 const AVIF = { chromaSubsampling: '4:4:4', effort: 7 } as const;
 const LOSSLESS_EFFORT = 6;
-const WEBP_SIDE_LIMIT = 16_383;
+const PICTURE_SIDE_LIMIT = 16_383;
 const BEST_QUALITY = 65;
 const MIDDLE_QUALITY = 55;
 const LOWEST_QUALITY = 45;
@@ -77,38 +77,35 @@ async function assertPainted(page: Page, asset: string, data: string) {
   return picture;
 }
 
-type Camera = { session: CDPSession; blank: Page };
+type Camera = { page: Page; blank: Page };
 type Frame = { asset: string; clip: Box; width?: number };
+
+export function pickEncoding(lossless: Buffer | undefined, avif: Buffer): Buffer | undefined {
+  const limit = Math.min(PICTURE_BUDGET_BYTES, avif.length * LOSSLESS_ALLOWANCE);
+  if (lossless && lossless.length <= limit) return lossless;
+  return avif.length <= PICTURE_BUDGET_BYTES ? avif : undefined;
+}
 
 async function encode(asset: string, png: Buffer): Promise<Buffer> {
   const { width = 0, height = 0 } = await sharp(png).metadata();
   const lossless =
-    Math.max(width, height) <= WEBP_SIDE_LIMIT
+    Math.max(width, height) <= PICTURE_SIDE_LIMIT
       ? await sharp(png).webp({ lossless: true, effort: LOSSLESS_EFFORT }).toBuffer()
       : undefined;
   for (const quality of QUALITIES) {
     const avif = await sharp(png)
       .avif({ ...AVIF, quality })
       .toBuffer();
-    if (
-      lossless &&
-      lossless.length <= Math.min(PICTURE_BUDGET_BYTES, avif.length * LOSSLESS_ALLOWANCE)
-    ) {
-      return lossless;
-    }
-    if (avif.length <= PICTURE_BUDGET_BYTES) return avif;
+    const picked = pickEncoding(lossless, avif);
+    if (picked) return picked;
   }
   throw new Error(`menu shot ${asset} is over ${PICTURE_BUDGET_BYTES} B at every quality`);
 }
 
-async function shoot({ session, blank }: Camera, { asset, clip, width }: Frame): Promise<Shot> {
-  const { data } = await session.send('Page.captureScreenshot', {
-    format: 'png',
-    captureBeyondViewport: true,
-    clip: { ...clip, scale: 1 },
-  });
+async function shoot({ page, blank }: Camera, { asset, clip, width }: Frame): Promise<Shot> {
+  const drawn = await page.screenshot({ fullPage: true, clip });
+  const data = drawn.toString('base64');
   await assertPainted(blank, asset, data);
-  const drawn = Buffer.from(data, 'base64');
   const png = width ? await sharp(drawn).resize({ width, kernel: 'lanczos3' }).toBuffer() : drawn;
   const bytes = await encode(asset, png);
   const drawnSize = await sharp(bytes).metadata();
@@ -213,6 +210,16 @@ const fitsWhole = (box: { width: number; height: number } | undefined) =>
   !!box &&
   box.height + 2 * SHOT_MARGIN <= (box.width + 2 * SHOT_MARGIN) * WINDOW_SHAPE * WHOLE_LIMIT;
 
+export const shotRatio = (size: ShotSize, sectionWidth: number, sectionHeight = 0) =>
+  Math.min(
+    SHOT_OUTPUT_WIDTH[size] / (sectionWidth + 2 * SHOT_MARGIN),
+    PICTURE_SIDE_LIMIT / (sectionHeight + 2 * SHOT_MARGIN),
+  );
+
+export async function captureSection(blank: Page, section: Locator, asset: string) {
+  return shootWindow({ page: section.page(), blank }, { section, asset });
+}
+
 async function plan(view: View, size: ShotSize) {
   const narrow = await measure(view, size, NARROW[size]);
   const wide = size === 'desktop' ? await measure(view, size, WIDE_DESKTOP) : undefined;
@@ -220,8 +227,8 @@ async function plan(view: View, size: ShotSize) {
   for (const { id } of SECTION_REGISTRY) {
     const widened = !fitsWhole(narrow.get(id)) && fitsWhole(wide?.get(id));
     const viewport = widened ? WIDE_DESKTOP : NARROW[size];
-    const width = (widened ? wide : narrow)?.get(id)?.width ?? viewport;
-    const ratio = SHOT_OUTPUT_WIDTH[size] / (width + 2 * SHOT_MARGIN);
+    const box = (widened ? wide : narrow)?.get(id);
+    const ratio = shotRatio(size, box?.width ?? viewport, box?.height);
     const key = `${viewport}:${ratio}`;
     const sheet = sheets.get(key) ?? { viewport, ratio, ids: [] };
     sheet.ids.push(id);
@@ -236,7 +243,7 @@ async function captureView(view: View, size: ShotSize, blank: Page, result: Capt
   for (const sheet of sheets) {
     const { context, page } = await openPage(view, size, sheet);
     try {
-      const camera = { session: await context.newCDPSession(page), blank };
+      const camera = { page, blank };
       for (const id of sheet.ids) {
         const { section, box } = await settleSection(page, id);
         result.shots.push(
@@ -252,7 +259,7 @@ async function captureView(view: View, size: ShotSize, blank: Page, result: Capt
           }),
         );
         const asset = shotAsset(view.locale, size, 'window', id);
-        const { shot, frame } = await shootWindow(camera, { section, asset });
+        const { shot, frame } = await captureSection(blank, section, asset);
         result.shots.push(shot);
         result.frames[asset] = frame;
       }
