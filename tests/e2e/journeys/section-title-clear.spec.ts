@@ -15,6 +15,8 @@ const SIZES = [
 const BAR_SELECTOR = '.status-bar, .mobile-title-bar, .desktop-topbar';
 const STILL_MS = 500;
 const READ_EVERY_MS = 50;
+const MARK_TOLERANCE_PX = 2;
+const MARK_TIMEOUT_MS = 20_000;
 const PROJECTS = SECTION_ID.projects;
 
 const MOTION = [
@@ -26,6 +28,12 @@ test.use({ deviceScaleFactor: 1 });
 
 type Route = 'header link' | 'menu link' | 'direct address';
 type SectionId = (typeof SECTION_ID)[keyof typeof SECTION_ID];
+
+function distanceFromMark(node: Element): number {
+  const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const margin = Number.parseFloat(getComputedStyle(node).scrollMarginTop);
+  return Math.abs(node.getBoundingClientRect().top - padding - margin);
+}
 
 function atRest(page: Page): Promise<void> {
   return page.evaluate(
@@ -225,5 +233,29 @@ test.describe('a section link never takes the scroll from the reader', {
 
     await expectTheReaderKeepsThePage(page, READER_SCROLL_Y);
     expect(failures).toEqual([]);
+  });
+
+  test('a browser without scrollend rests the title below the bars', async ({ page }) => {
+    await page.addInitScript(() => {
+      let owner: object | null = window;
+      while (owner) {
+        Reflect.deleteProperty(owner, 'onscrollend');
+        owner = Object.getPrototypeOf(owner);
+      }
+      const listen = window.addEventListener.bind(window);
+      window.addEventListener = ((type: string, ...rest: [EventListener]) => {
+        if (type !== 'scrollend') listen(type, ...rest);
+      }) as typeof window.addEventListener;
+    });
+
+    await startHeaderJump(page);
+
+    await expect
+      .poll(() => page.locator(`#${PROJECTS}`).evaluate(distanceFromMark), {
+        message: 'the section rests on its mark',
+        timeout: MARK_TIMEOUT_MS,
+      })
+      .toBeLessThanOrEqual(MARK_TOLERANCE_PX);
+    expect(await titleBelowBars(page)).toBeGreaterThanOrEqual(0);
   });
 });
