@@ -17,6 +17,8 @@ const MOTION = [
   { name: 'off', prepare: freezeMotion },
 ] as const;
 
+test.use({ deviceScaleFactor: 1 });
+
 type Route = 'header link' | 'menu link' | 'direct address';
 type SectionId = (typeof SECTION_ID)[keyof typeof SECTION_ID];
 
