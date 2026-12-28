@@ -59,6 +59,9 @@ describe('deferred module sizes across documents', () => {
       addToDocument(type, listener);
     });
     document.body.innerHTML = `<section id="sec-contact" class="${DEFERRED_CLASS}"></section>`;
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+      return (this.hasAttribute('hidden') ? [] : [{}]) as unknown as DOMRectList;
+    });
     const section = document.getElementById('sec-contact') as HTMLElement;
     Object.defineProperty(section, 'clientHeight', { value: HEIGHT });
   });
@@ -121,6 +124,13 @@ describe('deferred module sizes across documents', () => {
   });
 
   describe('the place of the reader', () => {
+    const ENTRY = 'entry-a';
+    const OTHER_ENTRY = 'entry-b';
+    const enter = (key: string) => vi.stubGlobal('navigation', { currentEntry: { key } });
+    const sizes = (width = PHONE_PX) => sessionStorage.getItem(`erik.module-sizes:${width}/`);
+    const place = (width = PHONE_PX, entry = ENTRY) =>
+      sessionStorage.getItem(`erik.module-sizes:${width}/ ${entry}`);
+
     const LEFT_AT = -400;
     const SCROLLED = 3000;
     const GREW = 87;
@@ -149,6 +159,7 @@ describe('deferred module sizes across documents', () => {
     beforeEach(() => {
       vi.useFakeTimers();
       scrollTo.mockClear();
+      enter(ENTRY);
       vi.stubGlobal('scrollTo', scrollTo);
       window.history.scrollRestoration = 'auto';
     });
@@ -181,14 +192,124 @@ describe('deferred module sizes across documents', () => {
       expect(scrollTo).toHaveBeenLastCalledWith({ top: SCROLLED, behavior: 'instant' });
     });
 
-    it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])('a %s keeps the reader', (type) => {
-      leaveFrom(LEFT_AT);
-      arriveBy('back_forward');
+    it.each(['wheel', 'touchstart', 'keydown', 'pointerdown', 'click'])(
+      'a %s keeps the reader',
+      (type) => {
+        leaveFrom(LEFT_AT);
+        arriveBy('back_forward');
 
-      window.dispatchEvent(new Event(type));
+        window.dispatchEvent(new Event(type));
+        load();
+
+        expect(scrollTo).not.toHaveBeenCalled();
+        expect(window.history.scrollRestoration).toBe('auto');
+      },
+    );
+
+    it('a section the page does not render is not the place', () => {
+      document.body.innerHTML = `<main><section id="bio" hidden></section><section id="sec-contact"></section></main>`;
+      vi.spyOn(
+        document.getElementById('bio') as HTMLElement,
+        'getBoundingClientRect',
+      ).mockReturnValue({ top: 0 } as DOMRect);
+      sectionAt(window.innerHeight);
+      vi.stubGlobal('scrollY', SCROLLED);
+      arriveBy('navigate');
+      leave();
+      forgetListeners();
+
+      vi.stubGlobal('scrollY', 0);
+      arriveBy('reload');
+      load();
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: SCROLLED, behavior: 'instant' });
+    });
+
+    it('leaving before the reader is back saves nothing and hands restoration back', () => {
+      leaveFrom(LEFT_AT);
+      const kept = [sizes(), place()];
+      document.body.innerHTML = '';
+
+      arriveBy('reload');
+      leave();
+
+      expect([sizes(), place()]).toEqual(kept);
+      expect(window.history.scrollRestoration).toBe('auto');
+    });
+
+    it('a page without deferred modules keeps the heights of the last one that had them', () => {
+      leaveFrom(LEFT_AT);
+      const kept = sizes();
+      document.body.innerHTML = '';
+
+      arriveBy('navigate');
+      leave();
+
+      expect(sizes()).toBe(kept);
+    });
+
+    it('each history entry keeps its own place', () => {
+      leaveFrom(LEFT_AT);
+      enter(OTHER_ENTRY);
+      leaveFrom(window.innerHeight, GREW);
+
+      enter(ENTRY);
+      vi.stubGlobal('scrollY', 0);
+      sectionAt(SCROLLED + LEFT_AT);
+      arriveBy('back_forward');
+      load();
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: SCROLLED, behavior: 'instant' });
+    });
+
+    it('without the Navigation API the browser keeps the scroll position', () => {
+      vi.stubGlobal('navigation', undefined);
+      leaveFrom(LEFT_AT);
+
+      arriveBy('back_forward');
       load();
 
       expect(scrollTo).not.toHaveBeenCalled();
+      expect(window.history.scrollRestoration).toBe('auto');
+      expect(restored()).toHaveLength(1);
+    });
+
+    it('a rotation saves the place under the new width', () => {
+      leaveFrom(LEFT_AT);
+      sessionStorage.clear();
+      arriveBy('navigate', PHONE_PX);
+
+      vi.stubGlobal('innerWidth', DESKTOP_PX);
+      leave();
+
+      expect(place(DESKTOP_PX)).not.toBeNull();
+      expect(place(PHONE_PX)).toBeNull();
+    });
+
+    it('a browser that cannot construct a stylesheet still gets its place back', () => {
+      leaveFrom(LEFT_AT);
+      vi.stubGlobal(
+        'CSSStyleSheet',
+        class {
+          constructor() {
+            throw new TypeError('Illegal constructor');
+          }
+        },
+      );
+
+      arriveBy('back_forward');
+      load();
+
+      expect(scrollTo).toHaveBeenCalled();
+    });
+
+    it('a place that cannot be read does not stop the next one from being saved', () => {
+      sessionStorage.setItem(`erik.module-sizes:${PHONE_PX}/ ${ENTRY}`, '{bad');
+      arriveBy('reload');
+
+      leave();
+
+      expect(JSON.parse(place() as string)).toHaveLength(3);
       expect(window.history.scrollRestoration).toBe('auto');
     });
 

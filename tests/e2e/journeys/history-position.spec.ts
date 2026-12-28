@@ -9,6 +9,7 @@ const SIZES = [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP] as const;
 const STILL_FRAMES = 30;
 const TOLERANCE_PX = 2;
 const REST_TIMEOUT_MS = 20_000;
+const IN_THE_HERO_Y = 400;
 
 const ADDRESSED = SECTION_ID.projects;
 const ELSEWHERE = SECTION_ID.career;
@@ -42,6 +43,7 @@ async function expectTop(page: Page, id: string, top: number): Promise<void> {
   await expect
     .poll(async () => Math.abs((await topOf(page, id)) - top), {
       message: `#${id} is back where the reader left it`,
+      timeout: REST_TIMEOUT_MS,
     })
     .toBeLessThanOrEqual(TOLERANCE_PX);
   expect(
@@ -123,4 +125,30 @@ for (const locale of Object.values(SITE_LOCALE)) {
       });
     });
   }
+}
+
+for (const locale of Object.values(SITE_LOCALE)) {
+  const home = localizedPath(locale, '/');
+  const cv = localizedPath(locale, READING_PATHS.cv);
+
+  test(`a phone reader inside the hero stays there, ${locale}`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    test.slow();
+    await freezeMotion(page);
+    await page.setViewportSize(VIEWPORTS.PHONE);
+    await page.goto(home);
+    await page.waitForLoadState('load');
+    await page.evaluate((top) => window.scrollTo(0, top), IN_THE_HERO_Y);
+    const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+
+    await page.reload();
+    await page.waitForLoadState('load');
+    await expect.poll(scrolled, { timeout: REST_TIMEOUT_MS }).toBe(IN_THE_HERO_Y);
+
+    await page.goto(cv);
+    await page.goBack();
+    await page.waitForLoadState('load');
+    await expect.poll(scrolled, { timeout: REST_TIMEOUT_MS }).toBe(IN_THE_HERO_Y);
+  });
 }

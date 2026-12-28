@@ -99,11 +99,20 @@ async function crashFirstLoadOnly(page: Page): Promise<void> {
   });
   await crashOnce(page, CRASH_SURFACE.route);
   await page.addInitScript(() => {
+    const saved = window as unknown as { nativeObserve: ResizeObserver['observe'] };
     if (sessionStorage.getItem('crashed')) {
-      const saved = window as unknown as { nativeObserve: ResizeObserver['observe'] };
       ResizeObserver.prototype.observe = saved.nativeObserve;
+      return;
     }
-    sessionStorage.setItem('crashed', '1');
+    const armed = ResizeObserver.prototype.observe;
+    ResizeObserver.prototype.observe = function observe(target, options) {
+      try {
+        armed.call(this, target, options);
+      } catch (failure) {
+        sessionStorage.setItem('crashed', '1');
+        throw failure;
+      }
+    };
   });
 }
 
