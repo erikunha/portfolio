@@ -23,7 +23,14 @@ const MANIFEST_LIMIT_BYTES = 65_536;
 const MANIFEST_NAME = 'manifest.json';
 const PREFIX_SHAPE = /^[A-Za-z0-9-]{1,64}$/;
 
-export type ShotAddress = { locale: string; size: string; kind: string; file: string };
+export type ShotAddress = {
+  prefix: string;
+  locale: string;
+  size: string;
+  kind: string;
+  file: string;
+};
+type ReleasedSets = { prefix: string; prefixes: string[] };
 
 const isOneOf = <T extends string>(values: readonly T[], value: string): value is T =>
   (values as readonly string[]).includes(value);
@@ -52,15 +59,30 @@ async function download(name: string, limit: number): Promise<Uint8Array<ArrayBu
   return bytes;
 }
 
-async function releasedPrefix(): Promise<string> {
+const isPrefix = (value: unknown): value is string =>
+  typeof value === 'string' && PREFIX_SHAPE.test(value);
+
+async function releasedSets(): Promise<ReleasedSets | null> {
   'use cache';
-  cacheLife({ stale: FRESH_SECONDS, revalidate: FRESH_SECONDS, expire: KEPT_SECONDS });
-  const bytes = await download(MANIFEST_NAME, MANIFEST_LIMIT_BYTES);
-  const { prefix } = JSON.parse(new TextDecoder().decode(bytes)) as { prefix?: unknown };
-  if (typeof prefix !== 'string' || !PREFIX_SHAPE.test(prefix)) {
-    throw new Error('menu shot manifest: no usable prefix');
+  try {
+    const bytes = await download(MANIFEST_NAME, MANIFEST_LIMIT_BYTES);
+    const { prefix, prefixes } = JSON.parse(new TextDecoder().decode(bytes)) as {
+      prefix?: unknown;
+      prefixes?: unknown;
+    };
+    if (!isPrefix(prefix)) throw new Error('menu shot manifest: no usable prefix');
+    cacheLife({ stale: FRESH_SECONDS, revalidate: FRESH_SECONDS, expire: KEPT_SECONDS });
+    const kept = Array.isArray(prefixes) ? prefixes.filter(isPrefix) : [];
+    return { prefix, prefixes: [prefix, ...kept] };
+  } catch {
+    cacheLife('minutes');
+    return null;
   }
-  return prefix;
+}
+
+export async function shotPrefix(): Promise<string> {
+  if (localStore()) return 'local';
+  return (await releasedSets())?.prefix ?? 'none';
 }
 
 async function releasedShot(name: string): Promise<Uint8Array<ArrayBuffer>> {
@@ -74,8 +96,12 @@ export async function shotBytes(address: ShotAddress): Promise<Uint8Array<ArrayB
   if (!asset) return null;
   const directory = localStore();
   try {
-    if (!directory) return await releasedShot(`${await releasedPrefix()}-${asset}`);
-    return new Uint8Array(await readFile(join(/* turbopackIgnore: true */ directory, asset)));
+    if (directory) {
+      return new Uint8Array(await readFile(join(/* turbopackIgnore: true */ directory, asset)));
+    }
+    const sets = await releasedSets();
+    if (!sets?.prefixes.includes(address.prefix)) return null;
+    return await releasedShot(`${address.prefix}-${asset}`);
   } catch {
     return null;
   }

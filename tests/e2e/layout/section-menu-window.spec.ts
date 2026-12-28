@@ -50,7 +50,7 @@ for (const viewport of PHONES) {
 }
 
 const PICTURES = /\/menu-(shots|view)\//;
-const WINDOW_PICTURE = /\/menu-shots\/\w+\/\w+\/window\//;
+const WINDOW_PICTURE = /\/menu-shots\/[\w-]+\/\w+\/\w+\/window\//;
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
 
 for (const viewport of [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP]) {
@@ -67,6 +67,9 @@ for (const viewport of [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP]) {
       await page.waitForLoadState('networkidle');
 
       expect(asked).toEqual([]);
+      await expect(
+        page.locator('[src*="menu-shots"], link[href*="menu-"], link[rel="preconnect"]'),
+      ).toHaveCount(0);
     });
   }
 }

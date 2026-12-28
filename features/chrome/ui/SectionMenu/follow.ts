@@ -24,7 +24,7 @@ async function fetchAhead(panel: HTMLElement, closed: AbortSignal) {
   const current = panel.querySelector<HTMLImageElement>('.wm-shot[data-on] img');
   for (const image of [current, ...panel.querySelectorAll<HTMLImageElement>('.wm-shot img')]) {
     if (closed.aborted || !image) return;
-    if (image !== current) image.fetchPriority = 'low';
+    image.fetchPriority = image === current ? 'high' : 'low';
     image.loading = 'eager';
     await image.decode().catch(() => undefined);
   }

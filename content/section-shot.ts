@@ -5,16 +5,11 @@ export const SHOT_KINDS = ['window', 'strip'] as const;
 export type ShotSize = (typeof SHOT_SIZES)[number];
 export type ShotKind = (typeof SHOT_KINDS)[number];
 
-export const SHOT_VIEWPORT = {
-  desktop: { width: 1280, height: 800 },
-  phone: { width: 390, height: 844 },
-} as const satisfies Record<ShotSize, { width: number; height: number }>;
-
-export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1628, phone: 780 };
+export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1628, phone: 830 };
 const SECTION_WIDTH: Record<ShotSize, number> = { desktop: 1136, phone: 358 };
 export const SHOT_MARGIN = 16;
 
-export const SHOT_EXTENSION = 'avif';
+export const SHOT_EXTENSION = 'img';
 const SHOT_ROUTE = '/menu-shots';
 const STRIP_TILE_MIN_PX = 44;
 
@@ -48,16 +43,18 @@ export const SECTION_HEIGHTS: Record<ShotSize, Readonly<Record<string, number>>>
 export const shotAsset = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>
   `${locale}-${size}-${kind}-${id}.${SHOT_EXTENSION}`;
 
-const shotSource = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>
-  `${SHOT_ROUTE}/${locale}/${size}/${kind}/${id}.${SHOT_EXTENSION}`;
+type ShotRun = { prefix: string; locale: SiteLocale };
 
-export const windowShot = (locale: SiteLocale, id: string, size: ShotSize) => ({
-  src: shotSource(locale, size, 'window', id),
+const shotSource = ({ prefix, locale }: ShotRun, size: ShotSize, kind: ShotKind, id: string) =>
+  `${SHOT_ROUTE}/${prefix}/${locale}/${size}/${kind}/${id}.${SHOT_EXTENSION}`;
+
+export const windowShot = (run: ShotRun, id: string, size: ShotSize) => ({
+  src: shotSource(run, size, 'window', id),
   width: SECTION_WIDTH[size] + 2 * SHOT_MARGIN,
   height: (SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX) + 2 * SHOT_MARGIN,
 });
 
-export const stripTile = (locale: SiteLocale, id: string, size: ShotSize) => ({
-  src: shotSource(locale, size, 'strip', id),
+export const stripTile = (run: ShotRun, id: string, size: ShotSize) => ({
+  src: shotSource(run, size, 'strip', id),
   height: SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX,
 });

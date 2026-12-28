@@ -8,7 +8,7 @@ import { isMain } from '../lib/is-main.ts';
 
 const RELEASE = 'menu-shots';
 const MANIFEST = 'manifest.json';
-const PICTURE_SUFFIX = '.avif';
+const PICTURE_SUFFIX = '.img';
 const MOST_KEPT_SETS = 10;
 const RELEASE_ASSET_LIMIT = 1000;
 const SETS_BESIDE_THE_KEPT = 2;
@@ -131,13 +131,14 @@ export async function publish(release: Release, publication: Publication): Promi
   const { shots, prefix, pause } = publication;
   if (!PREFIX.test(prefix)) throw new Error(`"${prefix}" is not a run and attempt`);
   const captured = JSON.parse(await readFile(join(shots, MANIFEST), 'utf8')) as object;
-  const manifest = JSON.stringify({ ...captured, prefix }, null, 2);
   const pictures = (await readdir(shots)).filter((name) => name.endsWith(PICTURE_SUFFIX));
   if (pictures.length === 0) throw new Error(`no pictures in ${shots}`);
   const keptSets = keptSetCount(pictures.length + 1);
 
   const served = await servedSet(release, pause);
   await prune(release, served, keptSets);
+  const earlier = completeSets(await release.assets()).slice(0, keptSets - 1);
+  const manifest = JSON.stringify({ ...captured, prefix, prefixes: [prefix, ...earlier] }, null, 2);
   await uploadSet(release, publication, pictures, manifest);
   await replaceManifest(release, manifest, pause);
   const undeleted = await prune(release, prefix, keptSets);

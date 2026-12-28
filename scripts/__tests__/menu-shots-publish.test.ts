@@ -65,7 +65,7 @@ function fakeRelease() {
 }
 
 let shots: string;
-const pictures = Array.from({ length: PICTURES_PER_SET }, (_, index) => `shot-${index}.avif`);
+const pictures = Array.from({ length: PICTURES_PER_SET }, (_, index) => `shot-${index}.img`);
 
 beforeEach(async () => {
   shots = await mkdtemp(join(tmpdir(), 'shots-'));
@@ -94,6 +94,14 @@ describe('publishing the menu pictures', () => {
     expect(fake.stored.has('100-1-manifest.json')).toBe(true);
   });
 
+  it('lists in the manifest every set the site may still ask for', async () => {
+    const fake = fakeRelease();
+    await run(fake, 100);
+    await run(fake, 200);
+    const { prefixes } = JSON.parse(fake.stored.get('manifest.json') ?? '{}');
+    expect(prefixes).toEqual(['200-1', '100-1']);
+  });
+
   it.each(['list', 'read'] as const)('changes nothing when the %s fails', async (failure) => {
     const fake = fakeRelease();
     await run(fake, 100);
@@ -105,17 +113,17 @@ describe('publishing the menu pictures', () => {
 
   it('deletes only the files of unfinished runs when no served set is known', async () => {
     const fake = fakeRelease();
-    fake.stored.set('50-1-shot-0.avif', 'stray');
+    fake.stored.set('50-1-shot-0.img', 'stray');
     fake.stored.set('notes.txt', 'kept');
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 100)).rejects.toThrow('upload failed');
-    expect(fake.stored.has('50-1-shot-0.avif')).toBe(false);
+    expect(fake.stored.has('50-1-shot-0.img')).toBe(false);
     expect(fake.stored.has('notes.txt')).toBe(true);
   });
 
   it('does not fill the release while every run fails before the first success', async () => {
     const fake = fakeRelease();
-    fake.failures.upload = 'shot-9.avif';
+    fake.failures.upload = 'shot-9.img';
     for (let id = 100; id < 140; id += 1) {
       await expect(run(fake, id)).rejects.toThrow('upload failed');
     }
@@ -127,7 +135,7 @@ describe('publishing the menu pictures', () => {
     await run(fake, 90);
     await run(fake, 100);
     fake.stored.delete('manifest.json');
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 200)).rejects.toThrow('upload failed');
     expect(served(fake)).toBe('100-1');
   });
@@ -135,7 +143,7 @@ describe('publishing the menu pictures', () => {
   it('keeps the served set when a picture fails to upload', async () => {
     const fake = fakeRelease();
     await run(fake, 100);
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 200)).rejects.toThrow('upload failed');
     expect(served(fake)).toBe('100-1');
     expect(complete(fake, '100-1')).toBe(true);
@@ -157,7 +165,7 @@ describe('publishing the menu pictures', () => {
     expect(complete(fake, '100-1')).toBe(true);
     expect(complete(fake, '200-1')).toBe(true);
     fake.failures.replacements = 0;
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 300)).rejects.toThrow('upload failed');
     expect(served(fake)).toBe('200-1');
   });
@@ -165,18 +173,18 @@ describe('publishing the menu pictures', () => {
   it('reports a failed deletion after the new set is served', async () => {
     const fake = fakeRelease();
     for (let id = 100; id < 112; id += 1) await run(fake, id);
-    fake.stored.set('99-1-shot-0.avif', 'left behind');
-    fake.stored.set('99-1-shot-1.avif', 'left behind');
-    fake.failures.remove = '99-1-shot-0.avif';
-    await expect(run(fake, 200)).rejects.toThrow('99-1-shot-0.avif');
+    fake.stored.set('99-1-shot-0.img', 'left behind');
+    fake.stored.set('99-1-shot-1.img', 'left behind');
+    fake.failures.remove = '99-1-shot-0.img';
+    await expect(run(fake, 200)).rejects.toThrow('99-1-shot-0.img');
     expect(served(fake)).toBe('200-1');
-    expect(fake.stored.has('99-1-shot-1.avif')).toBe(false);
+    expect(fake.stored.has('99-1-shot-1.img')).toBe(false);
   });
 
   it('keeps the ten newest complete sets and drops unfinished ones', async () => {
     const fake = fakeRelease();
     await run(fake, 100);
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 101)).rejects.toThrow('upload failed');
     delete fake.failures.upload;
     for (let id = 102; id < 114; id += 1) await run(fake, id);
@@ -189,7 +197,7 @@ describe('publishing the menu pictures', () => {
     for (let id = 101; id < 112; id += 1) {
       fake.stored.set(`${id}-1-manifest.json`, JSON.stringify({ prefix: `${id}-1` }));
     }
-    fake.failures.upload = 'shot-3.avif';
+    fake.failures.upload = 'shot-3.img';
     await expect(run(fake, 200)).rejects.toThrow('upload failed');
     expect(complete(fake, '100-1')).toBe(true);
     expect(setsIn(fake)).not.toContain('101-1');
@@ -207,7 +215,7 @@ describe('publishing the menu pictures', () => {
 
   it('keeps fewer sets when a set grows, with room for one in progress', async () => {
     for (let index = pictures.length; index < GROWN_SECTIONS * PICTURES_PER_SECTION; index += 1) {
-      await writeFile(join(shots, `shot-${index}.avif`), 'picture');
+      await writeFile(join(shots, `shot-${index}.img`), 'picture');
     }
     const fake = fakeRelease();
     await run(fake, 100);

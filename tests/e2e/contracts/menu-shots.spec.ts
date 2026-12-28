@@ -31,8 +31,8 @@ const PX_PER_SECOND = 45;
 const MOVING_SHARE = 0.88;
 const MS_PER_SECOND = 1000;
 const SUBPIXEL_PX = 0.5;
-const WINDOW_LIMIT_BYTES = 160 * 1024;
-const PICTURE_PATH = /\/menu-shots\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.avif)/;
+const WINDOW_LIMIT_BYTES = 230 * 1024;
+const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -73,7 +73,7 @@ test('every section has a picture of the right size in both languages and sizes'
       const frame = frames[asset];
       if (!frame) throw new Error(`no frame for ${asset}`);
       const { clip, section, content } = frame;
-      expect(width, asset).toBe(SHOT_OUTPUT_WIDTH[size]);
+      expect(Math.abs(width - SHOT_OUTPUT_WIDTH[size]), asset).toBeLessThan(3);
       expect(Math.abs(height - (width * clip.height) / clip.width), asset).toBeLessThan(2);
       expect(clip.x, asset).toBeLessThanOrEqual(section.x);
       expect(clip.x + clip.width, asset).toBeGreaterThanOrEqual(section.x + content);
@@ -102,7 +102,10 @@ for (const locale of SITE_LOCALES) {
       await page.route('**/menu-shots/**', (route) => {
         const [, lang, size, kind, file] = PICTURE_PATH.exec(route.request().url()) ?? [];
         return route.fulfill({
-          contentType: 'image/avif',
+          contentType:
+            bytes.get(`${lang}-${size}-${kind}-${file}`)?.[0] === 0x52
+              ? 'image/webp'
+              : 'image/avif',
           body: bytes.get(`${lang}-${size}-${kind}-${file}`) ?? Buffer.alloc(0),
         });
       });

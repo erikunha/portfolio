@@ -3,7 +3,7 @@ import { shotAssetName, shotBytes } from './store';
 
 vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
 
-const address = { locale: 'pt', size: 'phone', kind: 'window', file: 'bio.avif' };
+const address = { prefix: '42-1', locale: 'pt', size: 'phone', kind: 'window', file: 'bio.img' };
 
 const release = (manifest: object, picture = new Uint8Array([1])) =>
   vi.fn(async (url: string, _init?: RequestInit) =>
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('menu shot store', () => {
   it('names the release asset of a known picture', () => {
-    expect(shotAssetName(address)).toBe('pt-phone-window-bio.avif');
+    expect(shotAssetName(address)).toBe('pt-phone-window-bio.img');
   });
 
   it.each([
@@ -25,8 +25,8 @@ describe('menu shot store', () => {
     { size: 'tablet' },
     { kind: 'manifest' },
     { file: 'bio.png' },
-    { file: 'unknown.avif' },
-    { file: '../bio.avif' },
+    { file: 'unknown.img' },
+    { file: '../bio.img' },
   ])('refuses %o without asking the release', async (change) => {
     const fetched = vi.fn();
     vi.stubGlobal('fetch', fetched);
@@ -49,7 +49,7 @@ describe('menu shot store', () => {
     await shotBytes(address);
     expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
       'manifest.json',
-      '42-1-pt-phone-window-bio.avif',
+      '42-1-pt-phone-window-bio.img',
     ]);
   });
 
@@ -69,5 +69,16 @@ describe('menu shot store', () => {
   it('answers nothing when the release has no such picture', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
     expect(await shotBytes(address)).toBeNull();
+  });
+
+  it('serves only the sets the manifest lists, and asks for no other picture', async () => {
+    const fetched = release({ prefix: '42-1', prefixes: ['42-1', '41-1'] });
+    vi.stubGlobal('fetch', fetched);
+    expect(await shotBytes({ ...address, prefix: '41-1' })).not.toBeNull();
+    fetched.mockClear();
+    expect(await shotBytes({ ...address, prefix: '7-7' })).toBeNull();
+    expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
+      'manifest.json',
+    ]);
   });
 });
