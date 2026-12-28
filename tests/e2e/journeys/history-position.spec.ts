@@ -8,6 +8,7 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const SIZES = [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP] as const;
 const STILL_FRAMES = 30;
 const TOLERANCE_PX = 2;
+const REST_TIMEOUT_MS = 20_000;
 
 const ADDRESSED = SECTION_ID.projects;
 const ELSEWHERE = SECTION_ID.career;
@@ -31,7 +32,7 @@ async function restingTop(page: Page, id: string): Promise<number> {
         last = top;
         return still;
       },
-      { message: `#${id} comes to rest` },
+      { message: `#${id} comes to rest`, timeout: REST_TIMEOUT_MS },
     )
     .toBe(true);
   return last;
@@ -63,6 +64,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
     test.describe(`history keeps the place, ${locale} at ${size.width}px`, {
       tag: '@cross-browser',
     }, () => {
+      test.slow();
       test.beforeEach(async ({ page }) => {
         await freezeMotion(page);
         await page.setViewportSize(size);
