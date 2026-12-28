@@ -144,13 +144,13 @@ function suggestions(file: PlaceFile, home: string, at: Date) {
     .slice(0, SUGGESTION_LIMIT);
 }
 
-function Highlight({ name, query }: { name: string; query: string }) {
-  const start = name.slice(0, query.length);
-  if (!query || foldSearchText(start) !== foldSearchText(query)) return name;
+function Highlight({ name, folded, length }: { name: string; folded: string; length: number }) {
+  const start = name.slice(0, length);
+  if (!length || foldSearchText(start) !== folded) return name;
   return (
     <>
       <mark>{start}</mark>
-      {name.slice(query.length)}
+      {name.slice(length)}
     </>
   );
 }
@@ -186,6 +186,7 @@ function Popup({
 }) {
   const { search } = copy;
   const listed = options.length > 0;
+  const folded = foldSearchText(query);
   const current = listbox.open && listed ? options[listbox.active] : undefined;
   return (
     <div className="ctz-popup" ref={keepFieldFocus} hidden={hidden}>
@@ -197,6 +198,7 @@ function Popup({
           className="ctz-list"
           id={listId}
           role="listbox"
+          tabIndex={-1}
           aria-label={search.listLabel}
           hidden={!listbox.open || !listed}
         >
@@ -218,7 +220,7 @@ function Popup({
             >
               <span className="ctz-option-name">
                 <span className="ctz-option-city">
-                  <Highlight name={place.city} query={query} />
+                  <Highlight name={place.city} folded={folded} length={query.length} />
                 </span>{' '}
                 <span className="ctz-option-country">
                   {place.country === place.city ? null : place.country}
@@ -425,7 +427,7 @@ export function ZoneCombobox({
       <label className="ctz-search-label" htmlFor={inputId}>
         {search.label}
       </label>
-      <div className="ctz-prompt">
+      <div className="ctz-prompt" data-back={(picked && !open) || undefined}>
         <input
           ref={inputRef}
           id={inputId}

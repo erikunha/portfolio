@@ -170,6 +170,16 @@ describe('ContactTimezone combobox', () => {
     expect(live.textContent).toBe(copy.search.empty);
   });
 
+  it('marks a city picked in the detected zone as the choice of the reader', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await user.type(input(), 'munich');
+    await user.keyboard('{Enter}');
+
+    expect(testId('ctz-detected').textContent).toBe('Munich / Germany');
+    expect(testId('contact-timezone').hasAttribute('data-picked')).toBe(true);
+  });
+
   it('ignores Enter while the keyboard is still composing a letter', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);

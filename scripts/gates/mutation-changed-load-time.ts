@@ -64,17 +64,28 @@ function typescript(): typeof TypeScript {
   return createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
 }
 
-function importersOf(file: string, tests: readonly string[]): string[] {
+function importTarget(test: string, specifier: string): string | undefined {
+  if (specifier.startsWith(ROOT_ALIAS)) return specifier.slice(ROOT_ALIAS.length);
+  if (specifier.startsWith('.')) return join(dirname(test), specifier);
+  return undefined;
+}
+
+function importersByFile(tests: readonly string[]): (file: string) => ReadonlySet<string> {
   const ts = typescript();
-  const imports = (test: string) =>
-    ts.preProcessFile(readFileSync(test, 'utf8'), true, true).importedFiles.some(({ fileName }) => {
-      let target: string;
-      if (fileName.startsWith(ROOT_ALIAS)) target = fileName.slice(ROOT_ALIAS.length);
-      else if (fileName.startsWith('.')) target = join(dirname(test), fileName);
-      else return false;
-      return RESOLVED_SUFFIXES.some((suffix) => `${target}${suffix}` === file);
-    });
-  return tests.filter((test) => test !== '' && !POLICY_TESTS.test(test) && imports(test));
+  const importers = new Map<string, Set<string>>();
+  for (const test of tests) {
+    if (test === '' || POLICY_TESTS.test(test)) continue;
+    const { importedFiles } = ts.preProcessFile(readFileSync(test, 'utf8'), true, true);
+    for (const { fileName } of importedFiles) {
+      const target = importTarget(test, fileName);
+      if (target === undefined) continue;
+      for (const suffix of RESOLVED_SUFFIXES) {
+        const path = `${target}${suffix}`;
+        importers.set(path, (importers.get(path) ?? new Set()).add(test));
+      }
+    }
+  }
+  return (file) => importers.get(file) ?? new Set();
 }
 
 function loadTimeMutantIds(path: string): Set<string> {
@@ -122,8 +133,9 @@ function assignImporters({ tests = [], mutantCoverage }: DryRunResult, files: re
   const testFile = ({ fileName }: { fileName?: string }) =>
     fileName ? relative(process.cwd(), fileName) : '';
   const testFiles = [...new Set(tests.map(testFile))];
+  const importersOf = importersByFile(testFiles);
   for (const file of files) {
-    const importers = new Set(importersOf(relative(process.cwd(), file), testFiles));
+    const importers = importersOf(relative(process.cwd(), file));
     const judges = tests.filter((test) => importers.has(testFile(test))).map(({ id }) => id);
     if (judges.length === 0) continue;
     for (const id of loadTimeMutantIds(file)) moveToJudges(id, mutantCoverage, judges);
@@ -198,5 +210,6 @@ export async function loadTimeTests(
 ): Promise<string[]> {
   const { runsOnlyAtLoad } = await import('./mutation-changed-split.ts');
   if (!(await runsOnlyAtLoad(file, content, range))) return [];
-  return importersOf(file, gitText(['ls-files', '-z', '--', ...TEST_FILES]).split('\0'));
+  const tests = gitText(['ls-files', '-z', '--', ...TEST_FILES]).split('\0');
+  return [...importersByFile(tests)(file)];
 }

@@ -817,6 +817,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
 | `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/meta/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
 | `/shell-answers/[locale]`                                                      | Prerendered JSON with the terminal's local answers in one language, kept out of search |
+| `/cities/[locale]`                                                             | Prerendered JSON with the cities the time zone search offers, named in one language, kept out of search |
 | `/og.png`, `/og-pt.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`        | Static social images and the downloadable CV, English and Portuguese                                                              |
 | `/speculation-rules.json`, `/site.webmanifest`, `/b0fc20498b39f01ee4f87967b9bad487.txt` | Static prerender rule, web app manifest and IndexNow key                                                                         |
 

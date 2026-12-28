@@ -235,6 +235,46 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: America/New_York');
   });
 
+  test('tab from a list that scrolls moves the focus to the propose button', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'Safari leaves buttons out of the Tab order by default');
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    await combobox.click();
+    await combobox.pressSequentially('san');
+    const list = panel.getByRole('listbox');
+    await expect(list).toBeVisible();
+    expect(await list.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+
+    await page.keyboard.press('Tab');
+
+    await expect(panel.getByRole('button', { name: PROPOSE_LABEL })).toBeFocused();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a click on the count focuses the field and keeps the typed city', async ({ page }) => {
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    const pressCount = async () => {
+      const box = await panel.getByTestId('ctz-count').boundingBox();
+      if (!box) throw new Error('the count is not on screen');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await pressCount();
+    await expect(combobox).toBeFocused();
+
+    await combobox.pressSequentially('porto');
+    await expect(panel.getByRole('option').first()).toBeVisible();
+    await pressCount();
+
+    await expect(combobox).toHaveValue('porto');
+    await expect(combobox).toBeFocused();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('escape closes the list and keeps the typed search out of the choice', async ({ page }) => {
     const panel = await openPanel(page);
     const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });

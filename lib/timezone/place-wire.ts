@@ -17,11 +17,18 @@ export type PlaceWire = {
   readonly rows: string;
 };
 
+function positionIn(values: readonly string[]): (value: string) => number {
+  const positions = new Map(values.map((value, position) => [value, position]));
+  return (value) => positions.get(value) ?? -1;
+}
+
 export function encodePlaces(file: PlaceFile): PlaceWire {
-  const ids = Object.keys(file.cities);
+  const idPosition = positionIn(Object.keys(file.cities));
   const entries = Object.values(file.cities);
   const zoneNames = [...new Set(entries.map((entry) => entry[2]))];
   const regions = [...new Set(entries.map((entry) => entry[3]))];
+  const zonePosition = positionIn(zoneNames);
+  const regionPosition = positionIn(regions);
   const column = (read: (entry: CityEntry) => string | number, delimiter: string) =>
     entries.map(read).join(delimiter);
   return {
@@ -29,12 +36,12 @@ export function encodePlaces(file: PlaceFile): PlaceWire {
     zoneNames,
     regions,
     defaults: Object.fromEntries(
-      Object.entries(file.zones).map(([zone, id]) => [zone, ids.indexOf(id)]),
+      Object.entries(file.zones).map(([zone, id]) => [zone, idPosition(id)]),
     ),
     names: column((entry) => entry[0], NAME_DELIMITER),
     codes: column((entry) => entry[1], NUMBER_DELIMITER),
-    zoneRefs: column((entry) => zoneNames.indexOf(entry[2]), NUMBER_DELIMITER),
-    regionRefs: column((entry) => regions.indexOf(entry[3]), NUMBER_DELIMITER),
+    zoneRefs: column((entry) => zonePosition(entry[2]), NUMBER_DELIMITER),
+    regionRefs: column((entry) => regionPosition(entry[3]), NUMBER_DELIMITER),
     others: column((entry) => entry[4], NAME_DELIMITER),
     columns: column((entry) => entry[5], NUMBER_DELIMITER),
     rows: column((entry) => entry[6], NUMBER_DELIMITER),

@@ -961,11 +961,10 @@
 
   .ctz-prompt {
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--spacing-2);
     min-height: calc(var(--spacing-target) + var(--spacing-hair));
-    padding-inline-end: var(--spacing-3);
   }
 
   .ctz-prompt::before {
@@ -993,17 +992,18 @@
   }
 
   .ctz-input {
-    flex: 1;
+    grid-area: 1 / 1 / 2 / -1;
     align-self: stretch;
     min-width: 0;
     min-height: var(--spacing-target);
-    padding: 0;
-    padding-inline-start: calc(
-      var(--spacing-3) +
-      var(--spacing-inset) +
-      var(--spacing-hair) +
-      var(--spacing-2)
-    );
+    padding-block: 0;
+    padding-inline: calc(
+        var(--spacing-3) +
+        var(--spacing-inset) +
+        var(--spacing-hair) +
+        var(--spacing-2)
+      )
+      4.75rem;
     border: 0;
     background: transparent;
     color: var(--color-text);
@@ -1017,9 +1017,16 @@
     outline-offset: var(--focus-ring-offset-inset);
   }
 
+  .ctz-prompt[data-back] .ctz-input {
+    grid-column-end: 2;
+    padding-inline-end: var(--spacing-2);
+  }
+
   .ctz-count {
-    flex: none;
+    grid-area: 1 / 2;
+    padding-inline-end: var(--spacing-3);
     font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
 
   .ctz-count-unit {
@@ -1038,8 +1045,7 @@
   }
 
   .ctz-back {
-    flex: none;
-    margin-inline-end: calc(var(--spacing-3) * -1);
+    grid-area: 1 / 2;
     border-width: 0 0 0 var(--border-width);
   }
 

@@ -3,7 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { fire } from '@/__tests__/helpers/render';
 import { currentZone } from '@/lib/timezone/usable-places';
 import { setupUser } from '@/tests/support/user';
-import { input, ONLINE_INSTANT, renderAt, testId } from './ContactTimezone.setup';
+import {
+  detected,
+  input,
+  ONLINE_INSTANT,
+  preloadCities,
+  renderAt,
+  testId,
+} from './ContactTimezone.setup';
 import { gapMinutes, shortGap } from './ZonePreview';
 
 const line = () => testId('ctz-youare').textContent;
@@ -39,6 +46,14 @@ describe('time zone line', () => {
     expect(line()).toBe(`Time zone: ${current}`);
     expect(chip()).toContain(`you ·\u00a0${offset}`);
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(`you: ${offset},`);
+  });
+
+  it('writes the current name when the browser refuses it and knows only the former one', async () => {
+    detected.refused = 'Europe/Kyiv';
+    await preloadCities();
+    renderAt(ONLINE_INSTANT, 'Europe/Kiev');
+
+    expect(line()).toBe('Time zone: Europe/Kyiv');
   });
 
   it('gives the current name to a zone an older browser only knows by its former one', () => {

@@ -8,10 +8,11 @@ const OLDER_ZONES: Readonly<Record<string, string>> = {
   'Pacific/Kanton': 'Pacific/Enderbury',
 };
 
-const RENAMED_ZONES = ['America/Nuuk', 'Europe/Kyiv', 'Pacific/Kanton'];
+const CURRENT_NAMES = new Map(
+  ['America/Nuuk', 'Europe/Kyiv', 'Pacific/Kanton'].map((zone) => [OLDER_ZONES[zone], zone]),
+);
 
-export const currentZone = (zone: string) =>
-  RENAMED_ZONES.find((renamed) => OLDER_ZONES[renamed] === zone) ?? zone;
+export const currentZone = (zone: string) => CURRENT_NAMES.get(zone) ?? zone;
 
 export function usablePlaces(file: PlaceFile, knows: (zone: string) => boolean): PlaceFile {
   const known = new Map<string, string | undefined>();

@@ -14,6 +14,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   const language = PLACE_LANGUAGES.find((candidate) => candidate === locale);
   if (!language) return new Response(null, { status: HTTP_NOT_FOUND });
   return Response.json(encodePlaces(buildPlaces(language, CITIES)), {
-    headers: { 'cache-control': 'public, max-age=0, must-revalidate' },
+    headers: {
+      'cache-control': 'public, max-age=0, must-revalidate',
+      'x-robots-tag': 'noindex',
+    },
   });
 }

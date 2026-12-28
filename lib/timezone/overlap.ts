@@ -139,11 +139,8 @@ export function layoutPins(visitor: MapPoint | null): PinLayout {
   if (!visitor) {
     return { erik, visitor, route: null };
   }
-  const projected = visitor;
-  const nudged = withinBox(projected, erik, PIN_NUDGE_DISTANCE);
-  const pin = nudged
-    ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y }
-    : projected;
+  const nudged = withinBox(visitor, erik, PIN_NUDGE_DISTANCE);
+  const pin = nudged ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y } : visitor;
   const route = nudged
     ? null
     : `M${roundCoordinate(erik.x)} ${roundCoordinate(erik.y)} Q${roundCoordinate((erik.x + pin.x) / 2)} ${roundCoordinate(Math.min(erik.y, pin.y) - ROUTE_LIFT)} ${roundCoordinate(pin.x)} ${roundCoordinate(pin.y)}`;

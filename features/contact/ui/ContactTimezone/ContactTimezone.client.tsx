@@ -164,7 +164,6 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const preview = previewPlace(cities.file, previewId, picked);
   const shown = preview ?? picked;
   const zone = shown?.zone ?? autoZone;
-  const chosenZone = picked?.zone ?? autoZone;
   const { announce, region: announcerRegion } = useAnnouncer({ 'data-testid': 'ctz-announce' });
 
   const minute = Math.floor(clockNow.getTime() / MS_PER_MINUTE);
@@ -202,7 +201,7 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
     <div
       className="ctz"
       ref={rootRef}
-      data-picked={chosenZone !== autoZone || undefined}
+      data-picked={picked !== null || undefined}
       data-preview={preview ? true : undefined}
       data-testid="contact-timezone"
     >

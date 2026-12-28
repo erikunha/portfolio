@@ -29,13 +29,21 @@ function officialCountryNames(locale: string): (code: string) => string {
 
 export function cityIndex(file: PlaceFile): readonly Indexed[] {
   const official = ['en', 'pt-BR'].map(officialCountryNames);
+  const countries = new Map<string, readonly string[]>();
+  const countryNames = (code: string) => {
+    const known = countries.get(code);
+    if (known) return known;
+    const names = [file.countries[code] ?? code, ...official.map((nameOf) => nameOf(code))].map(
+      foldSearchText,
+    );
+    countries.set(code, names);
+    return names;
+  };
   return Object.entries(file.cities).map(([id, [city, code, , region, otherName]]) => ({
     id,
     names: [city, ...otherName.split(NAME_SEPARATOR)].filter(Boolean).map(foldSearchText),
     regions: region.split(NAME_SEPARATOR).map(foldSearchText),
-    countries: [file.countries[code] ?? code, ...official.map((nameOf) => nameOf(code))].map(
-      foldSearchText,
-    ),
+    countries: countryNames(code),
   }));
 }
 
