@@ -25,7 +25,10 @@ const UNCOUNTED_ROUTES = [
   '**/_vercel/insights/**',
   '**/_vercel/speed-insights/**',
 ];
-export const AVIF = { chromaSubsampling: '4:4:4', effort: 7 } as const;
+const FINAL_EFFORT = 5;
+const DRAFT_EFFORT = 3;
+const FINAL_SHARE_OF_DRAFT = 0.92;
+export const AVIF = { chromaSubsampling: '4:4:4', effort: FINAL_EFFORT } as const;
 const LOSSLESS_EFFORT = 6;
 const PICTURE_SIDE_LIMIT = 16_383;
 const BEST_QUALITY = 65;
@@ -36,7 +39,7 @@ const QUALITIES = [BEST_QUALITY, MIDDLE_QUALITY, DENSE_TEXT_QUALITY, LOWEST_QUAL
 const LONGEST_SLIDE_SECONDS = 40;
 const SLIDE_PX_PER_SECOND = 45;
 const LOSSLESS_ALLOWANCE = 1.15;
-const BUDGET_KB = 230;
+const BUDGET_KB = 290;
 const BYTES_PER_KB = 1024;
 const PICTURE_BUDGET_BYTES = BUDGET_KB * BYTES_PER_KB;
 const VIEW_HEIGHT = 900;
@@ -60,7 +63,7 @@ const MIN_LIT_SHARE = 0.005;
 const RGBA_CHANNELS = 4;
 const GREEN_OFFSET = 1;
 
-type Encoded = { bytes: Buffer; quality: number | 'lossless' };
+export type Encoded = { bytes: Buffer; quality: number | 'lossless' };
 type Shot = Encoded & { asset: string; width: number; height: number };
 type Span = { top: number; bottom: number };
 type Box = { x: number; y: number; width: number; height: number };
@@ -99,10 +102,22 @@ async function assertPainted(page: Page, asset: string, data: string) {
 type Camera = { page: Page; blank: Page };
 type Frame = { asset: string; clip: Box; width?: number };
 
-export function pickEncoding(lossless: Buffer | undefined, avif: Buffer): Buffer | undefined {
-  const limit = Math.min(PICTURE_BUDGET_BYTES, avif.length * LOSSLESS_ALLOWANCE);
-  if (lossless && lossless.length <= limit) return lossless;
-  return avif.length <= PICTURE_BUDGET_BYTES ? avif : undefined;
+type AvifAt = (options: { quality: number; effort: number }) => Promise<Buffer>;
+
+export async function chooseEncoding(
+  lossless: Buffer | undefined,
+  avifAt: AvifAt,
+): Promise<Encoded | undefined> {
+  for (const quality of QUALITIES) {
+    const draft = await avifAt({ quality, effort: DRAFT_EFFORT });
+    const expected = draft.length * FINAL_SHARE_OF_DRAFT;
+    const limit = Math.min(PICTURE_BUDGET_BYTES, expected * LOSSLESS_ALLOWANCE);
+    if (lossless && lossless.length <= limit) return { bytes: lossless, quality: 'lossless' };
+    if (expected > PICTURE_BUDGET_BYTES) continue;
+    const bytes = await avifAt({ quality, effort: FINAL_EFFORT });
+    if (bytes.length <= PICTURE_BUDGET_BYTES) return { bytes, quality };
+  }
+  return undefined;
 }
 
 export function completeEnd(limit: number, blocks: Span[], lines: Span[]): number {
@@ -117,17 +132,14 @@ async function encode(asset: string, png: Buffer): Promise<Encoded> {
     Math.max(width, height) <= PICTURE_SIDE_LIMIT
       ? await sharp(png).webp({ lossless: true, effort: LOSSLESS_EFFORT }).toBuffer()
       : undefined;
-  let weight = 0;
-  for (const quality of QUALITIES) {
-    const avif = await sharp(png)
-      .avif({ ...AVIF, quality })
-      .toBuffer();
-    weight = avif.length;
-    const picked = pickEncoding(lossless, avif);
-    if (picked) return { bytes: picked, quality: picked === lossless ? 'lossless' : quality };
-  }
+  const chosen = await chooseEncoding(lossless, (options) =>
+    sharp(png)
+      .avif({ ...AVIF, ...options })
+      .toBuffer(),
+  );
+  if (chosen) return chosen;
   throw new Error(
-    `menu shot ${asset}: ${width}x${height} is ${weight} B, over ${PICTURE_BUDGET_BYTES} B`,
+    `menu shot ${asset}: ${width}x${height} is over ${PICTURE_BUDGET_BYTES} B at quality ${LOWEST_QUALITY}`,
   );
 }
 

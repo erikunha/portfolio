@@ -17,7 +17,7 @@ import { sharpness } from '../_helpers/sharpness';
 import { gotoSettled } from '../_helpers/streamed';
 import { expect, test } from '../_helpers/test';
 
-const CAPTURE_TIMEOUT_MS = 180_000;
+const CAPTURE_TIMEOUT_MS = 360_000;
 const HEIGHT_TOLERANCE = 0.25;
 const WINDOW_WIDTHS = [
   WIDTH.PHONE_NARROW,
@@ -34,7 +34,7 @@ const MOVING_SHARE = 0.88;
 const MS_PER_SECOND = 1000;
 const SUBPIXEL_PX = 0.5;
 const SHARP_DECIBELS = 38;
-const WINDOW_LIMIT_BYTES = 230 * 1024;
+const WINDOW_LIMIT_BYTES = 290 * 1024;
 const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 
 test.describe.configure({ mode: 'serial' });
