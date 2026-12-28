@@ -2,9 +2,10 @@ import type { Browser } from '@playwright/test';
 import sharp from 'sharp';
 import { SHOT_MARGIN } from '@/content/section-shot';
 import { captureSection, shotRatio } from '@/scripts/menu-shots/capture';
+import { WIDTH } from './geometry';
 
 const BLOCK_WIDTH = 992;
-const VIEWPORT = { width: 1024, height: 900 };
+const VIEWPORT = { width: WIDTH.LAPTOP, height: 900 };
 const LINES = 24;
 const POOR_QUALITY = 30;
 const PEAK = 255;

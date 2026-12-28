@@ -38,7 +38,6 @@ const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 
 test.describe.configure({ mode: 'serial' });
 
-const DESKTOP_FROM = 1024;
 const SHORTEST_CUT_SHAPE = 3.5;
 let captured: Promise<Capture> | undefined;
 const captureOnce = (browser: Browser, baseUrl: string) => {
@@ -138,7 +137,7 @@ for (const locale of SITE_LOCALES) {
         await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).focus();
         const shot = page.locator(`#section-drawer .wm-shot[data-sec="${id}"]`);
         await expect(shot).toHaveAttribute('data-on', '');
-        const size = width < DESKTOP_FROM ? 'phone' : 'desktop';
+        const size = width < WIDTH.LAPTOP ? 'phone' : 'desktop';
         if (leftOut.includes(shotAsset(locale, size, 'window', id))) {
           await expect(shot.locator('.wm-wait')).toBeVisible();
           continue;
