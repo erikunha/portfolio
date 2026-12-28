@@ -41,9 +41,10 @@ export const WIDTH = {
   LAPTOP_WIDE: 1120,
   DESKTOP: 1280,
   DESKTOP_WIDE: 1440,
+  LAPTOP_14_INCH: 1512,
   DESKTOP_LARGE: 1536,
   DESKTOP_XL: 1600,
-  DESKTOP_RETINA: 1728,
+  LAPTOP_16_INCH: 1728,
   DESKTOP_FULL_HD: 1920,
 } as const;
 
@@ -142,6 +143,8 @@ export const VIEWPORTS = {
   A4_PRINT: { width: WIDTH.A4_PRINT, height: 1123 },
   ZOOM_200_SMALL: { width: WIDTH.ZOOM_200_SMALL, height: 400 },
   ZOOM_200: { width: WIDTH.ZOOM_200, height: 450 },
+  LAPTOP_14_INCH: { width: WIDTH.LAPTOP_14_INCH, height: 850 },
+  LAPTOP_16_INCH: { width: WIDTH.LAPTOP_16_INCH, height: 913 },
 } as const;
 
 const OFFENDER_LIMIT = 5;

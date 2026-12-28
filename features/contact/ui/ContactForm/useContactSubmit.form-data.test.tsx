@@ -1,14 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
-import { CONTACT_FIELD } from '@/content/contact-rules';
+import { CONTACT_FIELD, CONTACT_HONEYPOT_FIELD } from '@/content/contact-rules';
 import { messageStore } from './messageStore';
-import {
-  CONTACT_FIELDS,
-  CONTACT_HONEYPOT_FIELD,
-  CONTACT_STATUS,
-  useContactSubmit,
-} from './useContactSubmit';
+import { CONTACT_FIELDS, CONTACT_STATUS, useContactSubmit } from './useContactSubmit';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 

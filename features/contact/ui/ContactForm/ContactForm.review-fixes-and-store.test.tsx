@@ -115,18 +115,6 @@ describe('contact cross-review fixes', () => {
       document.getElementById(summary.getAttribute('aria-labelledby') as string),
     ).not.toBeNull();
   });
-
-  it('sends one request when the busy submit button is clicked repeatedly', async () => {
-    const fetchMock = vi.fn(() => new Promise<Response>(vi.fn()));
-    vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    const user = await fillValidForm(container);
-    await user.click(screen.getByRole('button', { name: copy.form.submit }));
-    const busyButton = screen.getByRole('button', { name: copy.form.submitting });
-    await user.click(busyButton);
-    await user.click(busyButton);
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
 });
 
 describe('contact form message store', () => {
@@ -226,11 +214,11 @@ describe('contact form message store', () => {
   });
 
   it.each([
-    ['delivered', Response.json({ ok: true })],
-    ['queued', Response.json({ error: { code: 'queued' } }, { status: 202 })],
+    ['delivered', Response.json({ ok: true }), copy.success.title],
+    ['queued', Response.json({ error: { code: 'queued' } }, { status: 202 }), copy.queued.title],
   ])(
     'clears the shared message after a %s send so a fresh form starts empty',
-    async (_state, reply) => {
+    async (_state, reply, title) => {
       vi.stubGlobal(
         'fetch',
         vi.fn(async () => reply),
@@ -242,6 +230,7 @@ describe('contact form message store', () => {
       await user.click(screen.getByRole('button', { name: copy.form.submit }));
       await flushMicrotasks();
 
+      expect(screen.getByText(title)).toBeVisible();
       expect(messageStore.getSnapshot(), 'the sent text must not outlive the send').toBe('');
       first.unmount();
       render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);

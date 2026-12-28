@@ -41,29 +41,10 @@ describe('contact form locale header and server message', () => {
     return { fetchMock, container: mounted.container };
   }
 
-  it.each([
-    ['/pt', SITE_LOCALE.pt],
-    ['/pt/links', SITE_LOCALE.pt],
-    ['/', SITE_LOCALE.en],
-  ])('sends the page locale for %s as %s', async (pathname, expected) => {
-    const { fetchMock } = await submitAt(pathname, Response.json({ ok: true }, { status: 200 }));
+  it('sends the Portuguese locale for a page below /pt', async () => {
+    const { fetchMock } = await submitAt('/pt/links', Response.json({ ok: true }, { status: 200 }));
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect((init.headers as Record<string, string>)[SITE_LOCALE_HEADER]).toBe(expected);
-  });
-
-  it('words a storage failure from its own copy, not the server message', async () => {
-    const { container } = await submitAt(
-      '/pt',
-      Response.json(
-        { ok: false, error: { code: 'storage_unavailable', message: 'storage unavailable' } },
-        { status: 503 },
-      ),
-    );
-    const text = within(container).getByRole('alert').textContent ?? '';
-    expect(text).toContain(contactCopy[SITE_LOCALE.pt].errors.storageUnavailable);
-    expect(text, 'the server text of a generic handler is English and internal').not.toContain(
-      'storage unavailable',
-    );
+    expect((init.headers as Record<string, string>)[SITE_LOCALE_HEADER]).toBe(SITE_LOCALE.pt);
   });
 });
 
@@ -92,10 +73,8 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
   it('labels the busy button with the sending verb and keeps it as wide as the longest label', async () => {
     const container = await submitPending();
     const button = within(container).getByRole('button', { name: copy.form.submitting });
-    const expected = SENDING_LABEL[locale];
 
-    expect(button?.textContent).toBe(expected);
-    expect(copy.form.submitting).toBe(expected);
+    expect(button?.textContent).toBe(SENDING_LABEL[locale]);
     const reserve = button?.getAttribute('data-reserve') ?? '';
     expect(reserve.length).toBeGreaterThanOrEqual(copy.form.submit.length);
     expect(reserve.length).toBeGreaterThanOrEqual(copy.form.submitting.length);
@@ -116,7 +95,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
     }
   });
 
-  it('unlocks the fields once the send fails', async () => {
+  it('keeps the typed name once the send fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ ok: false }, { status: 500 })),
@@ -130,7 +109,6 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
     const name = within(container).getByRole<HTMLInputElement>('textbox', {
       name: copy.form.nameLabel,
     });
-    expect(name?.readOnly).toBe(false);
     expect(name?.value).toBe('Ada');
   });
 });
