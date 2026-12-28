@@ -147,7 +147,9 @@ for (const locale of Object.values(SITE_LOCALE)) {
     await expect.poll(scrolled, { timeout: REST_TIMEOUT_MS }).toBe(IN_THE_HERO_Y);
 
     await page.goto(cv);
+    await page.waitForLoadState('load');
     await page.goBack();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(home);
     await page.waitForLoadState('load');
     await expect.poll(scrolled, { timeout: REST_TIMEOUT_MS }).toBe(IN_THE_HERO_Y);
   });
