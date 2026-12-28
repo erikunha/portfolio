@@ -107,16 +107,31 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
       'REDUX',
       'REACT NATIVE',
       'ELECTRON',
-      'VUE.JS',
       'ANGULAR',
       'NGRX',
       'RXJS',
     ]);
   });
 
-  it('lists Nx, Stencil and micro-frontends with the web platform', () => {
-    const platform = groups.find((group) => group.items.includes('SSR'));
-    expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS', 'NX']));
+  it('lists the web platform and the CI/CD tools in the owner order', () => {
+    expect(groups.find((group) => group.items.includes('WEB COMPONENTS'))?.items).toEqual([
+      'WEB COMPONENTS',
+      'STENCIL',
+      'MICRO-FRONTENDS',
+      'NX',
+      'WCAG',
+      'PWA',
+    ]);
+    expect(groups.find((group) => group.items.includes('GITHUB ACTIONS'))?.items).toEqual([
+      'GITHUB ACTIONS',
+      'JENKINS',
+      'HUSKY',
+      'COMMITLINT',
+      'GITLEAKS',
+      'SEMGREP',
+      'CODEQL',
+      'SSH',
+    ]);
   });
 
   it('lists the ORMs with the backend and only the databases with the data group', () => {

@@ -37,7 +37,6 @@ const NOT_IN_PROMPT: Readonly<Record<string, string>> = {
   ARGOS: 'repository tool',
   BIOME: 'repository tool',
   SINON: 'test tool not named in the record',
-  PNPM: 'repository tool',
   COMMITLINT: 'repository tool',
   GITLEAKS: 'repository tool',
   SEMGREP: 'repository tool',
