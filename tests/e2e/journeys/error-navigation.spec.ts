@@ -23,6 +23,7 @@ const PHONE = VIEWPORTS.PHONE;
 const BLANK = 'about:blank';
 const TRAVERSALS_KEY = 'traversals';
 const DOCUMENTS_KEY = 'documents-seen';
+const TOLERANCE_PX = 2;
 
 type SectionKey = 'home' | 'projects' | 'shell' | 'contact';
 type Route = { surface: 'header' | 'drawer' | 'dock'; key: SectionKey; width: number };
@@ -98,11 +99,20 @@ async function crashFirstLoadOnly(page: Page): Promise<void> {
   });
   await crashOnce(page, CRASH_SURFACE.route);
   await page.addInitScript(() => {
+    const saved = window as unknown as { nativeObserve: ResizeObserver['observe'] };
     if (sessionStorage.getItem('crashed')) {
-      const saved = window as unknown as { nativeObserve: ResizeObserver['observe'] };
       ResizeObserver.prototype.observe = saved.nativeObserve;
+      return;
     }
-    sessionStorage.setItem('crashed', '1');
+    const armed = ResizeObserver.prototype.observe;
+    ResizeObserver.prototype.observe = function observe(target, options) {
+      try {
+        armed.call(this, target, options);
+      } catch (failure) {
+        sessionStorage.setItem('crashed', '1');
+        throw failure;
+      }
+    };
   });
 }
 
@@ -259,6 +269,40 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
     await expect(heading(page)).toBeVisible();
   });
 });
+
+function distanceFromMark(node: Element): number {
+  const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const margin = Number.parseFloat(getComputedStyle(node).scrollMarginTop);
+  return Math.abs(node.getBoundingClientRect().top - padding - margin);
+}
+
+for (const locale of Object.values(SITE_LOCALE)) {
+  for (const surface of Object.values(CRASH_SURFACE)) {
+    for (const viewport of [PHONE, DESKTOP]) {
+      for (const id of [SECTION_ID.projects, SECTION_ID.guitar]) {
+        test(`try again lands on ${id} from the address, ${surface} crash, ${locale} at ${viewport.width}px`, {
+          tag: '@cross-browser',
+        }, async ({ page }) => {
+          await freezeMotion(page);
+          await page.setViewportSize(viewport);
+          await crashOnce(page, surface);
+          await page.goto(sectionPath(locale, id));
+
+          await page.locator('.err-sentence button').click();
+
+          const section = page.locator(`#${id}`);
+          await expect(section).toBeFocused();
+          await expect
+            .poll(() => section.evaluate(distanceFromMark), {
+              message: 'the section is on its mark',
+            })
+            .toBeLessThanOrEqual(TOLERANCE_PX);
+          await expect(section).toBeInViewport();
+        });
+      }
+    }
+  }
+}
 
 for (const locale of Object.values(SITE_LOCALE)) {
   for (const [screen, open] of Object.entries(ERROR_SCREENS)) {

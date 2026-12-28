@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MAIN_CONTENT_ID } from '@/components/PageMain';
 import { jumpTarget, jumpToSection } from './sectionScroll';
 
@@ -13,8 +13,20 @@ const PAST_AIM = 6000;
 const PADDING = 57;
 const MARGIN = 4;
 const CORRECTION_TIMEOUT_PAST_MS = 5000;
+const MID_SCROLL_PAUSE_MS = 600;
+const REST_PAST_MS = 200;
 
 let scrollIntoView: ReturnType<typeof vi.fn>;
+
+function takeAwayScrollEnd() {
+  let owner: object | null = window;
+  while (owner && !Object.hasOwn(owner, 'onscrollend')) owner = Object.getPrototypeOf(owner);
+  if (!owner) return () => undefined;
+  const holder = owner;
+  const kept = Object.getOwnPropertyDescriptor(holder, 'onscrollend') as PropertyDescriptor;
+  Reflect.deleteProperty(holder, 'onscrollend');
+  return () => void Object.defineProperty(holder, 'onscrollend', kept);
+}
 
 function mount() {
   document.body.innerHTML = `<main id="${MAIN_CONTENT_ID}" tabindex="-1"><section id="${SECTION}" tabindex="-1"></section><section id="${OTHER_SECTION}" tabindex="-1"></section></main>`;
@@ -40,6 +52,11 @@ function jumpFromTopTo(id: string, top: number) {
 
 function scrollEnds() {
   window.dispatchEvent(new Event('scrollend'));
+}
+
+function pageScrolls(position: number) {
+  scrollTo(position);
+  window.dispatchEvent(new Event('scroll'));
 }
 
 describe('sectionScroll', () => {
@@ -202,6 +219,33 @@ describe('sectionScroll', () => {
     jumpToSection(SECTION);
     jumpToSection('bio');
     scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('without scrollend, aligns once the page rests on the aim', () => {
+    onTestFinished(takeAwayScrollEnd());
+    vi.useFakeTimers();
+    jumpFromTopTo(SECTION, AIM);
+
+    pageScrolls(SHORT_OF_AIM);
+    vi.advanceTimersByTime(MID_SCROLL_PAUSE_MS);
+    pageScrolls(AIM);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(REST_PAST_MS);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('without scrollend, leaves a reader who took over where they are', () => {
+    onTestFinished(takeAwayScrollEnd());
+    vi.useFakeTimers();
+    jumpFromTopTo(SECTION, AIM);
+
+    pageScrolls(AIM);
+    window.dispatchEvent(new Event('wheel'));
+    pageScrolls(PAST_AIM);
+    vi.advanceTimersByTime(REST_PAST_MS);
+
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });
