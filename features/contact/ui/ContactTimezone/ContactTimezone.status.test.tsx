@@ -153,7 +153,7 @@ describe('ContactTimezone location and overlap', () => {
     renderAt(ONLINE_INSTANT, 'Etc/GMT-3');
 
     expect(document.querySelectorAll('.ctz-pin')).toHaveLength(1);
-    expect(screen.queryByTestId('ctz-label-you')).toBeNull();
+    expect(() => testId('ctz-label-you')).toThrow();
     expect(screen.getByText('18:00:00')).toBeInTheDocument();
   });
 

@@ -16,6 +16,8 @@ const options = () => screen.queryAllByRole('option');
 const gaps = () => options().map((row) => row.textContent?.match(/[+-]?[\d:]+ h$/)?.[0]);
 const useButton = () => screen.queryByRole('button', { name: /^use/ });
 const pane = () => useButton()?.parentElement?.textContent;
+const marked = (text: string) => screen.getByText(text, { selector: 'mark' });
+const previewing = () => testId('contact-timezone').hasAttribute('data-preview');
 const back = () => screen.queryByRole('button', { name: /back to the detected zone/i });
 
 describe('time zone line', () => {
@@ -61,14 +63,14 @@ describe('time zone preview', () => {
     expect(clocks()).not.toBe(before);
     expect(line()).toMatch(/^Preview: \w+\/\w+/);
     expect(under()).toMatch(new RegExp(`^${city} / `));
-    expect(testId('contact-timezone').hasAttribute('data-preview')).toBe(true);
+    expect(previewing()).toBe(true);
 
     await user.keyboard('{Escape}');
 
     expect(clocks()).toBe(before);
     expect(line()).toBe('Time zone: Europe/Berlin');
     expect(under()).toBe('auto-detected');
-    expect(testId('contact-timezone').hasAttribute('data-preview')).toBe(false);
+    expect(previewing()).toBe(false);
   });
 
   it('previews the first match while typing and restores on leaving', async () => {
@@ -174,7 +176,7 @@ describe('time zone list', () => {
       await user.type(input(), city);
 
       const shared = Number(pane()?.match(/(\d+) h in common/)?.[1]);
-      const lit = useButton()?.parentElement?.querySelectorAll('[data-on="true"]');
+      const lit = useButton()?.parentElement?.innerHTML.match(/data-on="true"/g);
       expect(shared).toBeGreaterThan(0);
       expect(lit).toHaveLength(shared);
     },
@@ -187,7 +189,7 @@ describe('time zone list', () => {
     await user.type(input(), 'tokyo');
 
     expect(options().map((row) => row.textContent)).toEqual(['Tokyo Japan+12 h']);
-    expect(screen.getByText('Tokyo', { selector: 'mark' })).toBeTruthy();
+    expect(marked('Tokyo')).toBeTruthy();
   });
 
   it('marks the start of a name typed without its accent', async () => {
@@ -196,7 +198,7 @@ describe('time zone list', () => {
 
     await type(user, 'sao pa');
 
-    expect(screen.getByText('São Pa', { selector: 'mark' })).toBeTruthy();
+    expect(marked('São Pa')).toBeTruthy();
   });
 
   it('closes on Enter without choosing when nothing was typed or moved', async () => {
