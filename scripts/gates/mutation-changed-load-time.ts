@@ -15,6 +15,7 @@ const ROOT_ALIAS = '@/';
 const RESOLVED_SUFFIXES = ['', '.ts', '.tsx', '/index.ts'];
 const MUTANT_SWITCH = /^stry(?:MutAct|Cov)_/;
 const STATIC_ACTIVATION = 'static';
+const REPORTED_STACK_LINES = 6;
 
 type Hits = Record<string, number>;
 
@@ -29,7 +30,26 @@ interface MutantRunOptions {
   mutantActivation: string;
 }
 
-interface Runner {
+interface VitestContext {
+  state: { errorsSet: Set<unknown> };
+  start(files?: string[]): Promise<unknown>;
+}
+
+interface ReportedError {
+  name?: string;
+  message?: string;
+  stack?: string;
+  type?: string;
+  VITEST_TEST_PATH?: string;
+  VITEST_TEST_NAME?: string;
+}
+
+interface Initialised {
+  ctx?: VitestContext;
+  init(): Promise<void>;
+}
+
+interface Runner extends Initialised {
   dryRun(options: { files?: string[] }): Promise<DryRunResult>;
   mutantRun(options: MutantRunOptions): Promise<unknown>;
 }
@@ -110,10 +130,42 @@ function assignImporters({ tests = [], mutantCoverage }: DryRunResult, files: re
   }
 }
 
+function readableError(error: unknown): unknown {
+  if (error instanceof Error || typeof error !== 'object' || error === null) return error;
+  const { name = 'Error', message = '', stack = '', ...origin }: ReportedError = error;
+  const { type = 'Unhandled error', VITEST_TEST_PATH: path, VITEST_TEST_NAME: test } = origin;
+  const during = test ? `, test "${test}"` : '';
+  const readable = new Error(`${message} [${type} in ${path ?? 'an unknown file'}${during}]`);
+  readable.name = name;
+  readable.stack = stack.split('\n').slice(0, REPORTED_STACK_LINES).join('\n');
+  return readable;
+}
+
+export function withReadableErrors(runner: Initialised) {
+  const init = runner.init.bind(runner);
+  runner.init = async () => {
+    await init();
+    const { ctx } = runner;
+    if (!ctx) return;
+    const start = ctx.start.bind(ctx);
+    ctx.start = async (files) => {
+      try {
+        return await start(files);
+      } finally {
+        const { errorsSet } = ctx.state;
+        const reported = [...errorsSet].map(readableError);
+        errorsSet.clear();
+        for (const error of reported) errorsSet.add(error);
+      }
+    };
+  };
+}
+
 const [vitest] = vitestPlugins as unknown as [RunnerPlugin];
 
 function loadTimeRunner(injector: unknown): Runner {
   const runner = vitest.factory(injector);
+  withReadableErrors(runner);
   const dryRun = runner.dryRun.bind(runner);
   const mutantRun = runner.mutantRun.bind(runner);
   const loadTime = new Map<string, Set<string>>();
