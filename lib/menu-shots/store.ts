@@ -46,7 +46,7 @@ export function shotAssetName({ locale, size, kind, file }: ShotAddress): string
   return shotAsset(locale, size, kind, section.id);
 }
 
-export const isLocalStore = () => localStore() !== undefined;
+export const isLocalStore = () => Boolean(localStore());
 
 const localStore = () =>
   // biome-ignore lint/style/noProcessEnv: a local preview switch and the platform flag that turns it off are not application configuration
