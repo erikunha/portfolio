@@ -136,9 +136,7 @@ const KEPT_TERMS = {
     prompt injection
     MASTER
     2-BUSS
-    STEREO OUT
     CH
-    GTR
     FOH
     IEM
     FX
@@ -154,13 +152,8 @@ const KEPT_TERMS = {
     ROOM
     REV
     BOOST
-    TAPE DLY
-    TAPE SAT
-    SSL BUSS
     PULTEC
-    OD KLON
     Bash
-    HX Stomp XL
     Vercel AI SDK
     SQLite
     React Testing Library
@@ -365,6 +358,10 @@ const KEPT_TERMS = {
     stack
     id
     DESIGN_SYSTEM
+    DRIVE
+    DELAY
+    SSL
+    TAPE
     esc
     ref
     host
