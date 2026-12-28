@@ -6,6 +6,16 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const VIEWPORT_HEIGHT = 900;
 const PHONES = [WIDTH.PHONE_NARROW, WIDTH.PHONE];
+const FOLDED_PHONE_PX = 344;
+const SMALL_ANDROID_PHONE_PX = 350;
+const TOUCH_WIDTHS = [
+  WIDTH.PHONE_NARROW,
+  FOLDED_PHONE_PX,
+  SMALL_ANDROID_PHONE_PX,
+  WIDTH.PHONE_ANDROID,
+  WIDTH.PHONE_COMPACT,
+  WIDTH.PHONE,
+];
 const WIDTHS = [...PHONES, WIDTH.TABLET, WIDTH.DESKTOP, WIDTH.DESKTOP_FULL_HD];
 const PAGES = [
   { path: '/', locale: SITE_LOCALE.en },
@@ -19,7 +29,7 @@ const terminalTexts = (locale: (typeof PAGES)[number]['locale']) =>
     .map((line) => line.replaceAll('**', ''));
 
 for (const { name, touch, widths } of [
-  { name: 'a phone', touch: true, widths: PHONES },
+  { name: 'a phone', touch: true, widths: TOUCH_WIDTHS },
   { name: 'a window', touch: false, widths: WIDTHS },
 ]) {
   test.describe(`the guitar section labels on ${name} @cross-browser`, () => {
