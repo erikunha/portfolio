@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KNOWN_ZONES } from '@/content/world-map';
 import {
   detectTimeZone,
   ERIK_TIME_ZONE,
   FALLBACK_TIME_ZONE,
   formatClock,
   formatUtcOffset,
-  supportedZones,
   wallTime,
   zoneGeo,
   zoneOffsetMinutes,
@@ -122,29 +120,6 @@ describe('zoneGeo', () => {
 
   it.each(['Mars/Olympus', 'constructor', '__proto__'])('knows no pin for %s', (zone) => {
     expect(zoneGeo(zone)).toBeNull();
-  });
-});
-
-describe('supportedZones', () => {
-  it('lists the browser zones', () => {
-    const zones = supportedZones();
-
-    expect(zones).toContain('America/Sao_Paulo');
-    expect(zones).toContain('Europe/Berlin');
-  });
-
-  it('falls back to the curated zones when the browser cannot list them', () => {
-    vi.spyOn(Intl, 'supportedValuesOf').mockImplementation(() => {
-      throw new RangeError('unsupported');
-    });
-
-    expect(supportedZones()).toEqual(Object.keys(KNOWN_ZONES));
-  });
-
-  it('falls back to the curated zones when the browser lists none', () => {
-    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue([]);
-
-    expect(supportedZones()).toEqual(Object.keys(KNOWN_ZONES));
   });
 });
 

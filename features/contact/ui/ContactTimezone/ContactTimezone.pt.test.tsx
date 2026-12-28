@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { messageStore } from '../ContactForm/messageStore';
-import { preloadCities } from './ContactTimezone.cities';
+import { preloadCities } from './ContactTimezone.cities.fake';
 import { ContactTimezone } from './ContactTimezone.client';
 
 vi.mock('@/lib/timezone/zones', async (importOriginal) => ({

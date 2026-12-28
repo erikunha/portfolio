@@ -6,7 +6,7 @@ export const CITY_FILE_TIMEOUT_MS = 10_000;
 const pending = new Map<PlaceLanguage, Promise<PlaceFile>>();
 const loaded = new Map<PlaceLanguage, PlaceFile>();
 
-export const loadedCities = (language: PlaceLanguage) => loaded.get(language) ?? null;
+const loadedCities = (language: PlaceLanguage) => loaded.get(language) ?? null;
 
 function isPlaceWire(value: unknown): value is PlaceWire {
   if (typeof value !== 'object' || value === null) return false;
@@ -29,7 +29,7 @@ async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
   }
 }
 
-export function loadCities(language: PlaceLanguage): Promise<PlaceFile> {
+function loadCities(language: PlaceLanguage): Promise<PlaceFile> {
   const shared = pending.get(language);
   if (shared !== undefined) return shared;
   const next = fetchCities(language).catch((error: unknown) => {
@@ -40,7 +40,13 @@ export function loadCities(language: PlaceLanguage): Promise<PlaceFile> {
   return next;
 }
 
-export function forgetCities(): void {
+function forgetCities(): void {
   pending.clear();
   loaded.clear();
 }
+
+export const cityStore = {
+  load: loadCities,
+  loaded: loadedCities,
+  forget: forgetCities,
+};

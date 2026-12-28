@@ -71,19 +71,6 @@ export function zoneGeo(timeZone: string) {
   return key && Object.hasOwn(KNOWN_ZONES, key) ? (KNOWN_ZONES[key] ?? null) : null;
 }
 
-function listBrowserZones(): string[] {
-  try {
-    return Intl.supportedValuesOf('timeZone');
-  } catch {
-    return [];
-  }
-}
-
-export function supportedZones(): readonly string[] {
-  const zones = listBrowserZones();
-  return zones.length > 0 ? zones : Object.keys(KNOWN_ZONES);
-}
-
 export function detectTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TIME_ZONE;

@@ -6,7 +6,7 @@ import {
   type IntersectionObserverStub,
   installIntersectionObserver,
 } from '@/tests/support/intersection-observer';
-import { preloadCities } from './ContactTimezone.cities';
+import { preloadCities } from './ContactTimezone.cities.fake';
 import { ContactTimezoneLazy } from './ContactTimezoneLazy.client';
 
 beforeEach(preloadCities);

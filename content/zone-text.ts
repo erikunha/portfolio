@@ -9,9 +9,6 @@ const PLAIN_LETTERS: Readonly<Record<string, string>> = {
   đ: 'd',
 };
 
-export const identifierCity = (timeZone: string) =>
-  timeZone.slice(timeZone.lastIndexOf('/') + 1).replaceAll('_', ' ');
-
 export const foldSearchText = (text: string) =>
   text
     .normalize('NFD')

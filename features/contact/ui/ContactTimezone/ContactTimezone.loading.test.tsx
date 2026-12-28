@@ -1,19 +1,18 @@
 import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupUser } from '@/tests/support/user';
-import { cityFile } from './ContactTimezone.cities';
+import { cityFile } from './ContactTimezone.cities.fake';
 import { copy, input, ONLINE_INSTANT, renderAt } from './ContactTimezone.setup';
-import { forgetCities } from './load-cities';
+import { cityStore } from './load-cities';
 
-const popup = () => document.querySelector<HTMLElement>('.ctz-popup');
 const elapse = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+const announcesLoading = () =>
+  screen.getAllByRole('status').some((status) => status.textContent === copy.search.loading);
 
-function answerAfter(milliseconds: number) {
-  vi.stubGlobal(
-    'fetch',
-    () =>
-      new Promise<Response>((resolve) => setTimeout(() => resolve(cityFile('en')), milliseconds)),
-  );
+function holdAnswer() {
+  const { promise: held, resolve } = Promise.withResolvers<Response>();
+  vi.stubGlobal('fetch', () => held);
+  return () => act(async () => resolve(cityFile('en')));
 }
 
 async function openList() {
@@ -25,42 +24,42 @@ async function openList() {
 }
 
 beforeEach(() => {
-  forgetCities();
+  cityStore.forget();
 });
 
 describe('ContactTimezone while the city list is on its way', () => {
   it('says it is loading only once the answer takes 300 ms', async () => {
-    answerAfter(5000);
+    holdAnswer();
     await openList();
 
     await elapse(299);
-    expect(popup()?.hidden).toBe(true);
+    expect(announcesLoading()).toBe(false);
 
     await elapse(1);
-    expect(popup()?.hidden).toBe(false);
-    expect(popup()?.textContent).toContain(copy.search.loading);
+    expect(announcesLoading()).toBe(true);
   });
 
   it('never says it is loading when the answer comes sooner', async () => {
-    answerAfter(200);
+    const answer = holdAnswer();
     await openList();
 
     await elapse(200);
+    await answer();
     await elapse(400);
 
-    expect(popup()?.textContent).not.toContain(copy.search.loading);
+    expect(announcesLoading()).toBe(false);
     expect(screen.queryAllByRole('option')).not.toHaveLength(0);
   });
 
   it('keeps the typed text and picks nothing on Enter before the list arrives', async () => {
-    answerAfter(5000);
+    const answer = holdAnswer();
     const user = await openList();
     await user.type(input(), 'tokyo');
 
     await user.keyboard('{Enter}');
     expect((input() as HTMLInputElement).value).toBe('tokyo');
 
-    await elapse(5000);
+    await answer();
     expect((input() as HTMLInputElement).value).toBe('tokyo');
     expect(screen.getByRole('option', { name: /Tokyo/ })).toBeTruthy();
   });

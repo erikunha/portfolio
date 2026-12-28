@@ -5,7 +5,7 @@ import { contactCopy } from '@/content/contact-copy';
 import { profile, profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
-import { preloadCities } from '../ContactTimezone/ContactTimezone.cities';
+import { preloadCities } from '../ContactTimezone/ContactTimezone.cities.fake';
 import { ContactSection } from './ContactSection';
 
 beforeEach(preloadCities);

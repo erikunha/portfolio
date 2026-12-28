@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/place-lookup';
-import { loadCities, loadedCities } from './load-cities';
+import { cityStore } from './load-cities';
 
 export function useCities(language: PlaceLanguage, wanted: boolean) {
-  const [file, setFile] = useState<PlaceFile | null>(() => loadedCities(language));
+  const [file, setFile] = useState<PlaceFile | null>(() => cityStore.loaded(language));
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
     setFailed(false);
-    loadCities(language).then(setFile, () => setFailed(true));
+    cityStore.load(language).then(setFile, () => setFailed(true));
   }, [language]);
 
   useEffect(() => {

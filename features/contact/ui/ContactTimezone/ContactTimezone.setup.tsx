@@ -4,7 +4,7 @@ import { fire } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { messageStore } from '../ContactForm/messageStore';
-import { preloadCities } from './ContactTimezone.cities';
+import { preloadCities } from './ContactTimezone.cities.fake';
 import { ContactTimezone } from './ContactTimezone.client';
 
 const detected = vi.hoisted(() => ({ zone: 'Europe/Berlin' }));
