@@ -1,5 +1,7 @@
 import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/place-lookup';
 import { decodePlaces, type PlaceWire } from '@/lib/timezone/place-wire';
+import { usablePlaces } from '@/lib/timezone/usable-places';
+import { zoneOffsetMinutes } from '@/lib/timezone/zones';
 
 export const CITY_FILE_TIMEOUT_MS = 10_000;
 
@@ -13,6 +15,15 @@ function isPlaceWire(value: unknown): value is PlaceWire {
   return typeof (value as Record<string, unknown>).names === 'string';
 }
 
+function browserKnows(zone: string): boolean {
+  try {
+    zoneOffsetMinutes(zone, new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), CITY_FILE_TIMEOUT_MS);
@@ -21,7 +32,7 @@ async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
     if (!response.ok) throw new Error(`city file answered ${response.status}`);
     const file: unknown = await response.json();
     if (!isPlaceWire(file)) throw new Error('city file cannot be read');
-    const places = decodePlaces(file);
+    const places = usablePlaces(decodePlaces(file), browserKnows);
     loaded.set(language, places);
     return places;
   } finally {
