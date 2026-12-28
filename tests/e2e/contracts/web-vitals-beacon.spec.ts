@@ -10,7 +10,7 @@ const CHUNK_MARKER = 'interactionId';
 const SCRIPT_ROUTE = '**/_next/static/**/*.js*';
 const LEAVE_TARGET = '/robots.txt';
 const HANDED_OVER_KEY = 'e2e-vitals-handed-over';
-const SLOW_CLICK_MS = 600;
+const SLOWER_BY_MS = 600;
 const CLIENT_PATH = '/links/en';
 
 async function presentAsPerson(page: Page): Promise<void> {
@@ -75,10 +75,14 @@ async function waitForDelivery(page: Page, entryType: string): Promise<void> {
   );
 }
 
-async function loadWithReporter(page: Page): Promise<void> {
+async function loadWithReporter(page: Page): Promise<() => Promise<void>> {
   await presentAsPerson(page);
   await recordHandedOverPayloads(page);
-  await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
+  let answered = 0;
+  await page.route(VITALS_ROUTE, async (route) => {
+    await route.fulfill({ status: 200, json: { ok: true } });
+    answered += 1;
+  });
   const release = await holdReportingChunk(page);
   try {
     await gotoSettled(page, '/');
@@ -88,6 +92,10 @@ async function loadWithReporter(page: Page): Promise<void> {
     release();
   }
   await waitForDelivery(page, 'largest-contentful-paint');
+  return async () => {
+    const sent = (await handedOverPayloads(page)).length;
+    await expect.poll(() => answered, { timeout: POLL_TIMEOUT_MS }).toBe(sent);
+  };
 }
 
 async function handedOverPayloads(page: Page): Promise<VitalsPost['body'][]> {
@@ -230,7 +238,7 @@ test.describe('field vitals beacon', () => {
   test('sends a slower INP again under the same id after the visitor returns @cross-browser', async ({
     page,
   }) => {
-    await loadWithReporter(page);
+    const everyBeaconAnswered = await loadWithReporter(page);
     await page.mouse.click(5, 5);
     await waitForDelivery(page, 'first-input');
     await expect
@@ -239,29 +247,32 @@ test.describe('field vitals beacon', () => {
       })
       .toBe(1);
 
+    const [early] = await handedOverAfterHide(page, 'INP');
+    const slowMs = Number(early?.value) + SLOWER_BY_MS;
     await page.evaluate((ms) => {
       document.addEventListener('click', () => {
         const end = performance.now() + ms;
         while (performance.now() < end);
       });
-    }, SLOW_CLICK_MS);
+    }, slowMs);
     await page.mouse.click(5, 5);
     await expect
       .poll(async () => Number((await handedOverAfterHide(page, 'INP')).at(-1)?.value), {
         timeout: POLL_TIMEOUT_MS,
       })
-      .toBeGreaterThanOrEqual(SLOW_CLICK_MS);
+      .toBeGreaterThanOrEqual(slowMs);
 
     const [first, ...updates] = await handedOverAfterHide(page, 'INP');
     expect(updates.length).toBeGreaterThan(0);
     expect(first?.id).toMatch(/^\d{13}$/);
     expect(updates.map(({ id }) => id)).toEqual(updates.map(() => first?.id));
+    await everyBeaconAnswered();
   });
 
   test('names the measured page for an LCP sent after a client navigation @cross-browser', async ({
     page,
   }) => {
-    await loadWithReporter(page);
+    const everyBeaconAnswered = await loadWithReporter(page);
     await page.evaluate((path) => window.history.pushState({}, '', path), CLIENT_PATH);
 
     await expect
@@ -273,6 +284,7 @@ test.describe('field vitals beacon', () => {
         { timeout: POLL_TIMEOUT_MS },
       )
       .toEqual(['/']);
+    await everyBeaconAnswered();
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {
