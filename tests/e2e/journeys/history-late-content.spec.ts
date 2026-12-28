@@ -9,7 +9,7 @@ const ADDRESSED = SECTION_ID.projects;
 const LEFT_AT = SECTION_ID.career;
 const WAITING_SHELL = '[data-testid="shell-loading"]';
 const REVEAL = 'bound $RV';
-const HELD_AFTER_LOAD_MS = 600;
+const HELD_AFTER_LOAD_MS = 1500;
 const STILL_FRAMES = 30;
 const TOLERANCE_PX = 2;
 const READER_MOVES_PX = 300;
@@ -78,6 +78,7 @@ test('content that arrives after Forward leaves a reader who moved alone', {
     window.scrollBy({ top: by, behavior: 'instant' });
     return window.scrollY;
   }, READER_MOVES_PX);
+  await expect(page.locator(WAITING_SHELL)).toHaveCount(1);
 
   await expect(page.locator(WAITING_SHELL)).toHaveCount(0);
   await settleFrames(page, STILL_FRAMES);

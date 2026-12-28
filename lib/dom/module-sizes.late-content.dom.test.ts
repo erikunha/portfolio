@@ -3,6 +3,7 @@ import { keepModuleSizesScript } from './module-sizes';
 
 const WIDTH = 1280;
 const ENTRY = 'entry-1';
+const PLACE = `erik.module-sizes:${WIDTH}/ ${ENTRY}`;
 const SAVED_TOP = 57;
 const LATE_CONTENT_MS = 3000;
 
@@ -55,16 +56,18 @@ describe('a restored position while streamed content is still on its way', () =>
       },
     );
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'back_forward' } as never]);
-    document.body.innerHTML = '<section id="sec-git-log"></section>';
+    document.body.innerHTML = '<main><section id="sec-git-log"></section></main>';
     vi.spyOn(
       document.getElementById('sec-git-log') as HTMLElement,
       'getBoundingClientRect',
     ).mockImplementation(() => ({ top: topOnScreen() }) as DOMRect);
+    vi.spyOn(
+      document.getElementById('sec-git-log') as HTMLElement,
+      'getClientRects',
+    ).mockReturnValue([{}] as unknown as DOMRectList);
+    vi.stubGlobal('innerHeight', 720);
     history.scrollRestoration = 'auto';
-    sessionStorage.setItem(
-      `erik.module-sizes:${WIDTH}/ ${ENTRY}`,
-      JSON.stringify(['sec-git-log', SAVED_TOP, 6557]),
-    );
+    sessionStorage.setItem(PLACE, JSON.stringify(['sec-git-log', SAVED_TOP, 6557]));
   });
 
   afterEach(() => {
@@ -123,6 +126,39 @@ describe('a restored position while streamed content is still on its way', () =>
     resized();
 
     expect(y).toBe(kept);
+    expect(history.scrollRestoration).toBe('auto');
+  });
+
+  it('keeps watching when the browser itself corrected the first change', () => {
+    const first = pendingContent();
+    const last = pendingContent();
+    returnToThePage();
+
+    first.remove();
+    sectionY -= 40;
+    setScroll(y - 40);
+    resized();
+    expect(history.scrollRestoration).toBe('manual');
+    last.remove();
+    sectionY -= 7;
+    resized();
+
+    expect(topOnScreen()).toBe(SAVED_TOP);
+    expect(history.scrollRestoration).toBe('auto');
+  });
+
+  it('saves the place of a reader who leaves while content is still on its way', () => {
+    pendingContent();
+    returnToThePage();
+    setScroll(y - 100);
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(JSON.parse(sessionStorage.getItem(PLACE) ?? '')).toEqual([
+      'sec-git-log',
+      SAVED_TOP + 100,
+      y,
+    ]);
     expect(history.scrollRestoration).toBe('auto');
   });
 
