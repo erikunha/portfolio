@@ -1,25 +1,14 @@
-@property --root-size {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
 @layer base {
   :root {
-    --root-size: 1em;
     --separator-glyph: "·";
     --topbar-height: calc(var(--spacing-target) + var(--border-width));
     --position-line-thickness: var(--spacing-hair);
     --icon-menu: calc(var(--spacing-target) / var(--phi) / var(--phi));
-    --step-gain: 10000;
-    --step-edge: 0.03125rem;
-    --bars-stack-below: calc(16.5 * var(--root-size) - var(--step-edge));
-    --bars-stacked: calc((var(--bars-stack-below) - 100vw) * var(--step-gain));
-    --mobile-bars-height: clamp(0px, -1 * var(--bars-stacked), 5.875 * var(--root-size));
-    --dock-height: clamp(4.5 * var(--root-size), var(--bars-stacked), 8 * var(--root-size));
+    --mobile-bars-height: 5.875rem;
+    --dock-height: 4.5rem;
     --dock-clearance: var(--dock-height);
-    --to-top-size: calc(2.75 * var(--root-size));
-    --to-top-inset: calc(0.5 * var(--root-size));
+    --to-top-size: var(--spacing-target);
+    --to-top-inset: var(--spacing-2);
     --to-top-reach: calc(var(--to-top-inset) + var(--to-top-size));
     --dock-chrome: var(--dock-clearance);
     --dock-room: calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));

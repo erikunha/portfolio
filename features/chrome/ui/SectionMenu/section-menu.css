@@ -759,6 +759,11 @@
       border: var(--border-width) solid CanvasText;
     }
 
+    .section-menu .nav-item {
+      border: var(--border-width) solid CanvasText;
+    }
+
+    .section-menu .nav-item[aria-current],
     .wm-clip[data-on],
     .menu-lang button[aria-pressed="true"] {
       border: var(--spacing-hair) solid Highlight;

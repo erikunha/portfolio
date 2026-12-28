@@ -314,7 +314,8 @@ async function plan(view: View, size: ShotSize) {
   return { sheets: [...sheets.values()], heights: wide ?? narrow };
 }
 
-type Run = { blank: Page; result: Capture; patience: Patience };
+type Run = { blank: Page; result: Capture; patience: Patience; sections: readonly string[] };
+type Options = { pause?: Patience['pause']; sections?: readonly string[] };
 type Visit = { page: Page; view: View; size: ShotSize; id: string; viewport: number };
 
 async function photograph(
@@ -365,7 +366,7 @@ async function captureView(view: View, size: ShotSize, run: Run) {
   for (const sheet of sheets) {
     const { context, page } = await openPage(view, size, sheet);
     try {
-      for (const id of sheet.ids) {
+      for (const id of sheet.ids.filter((one) => run.sections.includes(one))) {
         await visitSection({ page, view, size, id, viewport: sheet.viewport }, run);
       }
     } finally {
@@ -377,7 +378,10 @@ async function captureView(view: View, size: ShotSize, run: Run) {
 export async function captureShots(
   browser: Browser,
   baseUrl: string,
-  pause: Patience['pause'] = () => sleep(UNAVAILABLE_PAUSE_MS),
+  {
+    pause = () => sleep(UNAVAILABLE_PAUSE_MS),
+    sections = SECTION_REGISTRY.map(({ id }) => id),
+  }: Options = {},
 ): Promise<Capture> {
   const result: Capture = {
     shots: [],
@@ -390,7 +394,7 @@ export async function captureShots(
   try {
     for (const locale of SITE_LOCALES) {
       for (const size of SHOT_SIZES) {
-        const run = { blank, result, patience };
+        const run = { blank, result, patience, sections };
         await captureView({ browser, baseUrl, locale }, size, run);
       }
     }

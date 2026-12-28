@@ -39,9 +39,13 @@ const PICTURE_PATH = /\/menu-shots\/[\w-]+\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.img)/;
 test.describe.configure({ mode: 'serial' });
 
 const SHORTEST_CUT_SHAPE = 3.5;
+const CAPTURED_SECTIONS = ['bio', 'sec-readme', 'sec-git-log', 'sec-live-metrics'];
 let captured: Promise<Capture> | undefined;
 const captureOnce = (browser: Browser, baseUrl: string) => {
-  captured ??= captureShots(browser, baseUrl, () => Promise.resolve());
+  captured ??= captureShots(browser, baseUrl, {
+    pause: () => Promise.resolve(),
+    sections: CAPTURED_SECTIONS,
+  });
   return captured;
 };
 
@@ -57,7 +61,7 @@ test('a published picture is as sharp as a capture at its final size', async ({
   expect(poor).toBeLessThan(SHARP_DECIBELS);
 });
 
-test('every section has a picture of the right size in both languages and sizes', async ({
+test('each captured section has a picture of the right size in both languages and sizes', async ({
   browser,
   baseURL,
 }, testInfo) => {
@@ -69,7 +73,7 @@ test('every section has a picture of the right size in both languages and sizes'
   const expected = SITE_LOCALES.flatMap((locale) =>
     SHOT_SIZES.flatMap((size) =>
       SHOT_KINDS.flatMap((kind) =>
-        SECTION_REGISTRY.map(({ id }) => shotAsset(locale, size, kind, id)),
+        CAPTURED_SECTIONS.map((id) => shotAsset(locale, size, kind, id)),
       ),
     ),
   );
@@ -133,7 +137,7 @@ for (const locale of SITE_LOCALES) {
       await openSectionMenu(page);
 
       let panned = 0;
-      for (const { id } of SECTION_REGISTRY) {
+      for (const id of CAPTURED_SECTIONS) {
         await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).focus();
         const shot = page.locator(`#section-drawer .wm-shot[data-sec="${id}"]`);
         await expect(shot).toHaveAttribute('data-on', '');

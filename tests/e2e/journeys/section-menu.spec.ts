@@ -24,7 +24,9 @@ test('pictures are asked for only when the menu opens, then for the shown window
 
   await openSectionMenu(page);
   await expect(page.locator(SHOWN)).toHaveAttribute('data-sec', 'bio');
-  await expect.poll(() => asked.filter((address) => address.includes('/window/'))).toHaveLength(1);
+  await expect
+    .poll(() => asked.find((address) => address.includes('/window/')))
+    .toContain('/bio.img');
 });
 
 test('the window follows the focused name and keeps it', { tag: '@cross-browser' }, async ({

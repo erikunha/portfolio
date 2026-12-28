@@ -34,7 +34,7 @@ export function menuViewMarkup(
   const shots = each(({ id, label, href }, marks) => {
     const phone = windowShot({ prefix, locale }, id, 'phone');
     const desktop = windowShot({ prefix, locale }, id, 'desktop');
-    return `<a class="wm-shot" href="${href}" tabindex="-1" ${marks}><span class="wm-chrome"><span class="wm-name">${text(label)}</span><span class="wm-path">${href}</span></span><span class="wm-screen"><span class="wm-wait" aria-hidden="true">${text(label)}</span><picture><source media="${WIDE_WINDOW_MEDIA}" srcset="${desktop.src}" width="${desktop.width}" height="${desktop.height}"><img src="${phone.src}" width="${phone.width}" height="${phone.height}" alt="" loading="lazy" decoding="async"></picture></span></a>`;
+    return `<a class="wm-shot" href="${href}" tabindex="-1" aria-hidden="true" ${marks}><span class="wm-chrome"><span class="wm-name">${text(label)}</span><span class="wm-path">${href}</span></span><span class="wm-screen"><span class="wm-wait" aria-hidden="true">${text(label)}</span><picture><source media="${WIDE_WINDOW_MEDIA}" srcset="${desktop.src}" width="${desktop.width}" height="${desktop.height}"><img src="${phone.src}" width="${phone.width}" height="${phone.height}" alt="" loading="lazy" decoding="async"></picture></span></a>`;
   });
   const state = `<span class="wm-state"><span class="wm-state-here">${text(copy.youAreHere)}</span><span class="wm-state-preview">${text(copy.preview)}</span><span class="wm-state-tap">${text(copy.tapToGo)}</span></span>`;
   const sentence = (id: string) =>
@@ -44,7 +44,7 @@ export function menuViewMarkup(
   const lines = each(({ id }, marks) => `<span ${marks}>${text(sentence(id))}</span>`);
   const clips = each(({ id, href }, marks) => {
     const tile = stripTile({ prefix, locale }, id, 'desktop');
-    return `<a class="wm-clip" href="${href}" tabindex="-1" style="--wm-share:${tile.height}" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile.src}"><img alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
+    return `<a class="wm-clip" href="${href}" tabindex="-1" aria-hidden="true" style="--wm-share:${tile.height}" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile.src}"><img alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
   });
 
   return `<div class="wm-view">${shots}${state}</div><p class="wm-line">${lines}</p><div class="wm-strip"><p>${text(copy.wholePage)}</p><div class="wm-clips">${clips}</div></div>`;

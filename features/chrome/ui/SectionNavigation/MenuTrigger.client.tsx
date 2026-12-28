@@ -24,7 +24,7 @@ export function MenuTrigger({ className }: { className?: string }) {
       className={joinClassNames('btn', MENU_TRIGGER_CLASS, className)}
       data-variant="secondary"
       aria-label={copy.openMenu}
-      ref={(node) => node?.setAttribute('aria-expanded', `${drawerOpen}`)}
+      aria-expanded={drawerOpen}
       aria-controls={DRAWER_ID}
       aria-haspopup="dialog"
       popoverTarget={DRAWER_ID}

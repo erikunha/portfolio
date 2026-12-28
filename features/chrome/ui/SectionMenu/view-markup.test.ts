@@ -25,6 +25,12 @@ describe('menu view markup', () => {
       expect(image).toContain('loading="lazy"');
     }
   });
+
+  it('hides the picture links, which repeat the names, from assistive technology', () => {
+    const links = menuViewMarkup('en').match(/<a [^>]*>/g) ?? [];
+    expect(links).toHaveLength(SECTION_REGISTRY.length * 2);
+    for (const link of links) expect(link).toContain('aria-hidden="true"');
+  });
 });
 
 describe('the sentence about the measured section', () => {

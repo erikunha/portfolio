@@ -46,7 +46,7 @@ export function Dock() {
               key={key}
               type="button"
               aria-haspopup="dialog"
-              ref={(node) => node?.setAttribute('aria-expanded', `${drawerOpen}`)}
+              aria-expanded={drawerOpen}
               aria-controls={DRAWER_ID}
               data-current={current ? '' : undefined}
               popoverTarget={DRAWER_ID}
