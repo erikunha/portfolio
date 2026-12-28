@@ -1023,6 +1023,16 @@
     }
   }
 
+  @container ctz (max-width: 16rem) {
+    .ctz-input:placeholder-shown {
+      padding-inline-end: var(--spacing-2);
+    }
+
+    .ctz-input:placeholder-shown ~ .ctz-count {
+      display: none;
+    }
+  }
+
   .ctz-prompt[data-back] .ctz-input {
     grid-column-end: 2;
     padding-inline-end: var(--spacing-2);
