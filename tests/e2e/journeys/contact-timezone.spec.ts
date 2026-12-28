@@ -154,6 +154,29 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     expect(findings.failedRequests).toEqual([]);
   });
 
+  test('the option chosen with the arrows stays in sight inside the list', async ({ page }) => {
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    await combobox.click();
+    const options = panel.getByRole('option');
+    await expect(options).toHaveCount(8);
+
+    await combobox.press('ArrowUp');
+    await combobox.press('ArrowUp');
+
+    const chosen = panel.getByRole('option', { selected: true });
+    await expect(chosen).toHaveCount(1);
+    await expect
+      .poll(() =>
+        chosen.evaluate((option) => {
+          const list = option.parentElement?.getBoundingClientRect();
+          const box = option.getBoundingClientRect();
+          return list ? box.top >= list.top - 1 && box.bottom <= list.bottom + 1 : false;
+        }),
+      )
+      .toBe(true);
+  });
+
   test('escape closes the list and keeps the typed search out of the choice', async ({ page }) => {
     const panel = await openPanel(page);
     const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
@@ -566,7 +589,7 @@ test('loads the live clock from the keyboard and keeps the typed message', {
     timeout: ISLAND_READY_TIMEOUT_MS,
   });
   await expect(message).toHaveValue('half a sentence');
-  await expect(section.getByRole('group', { name: copy.search.listLabel })).toBeFocused();
+  await expect(section.getByRole('group', { name: copy.panelLabel })).toBeFocused();
   await expect(section.getByRole('status').filter({ hasText: copy.loaded })).toHaveCount(1);
   expect(documents).toEqual([]);
 });

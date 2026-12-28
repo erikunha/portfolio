@@ -13,8 +13,8 @@ describe('the city file of a page language', () => {
     expect(await response.text()).toContain('Alemanha');
   });
 
-  it('stays under its size limit', async () => {
-    const body = await (await get('pt')).text();
+  it.each(['en', 'pt'])('stays under its size limit in %s', async (language) => {
+    const body = await (await get(language)).text();
 
     expect(brotliCompressSync(body).byteLength).toBeLessThan(18_300);
   });

@@ -12,8 +12,8 @@ export function useCities(language: PlaceLanguage, wanted: boolean) {
   }, [language]);
 
   useEffect(() => {
-    if (wanted && !file) load();
-  }, [wanted, file, load]);
+    if (wanted && !file && !failed) load();
+  }, [wanted, file, failed, load]);
 
   useEffect(() => {
     if (!failed) return;

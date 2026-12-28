@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupUser } from '@/tests/support/user';
 import { cityFile } from './ContactTimezone.cities.fake';
-import { copy, input, ONLINE_INSTANT, renderAt } from './ContactTimezone.setup';
+import { copy, input, ONLINE_INSTANT, renderAt, setVisibility } from './ContactTimezone.setup';
 import { cityStore } from './load-cities';
 
 const elapse = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
@@ -108,6 +108,21 @@ describe('ContactTimezone while the city list is on its way', () => {
     await elapse(0);
 
     expect(document.activeElement).toBe(input());
+  });
+
+  it('keeps the retry button and its focus when the reader comes back to the tab', async () => {
+    const asked = vi.fn(() => Promise.reject(new TypeError('offline')));
+    vi.stubGlobal('fetch', asked);
+    renderAt(ONLINE_INSTANT);
+    await elapse(0);
+    act(() => screen.getByRole('button', { name: copy.location.retry }).focus());
+
+    setVisibility('hidden');
+    setVisibility('visible');
+    await elapse(0);
+
+    expect(asked).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: copy.location.retry }));
   });
 
   it('loads the list by itself when the browser comes back online', async () => {

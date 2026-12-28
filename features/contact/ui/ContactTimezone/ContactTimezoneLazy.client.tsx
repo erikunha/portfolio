@@ -50,7 +50,7 @@ export function ContactTimezoneLazy({
   );
 
   return (
-    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.search.listLabel}>
+    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.panelLabel}>
       {attempt > 0 && (
         <p role="status" className="sr-only">
           {landed === attempt && copy.loaded}

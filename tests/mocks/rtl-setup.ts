@@ -66,3 +66,5 @@ afterEach(() => {
   const seen = actWarnings.splice(0).map((message) => message.split('\n')[0]);
   throw new Error(`React state updates ran outside act(): ${seen.join(' | ')}`);
 });
+
+Element.prototype.scrollIntoView ??= () => undefined;

@@ -168,6 +168,10 @@ export function ZoneCombobox({
   const activeId =
     listed && active >= FIRST_OPTION && options[active] ? optionId(active) : undefined;
 
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
+
   return (
     <div className="ctz-combobox">
       <label className="ctz-search-label" htmlFor={inputId}>

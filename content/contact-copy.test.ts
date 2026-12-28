@@ -129,6 +129,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     pt: 'O relógio ao vivo precisa que a página seja carregada de novo. O que foi digitado e as respostas na tela não serão mantidos.',
   },
   'timezone.reload': { en: '[ LOAD THE PAGE AGAIN ]', pt: '[ CARREGAR A PÁGINA DE NOVO ]' },
+  'timezone.panelLabel': { en: 'Time zones', pt: 'Fusos horários' },
   'timezone.loaded': { en: 'The live clock loaded.', pt: 'O relógio ao vivo carregou.' },
   'timezone.rows.erik': { en: 'erik', pt: 'erik' },
   'timezone.rows.you': { en: 'you', pt: 'você' },

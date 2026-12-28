@@ -87,6 +87,7 @@ const timezoneStillFor = (locale: SiteLocale) => {
     } ${reloadLossNotice[locale]}`,
     reload: pt ? '[ CARREGAR A PÁGINA DE NOVO ]' : '[ LOAD THE PAGE AGAIN ]',
     loaded: pt ? 'O relógio ao vivo carregou.' : 'The live clock loaded.',
+    panelLabel: pt ? 'Fusos horários' : 'Time zones',
   };
 };
 
