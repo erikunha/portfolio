@@ -45,7 +45,6 @@ export function AppShell({
         {skipLabel}
       </a>
       {skipLinks}
-      <OfflineNotice copy={chrome.offline} />
       <SectionNavigationProvider chrome={chrome} locale={locale} route={route ?? null}>
         <SectionNavigation extra={drawerExtra} />
         <ErrorBoundary fallback={null}>{overlay}</ErrorBoundary>
@@ -54,6 +53,11 @@ export function AppShell({
         </div>
         <div className="mobile-only">
           <StatusBar />
+        </div>
+        <div className="offline-slot">
+          <OfflineNotice copy={chrome.offline} />
+        </div>
+        <div className="mobile-only">
           <MobileTitleBar brand={brand} />
         </div>
         <div className="app-content">{children}</div>

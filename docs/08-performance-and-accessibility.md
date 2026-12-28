@@ -124,7 +124,8 @@ There, and on a short screen such as a phone held sideways, the status bar is no
 The thresholds are lengths in `rem`, so they follow a text size set in the browser and one set on the root element.
 A browser without container queries (Safari before 16, Chrome before 105, Firefox before 110) gets none of the changes above.
 It keeps the pinned header and the one-row bottom bar at every text size, so the header menu stays on screen, while other controls can still end off screen at large text.
-Only the tighter spacing of the bottom bar on a narrow screen applies there too.
+Two changes apply there too: the tighter spacing of the bottom bar on a narrow screen, and the status bar top padding, which scales with text.
+Below the tablet width the offline notice sits under the pinned bars and covers the page; where the title bar is not pinned, the notice takes its own place in the page above the title bar and scrolls with it.
 `tests/e2e/layout/header-large-text.spec.ts` and `bars-large-text.spec.ts` hold this.
 
 Per-component behavioral a11y tests live alongside components.

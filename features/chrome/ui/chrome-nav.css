@@ -164,6 +164,10 @@
     }
   }
 
+  .offline-slot {
+    display: contents;
+  }
+
   .offline-notice {
     position: fixed;
     inset-block-start: 0;
@@ -183,8 +187,16 @@
   }
 
   @media (width < theme(--viewport-md)) {
+    .offline-slot {
+      display: block;
+      position: sticky;
+      top: clamp(-100rem, -1 * var(--bars-loose), var(--mobile-bars-rems) * 1rem);
+      z-index: var(--z-offline);
+      max-height: clamp(0px, var(--bars-loose), 100rem);
+    }
+
     .offline-notice {
-      inset-block-start: var(--mobile-bars-height);
+      position: static;
       padding-block-start: var(--spacing-2);
     }
   }
