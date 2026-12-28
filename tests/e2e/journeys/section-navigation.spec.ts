@@ -317,12 +317,12 @@ test.describe('section navigation: drawer rows', () => {
       drawer.getByRole('navigation', { name: LANGUAGE_LABEL.en }),
       'the dialog covers the header, so it carries its own language switch',
     ).toHaveCount(1);
-    await expect(drawer.getByRole('link', { name: 'VIEW_CV' })).toHaveAttribute('href', '/cv');
-    await expect(drawer.getByRole('link', { name: '30S_SUMMARY' })).toHaveAttribute(
+    await expect(drawer.getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/cv');
+    await expect(drawer.getByRole('link', { name: '30s summary' })).toHaveAttribute(
       'href',
       '/summary',
     );
-    await expect(drawer.getByRole('link', { name: 'DESIGN_SYSTEM' })).toHaveAttribute(
+    await expect(drawer.getByRole('link', { name: 'Design system' })).toHaveAttribute(
       'href',
       '/design-system',
     );

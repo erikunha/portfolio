@@ -49,6 +49,22 @@ describe('follow', () => {
     expect(windows('data-on')).toEqual(['sec-contact']);
   });
 
+  it('ends the zoom still running when the motion toggle is pressed', async () => {
+    const panel = panelWith('bio');
+    panel.insertAdjacentHTML(
+      'beforeend',
+      '<button type="button" data-motion-toggle>motion</button>',
+    );
+    const finish = vi.fn();
+    const view = panel.querySelector('.wm-view') as HTMLElement;
+    view.getAnimations = () => [{ finish } as unknown as Animation];
+    await follow(panel, SOURCE);
+
+    screen.getByRole('button', { name: 'motion', hidden: true }).click();
+
+    expect(finish).toHaveBeenCalledOnce();
+  });
+
   it('stops listening once the menu closes', async () => {
     (await follow(panelWith('bio'), SOURCE)).stop();
     focus('sec-contact');

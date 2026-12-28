@@ -288,11 +288,12 @@ const fitsWhole = (box: { width: number; height: number } | undefined) =>
   !!box &&
   box.height + 2 * SHOT_MARGIN <= (box.width + 2 * SHOT_MARGIN) * WINDOW_SHAPE * WHOLE_LIMIT;
 
-export const shotRatio = (size: ShotSize, sectionWidth: number, sectionHeight = 0) =>
-  Math.min(
-    SHOT_OUTPUT_WIDTH[size] / (sectionWidth + 2 * SHOT_MARGIN),
-    PICTURE_SIDE_LIMIT / (sectionHeight + 2 * SHOT_MARGIN),
-  );
+export function shotRatio(size: ShotSize, sectionWidth: number, sectionHeight = 0): number {
+  const across = sectionWidth + 2 * SHOT_MARGIN;
+  const tallest = sectionHeight + 2 * SHOT_MARGIN;
+  const widest = Math.floor((PICTURE_SIDE_LIMIT * across) / tallest);
+  return Math.min(SHOT_OUTPUT_WIDTH[size], widest) / across;
+}
 
 export async function captureSection(blank: Page, target: Target) {
   return shootWindow({ page: target.section.page(), blank }, target);

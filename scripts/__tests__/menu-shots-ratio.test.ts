@@ -42,6 +42,16 @@ describe('which encoding of a picture is published', () => {
   });
 });
 
+describe('a picture narrowed to stay within the longest side', () => {
+  it('is a whole number of pixels across, so its height follows its width', () => {
+    const across = 358 + 2 * SHOT_MARGIN;
+    const width = shotRatio('phone', 358, 6150) * across;
+
+    expect(width).toBeLessThan(SHOT_OUTPUT_WIDTH.phone);
+    expect(width).toBeCloseTo(Math.round(width), 6);
+  });
+});
+
 describe('where a section longer than the limit ends', () => {
   const row = (top: number) => ({ top, bottom: top + 20 });
   const rows = [row(0), row(30), row(60)];

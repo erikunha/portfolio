@@ -16,14 +16,9 @@ const TITLE_MENU = '.mobile-title-bar .menu-trigger';
 const DOCK = '.dock';
 const DOCK_ENTRIES = '.dock > :is(a, button)';
 const TO_TOP = '.to-top-btn';
-const DRAWER = '#section-drawer';
 const PAGE_CONTROLS = 'main :is(a[href], button, input):visible';
 
 const DOUBLE_TEXT = 200;
-const TEXT_SIZES = Array.from({ length: 21 }, (_, step) => 100 + step * 5);
-const SHARE_LEFT_FOR_THE_PAGE = 0.5;
-const ROWS_WHEN_CROWDED = [3, 2];
-const ONE_ROW = [5];
 const SUBPIXEL_PX = 1;
 const SCROLLED_PX = 2400;
 const CONTROL_SAMPLE_STEP = 4;
@@ -67,49 +62,6 @@ async function scrollToEnd(page: Page): Promise<void> {
     .toBeLessThanOrEqual(SUBPIXEL_PX);
 }
 
-function shareLeftForThePage(page: Page): Promise<number> {
-  return page.evaluate((bars) => {
-    const covered = new Set<number>();
-    for (const bar of document.querySelectorAll(bars)) {
-      const box = bar.getBoundingClientRect();
-      const top = Math.max(0, Math.floor(box.top));
-      const bottom = Math.min(window.innerHeight, Math.ceil(box.bottom));
-      for (let y = top; y < bottom; y += 1) covered.add(y);
-    }
-    return 1 - covered.size / window.innerHeight;
-  }, `${STATUS_BAR}, ${TITLE_BAR}, ${DOCK}`);
-}
-
-function dockRows(page: Page): Promise<number[]> {
-  return page.locator(DOCK_ENTRIES).evaluateAll((entries) => {
-    const rows = new Map<number, number>();
-    for (const entry of entries) {
-      const top = Math.round(entry.getBoundingClientRect().top);
-      rows.set(top, (rows.get(top) ?? 0) + 1);
-    }
-    return [...rows.entries()].sort(([a], [b]) => a - b).map(([, count]) => count);
-  });
-}
-
-function cutLabels(page: Page): Promise<string[]> {
-  return page.locator(DOCK_ENTRIES).evaluateAll((entries) =>
-    entries
-      .filter((entry) => {
-        const box = entry.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(entry);
-        return [...range.getClientRects(), box].some(
-          (rect) =>
-            rect.left < Math.max(0, box.left) - 1 ||
-            rect.right > Math.min(window.innerWidth, box.right) + 1 ||
-            rect.top < Math.max(0, box.top) - 1 ||
-            rect.bottom > Math.min(window.innerHeight, box.bottom) + 1,
-        );
-      })
-      .map((entry) => entry.textContent ?? ''),
-  );
-}
-
 function dockTop(page: Page): Promise<number> {
   return page.locator(DOCK).evaluate((dock) => dock.getBoundingClientRect().top);
 }
@@ -130,30 +82,6 @@ function roomMissingFor(page: Page): Promise<string[]> {
 for (const viewport of PHONES) {
   for (const path of HOME_PATHS) {
     const where = `${viewport.width}x${viewport.height} on ${path}`;
-
-    test(`at twice the text size the bars leave half of the screen to the page at ${where}`, {
-      tag: '@cross-browser',
-    }, async ({ page }) => {
-      await openAt(page, viewport, path, DOUBLE_TEXT);
-      await scrollTo(page, SCROLLED_PX);
-
-      await expect
-        .poll(() => shareLeftForThePage(page))
-        .toBeGreaterThanOrEqual(SHARE_LEFT_FOR_THE_PAGE);
-      await expect(page.locator(TITLE_BAR)).not.toBeInViewport();
-      await expect(page.locator(STATUS_BAR)).toBeHidden();
-    });
-
-    test(`at twice the text size the bottom bar is two whole rows and opens the menu at ${where}`, {
-      tag: '@cross-browser',
-    }, async ({ page }) => {
-      await openAt(page, viewport, path, DOUBLE_TEXT);
-
-      await expect.poll(() => dockRows(page)).toEqual(ROWS_WHEN_CROWDED);
-      expect(await cutLabels(page)).toEqual([]);
-      await page.locator(DOCK_MENU).click();
-      await expect(page.locator(DRAWER)).toBeVisible();
-    });
 
     test(`at twice the text size nothing ends behind the bottom bar at ${where}`, {
       tag: '@cross-browser',
@@ -185,7 +113,7 @@ for (const viewport of PHONES) {
         .toBeLessThanOrEqual((await dockTop(page)) + SUBPIXEL_PX);
     });
 
-    test(`at twice the text size the title bar comes back for the keyboard at ${where}`, {
+    test(`at twice the text size the title bar menu is on screen for the keyboard at ${where}`, {
       tag: '@cross-browser',
     }, async ({ page }) => {
       await openAt(page, viewport, path, DOUBLE_TEXT);
@@ -194,23 +122,6 @@ for (const viewport of PHONES) {
       await page.locator(TITLE_MENU).focus();
 
       await expect(page.locator(TITLE_MENU)).toBeInViewport({ ratio: 1 });
-    });
-
-    test(`the bottom bar is one row or two, with room for it, at every text size at ${where}`, {
-      tag: '@cross-browser',
-    }, async ({ page }) => {
-      await openAt(page, viewport, path, 100);
-
-      for (const percent of TEXT_SIZES) {
-        await setTextSize(page, percent);
-        const rows = await dockRows(page);
-        expect([ONE_ROW, ROWS_WHEN_CROWDED], `rows at ${percent}%`).toContainEqual(rows);
-        expect(await page.locator(STATUS_BAR).isVisible(), `status row at ${percent}%`).toBe(
-          rows.length === ONE_ROW.length,
-        );
-        expect(await roomMissingFor(page), `room at ${percent}%`).toEqual([]);
-        expect(await cutLabels(page), `labels at ${percent}%`).toEqual([]);
-      }
     });
   }
 

@@ -44,6 +44,10 @@ function zoom(panel: HTMLElement, direction: PlaybackDirection) {
     .finished;
 }
 
+function finishZoom(panel: HTMLElement) {
+  for (const running of panel.querySelector('.wm-view')?.getAnimations?.() ?? []) running.finish();
+}
+
 export async function follow(panel: HTMLElement, source: string, closed = () => false) {
   const slot = panel.querySelector('.wm-slot');
   if (slot && !slot.firstChild && !closed()) {
@@ -80,6 +84,7 @@ export async function follow(panel: HTMLElement, source: string, closed = () => 
     (e) => {
       chosen = idOf(e.target, PICTURED);
       show(chosen);
+      if ((e.target as Element).closest('[data-motion-toggle]')) finishZoom(panel);
     },
     options,
   );
