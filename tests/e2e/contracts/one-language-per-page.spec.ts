@@ -5,7 +5,7 @@ import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
-import type { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -229,11 +229,12 @@ test.describe('one language per page', () => {
     const numberFormat: string[] = [];
     const sentencesKeptAsWritten: string[] = [];
     const sharedImages: string[] = [];
+    const requests = trackPendingRequests(page);
 
     for (const pair of pairs) {
       const pages = {
-        [SITE_LOCALE.en]: await readPage(page, pair[SITE_LOCALE.en]),
-        [SITE_LOCALE.pt]: await readPage(page, pair[SITE_LOCALE.pt]),
+        [SITE_LOCALE.en]: await readPage(page, pair[SITE_LOCALE.en], requests),
+        [SITE_LOCALE.pt]: await readPage(page, pair[SITE_LOCALE.pt], requests),
       };
       for (const locale of [SITE_LOCALE.en, SITE_LOCALE.pt] as const) {
         const otherLocale = locale === SITE_LOCALE.en ? SITE_LOCALE.pt : SITE_LOCALE.en;
