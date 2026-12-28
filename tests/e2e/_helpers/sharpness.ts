@@ -1,7 +1,7 @@
 import type { Browser } from '@playwright/test';
 import sharp from 'sharp';
 import { SHOT_MARGIN } from '@/content/section-shot';
-import { captureSection, shotRatio } from '@/scripts/menu-shots/capture';
+import { AVIF, captureSection, LOWEST_QUALITY, shotRatio } from '@/scripts/menu-shots/capture';
 import { WIDTH } from './geometry';
 
 const BLOCK_WIDTH = 992;
@@ -62,13 +62,15 @@ export async function sharpness(browser: Browser) {
       asset: 'one-to-one',
       size: 'desktop',
     });
-    const poor = await sharp(reference)
-      .avif({ quality: POOR_QUALITY, chromaSubsampling: '4:4:4' })
-      .toBuffer();
+    const encoded = (quality: number) =>
+      sharp(reference)
+        .avif({ ...AVIF, quality })
+        .toBuffer();
     return {
       published: await decibels(published.bytes, reference),
       upscaled: await decibels(oneToOne.bytes, reference),
-      poor: await decibels(poor, reference),
+      lowest: await decibels(await encoded(LOWEST_QUALITY), reference),
+      poor: await decibels(await encoded(POOR_QUALITY), reference),
     };
   } finally {
     await Promise.all([sharpRun.context.close(), softRun.context.close(), blank.close()]);
