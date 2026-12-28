@@ -80,7 +80,7 @@
     padding: var(--spacing-pip) clamp(var(--spacing-hair), -1 * var(--bars-tight), var(--spacing-1));
     color: var(--color-signal-400);
     font-size: var(--text-xs);
-    letter-spacing: clamp(var(--tracking-tight), -1 * var(--bars-tight), var(--tracking-xl));
+    letter-spacing: clamp(var(--tracking-tighter), -1 * var(--bars-tight), var(--tracking-xl));
     text-transform: uppercase;
     background: transparent;
     border: 0;
