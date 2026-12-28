@@ -23,6 +23,7 @@ const ON_ERROR_ROOT = 'app/_composition/RouteErrorPage.client.tsx';
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const CLIENT_ENTRY_FILES = ['instrumentation-client.ts'];
 const USE_CLIENT_WINDOW = 512;
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const CHAIN_SEPARATOR = ' -> ';
 
 function listSources(root: string, dir: string): string[] {
@@ -189,7 +190,7 @@ function writeFixture(files: Record<string, string>): string {
   return root;
 }
 
-describe('client closure scanner', () => {
+describe('client closure scanner', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('names the full chain from a client file to zod through relative and alias imports', () => {
     const root = writeFixture({
       'components/Shell.client.tsx': "import { title } from '@/content/now';\n",
@@ -307,7 +308,7 @@ describe('client closure scanner', () => {
   });
 });
 
-describe('client bundle closure', () => {
+describe('client bundle closure', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('reaches neither zod nor the schema modules from any client file or lazy import', () => {
     const roots = clientRoots('.');
     expect(roots.length).toBeGreaterThan(0);
