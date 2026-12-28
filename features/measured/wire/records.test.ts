@@ -72,3 +72,15 @@ describe('toVitalRecords', () => {
     );
   });
 });
+
+describe('toVitalRecords metric id', () => {
+  it('keeps the id of the measurement and adds none when it is absent', async () => {
+    const { toVitalRecords } = await records();
+
+    const [withId] = toVitalRecords(payload({ metrics: [{ ...cls, id: '1234567890123' }] }));
+    const [without] = toVitalRecords(payload({ metrics: [cls] }));
+
+    expect(withId).toHaveProperty('id', '1234567890123');
+    expect(without).not.toHaveProperty('id');
+  });
+});

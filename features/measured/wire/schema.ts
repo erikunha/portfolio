@@ -21,6 +21,7 @@ const MAX_VIEWPORT_WIDTH = 100_000;
 const MAX_TIME_MS = 120_000;
 const MAX_CLS_VALUE = 100;
 const RELEASE_PATTERN = /^[0-9a-f]{7,40}$/;
+const METRIC_ID_PATTERN = /^\d{13}$/;
 
 const KNOWN_TAGS: ReadonlySet<string> = new Set([
   'a',
@@ -76,7 +77,8 @@ const boundedTime = z.number().finite().min(0).max(MAX_TIME_MS);
 const enumOrUndefined = <T extends readonly [string, ...string[]]>(values: T) =>
   z.enum(values).optional().catch(undefined);
 
-const Element = {
+const Shared = {
+  id: z.string().regex(METRIC_ID_PATTERN).optional().catch(undefined),
   tag: z
     .string()
     .max(MAX_TAG_CHARS)
@@ -98,7 +100,7 @@ const LcpMetric = z.object({
   loadDelay: boundedTime,
   loadDuration: boundedTime,
   renderDelay: boundedTime,
-  ...Element,
+  ...Shared,
 });
 
 const InpMetric = z.object({
@@ -108,13 +110,13 @@ const InpMetric = z.object({
   inputDelay: boundedTime,
   processing: boundedTime,
   presentation: boundedTime,
-  ...Element,
+  ...Shared,
 });
 
 const ClsMetric = z.object({
   name: z.literal(VITAL_NAME.cls),
   value: z.number().finite().min(0).max(MAX_CLS_VALUE),
-  ...Element,
+  ...Shared,
 });
 
 const VitalMetric = z.discriminatedUnion('name', [LcpMetric, InpMetric, ClsMetric]);

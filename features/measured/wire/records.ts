@@ -26,6 +26,7 @@ export interface VitalRecord {
   locale: SiteLocale;
   device: Device;
   release: string;
+  id?: string;
   nav?: string;
   el?: string;
   input?: string;
@@ -75,6 +76,7 @@ export function toVitalRecords(payload: VitalsPayloadBody): VitalRecord[] {
       locale,
       device,
       release,
+      ...(metric.id === undefined ? {} : { id: metric.id }),
       ...(metric.nav === undefined ? {} : { nav: metric.nav }),
       ...(el === undefined ? {} : { el }),
       ...(metric.name === 'INP' && metric.input !== undefined ? { input: metric.input } : {}),

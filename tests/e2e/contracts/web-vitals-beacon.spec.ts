@@ -10,6 +10,8 @@ const CHUNK_MARKER = 'interactionId';
 const SCRIPT_ROUTE = '**/_next/static/**/*.js*';
 const LEAVE_TARGET = '/robots.txt';
 const HANDED_OVER_KEY = 'e2e-vitals-handed-over';
+const SLOW_CLICK_MS = 600;
+const CLIENT_PATH = '/links/en';
 
 async function presentAsPerson(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -88,12 +90,29 @@ async function loadWithReporter(page: Page): Promise<void> {
   await waitForDelivery(page, 'largest-contentful-paint');
 }
 
+async function handedOverPayloads(page: Page): Promise<VitalsPost['body'][]> {
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), HANDED_OVER_KEY);
+}
+
+async function hideAndReturn(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  });
+}
+
+async function handedOverAfterHide(page: Page, name: string): Promise<Record<string, unknown>[]> {
+  await hideAndReturn(page);
+  const payloads = await handedOverPayloads(page);
+  return payloads.flatMap(({ path, metrics }) =>
+    metrics.filter((metric) => metric.name === name).map((metric) => ({ ...metric, path })),
+  );
+}
+
 async function leaveAndReadBeacons(page: Page): Promise<string[][]> {
   await page.goto(LEAVE_TARGET);
-  const payloads: VitalsPost['body'][] = await page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key) ?? '[]'),
-    HANDED_OVER_KEY,
-  );
+  const payloads = await handedOverPayloads(page);
   return payloads.map((payload) => payload.metrics.map((metric) => String(metric.name)).sort());
 }
 
@@ -129,17 +148,7 @@ test.describe('field vitals beacon', () => {
       .poll(
         async () => {
           await page.mouse.click(5, 5);
-          await page.evaluate(() => {
-            Object.defineProperty(document, 'visibilityState', {
-              configurable: true,
-              value: 'hidden',
-            });
-            document.dispatchEvent(new Event('visibilitychange'));
-            Object.defineProperty(document, 'visibilityState', {
-              configurable: true,
-              value: 'visible',
-            });
-          });
+          await hideAndReturn(page);
           return posts.some((post) => post.body.metrics.some((metric) => metric.name === 'LCP'));
         },
         { timeout: POLL_TIMEOUT_MS },
@@ -216,6 +225,54 @@ test.describe('field vitals beacon', () => {
     await waitForDelivery(page, 'first-input');
 
     expect((await leaveAndReadBeacons(page)).flat()).toContain('INP');
+  });
+
+  test('sends a slower INP again under the same id after the visitor returns @cross-browser', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.mouse.click(5, 5);
+    await waitForDelivery(page, 'first-input');
+    await expect
+      .poll(async () => (await handedOverAfterHide(page, 'INP')).length, {
+        timeout: POLL_TIMEOUT_MS,
+      })
+      .toBe(1);
+
+    await page.evaluate((ms) => {
+      document.addEventListener('click', () => {
+        const end = performance.now() + ms;
+        while (performance.now() < end);
+      });
+    }, SLOW_CLICK_MS);
+    await page.mouse.click(5, 5);
+    await expect
+      .poll(async () => Number((await handedOverAfterHide(page, 'INP')).at(-1)?.value), {
+        timeout: POLL_TIMEOUT_MS,
+      })
+      .toBeGreaterThanOrEqual(SLOW_CLICK_MS);
+
+    const [first, ...updates] = await handedOverAfterHide(page, 'INP');
+    expect(updates.length).toBeGreaterThan(0);
+    expect(first?.id).toMatch(/^\d{13}$/);
+    expect(updates.map(({ id }) => id)).toEqual(updates.map(() => first?.id));
+  });
+
+  test('names the measured page for an LCP sent after a client navigation @cross-browser', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.evaluate((path) => window.history.pushState({}, '', path), CLIENT_PATH);
+
+    await expect
+      .poll(
+        async () => {
+          await page.mouse.click(5, 5);
+          return (await handedOverAfterHide(page, 'LCP')).map(({ path }) => path);
+        },
+        { timeout: POLL_TIMEOUT_MS },
+      )
+      .toEqual(['/']);
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {

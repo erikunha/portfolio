@@ -17,6 +17,7 @@ vi.mock('web-vitals/attribution', () => ({
 
 const lcp = {
   name: 'LCP',
+  id: 'v6-1700000000000-1111111111111',
   value: 2100,
   navigationType: 'navigate',
   attribution: {
@@ -27,8 +28,20 @@ const lcp = {
     elementRenderDelay: 2000,
   },
 };
-const cls = { name: 'CLS', value: 0.05, navigationType: 'navigate', attribution: {} };
-const ttfb = { name: 'TTFB', value: 80, navigationType: 'navigate', attribution: {} };
+const cls = {
+  name: 'CLS',
+  id: 'v6-1700000000000-2222222222222',
+  value: 0.05,
+  navigationType: 'navigate',
+  attribution: {},
+};
+const ttfb = {
+  name: 'TTFB',
+  id: 'v6-1700000000000-3333333333333',
+  value: 80,
+  navigationType: 'navigate',
+  attribution: {},
+};
 
 let idleTasks: (() => void)[];
 let beacon: ReturnType<typeof vi.fn>;
@@ -174,7 +187,7 @@ describe('startVitalsReporting', () => {
     expect(beacon).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a metric once per page view and sends nothing when none was collected', async () => {
+  it('sends the newest report of a metric once, and sends nothing when none was collected', async () => {
     await start();
     await runIdleAndLoad();
     setVisibility('hidden');
@@ -189,7 +202,7 @@ describe('startVitalsReporting', () => {
 
     expect(beacon).toHaveBeenCalledTimes(1);
     expect((await beaconBody()).json.metrics).toEqual([
-      expect.objectContaining({ name: 'CLS', value: 0.05 }),
+      expect.objectContaining({ name: 'CLS', value: 0.9 }),
     ]);
   });
 
