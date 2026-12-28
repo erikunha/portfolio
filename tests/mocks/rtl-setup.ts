@@ -68,5 +68,5 @@ afterEach(() => {
 });
 
 vi.mock('@/features/chrome/ui/SectionMenu/follow', () => ({
-  follow: async () => ({ leave: () => undefined, stop: () => undefined }),
+  follow: async () => ({ stop: () => undefined }),
 }));

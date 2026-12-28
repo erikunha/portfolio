@@ -1,6 +1,5 @@
 const PICKABLE = '.wm-item, .wm-clip';
 const PICTURED = '[data-sec]';
-const ZOOM = { duration: 420, easing: 'cubic-bezier(0.72, 0, 0.18, 1)' };
 
 const WHOLE_LIMIT = 1.12;
 const FADE_PX = 56;
@@ -44,19 +43,6 @@ async function fetchAhead(panel: HTMLElement, closed: AbortSignal) {
   }
 }
 
-function zoom(panel: HTMLElement, direction: PlaybackDirection) {
-  const view = panel.querySelector('.wm-view');
-  if (!view || document.body.dataset.motion === 'reduce') return;
-  const box = view.getBoundingClientRect();
-  const page = `translate(${-box.left}px, ${-box.top}px) scale(${innerWidth / box.width}, ${innerHeight / box.height})`;
-  return view.animate?.([{ transform: page }, { transform: 'none' }], { ...ZOOM, direction })
-    .finished;
-}
-
-function finishZoom(panel: HTMLElement) {
-  for (const running of panel.querySelector('.wm-view')?.getAnimations?.() ?? []) running.finish();
-}
-
 export async function follow(panel: HTMLElement, source: string, closed = () => false) {
   const slot = panel.querySelector('.wm-slot');
   if (slot && !slot.firstChild && !closed()) {
@@ -66,7 +52,6 @@ export async function follow(panel: HTMLElement, source: string, closed = () => 
 
   const listening = new AbortController();
   const here = panel.querySelector<HTMLElement>('[aria-current="location"]')?.dataset.sec;
-  let chosen: string | undefined;
   let shown: string | undefined;
 
   const show = (id: string | undefined) => {
@@ -92,29 +77,14 @@ export async function follow(panel: HTMLElement, source: string, closed = () => 
   panel.addEventListener('pointerdown', point, options);
   panel.addEventListener('pointermove', point, options);
   panel.addEventListener('focusin', (e) => show(idOf(e.target, PICKABLE)), options);
-  panel.addEventListener(
-    'click',
-    (e) => {
-      chosen = idOf(e.target, PICTURED);
-      show(chosen);
-      if ((e.target as Element).closest('[data-motion-toggle]')) finishZoom(panel);
-    },
-    options,
-  );
+  panel.addEventListener('click', (e) => show(idOf(e.target, PICTURED)), options);
 
   show(idOf(document.activeElement, PICKABLE) ?? here);
-  zoom(panel, 'normal');
   if (closed()) listening.abort();
   else fetchAhead(panel, listening.signal).catch(reportError);
   addEventListener('resize', () => paceShown(panel), { signal: listening.signal });
 
-  return {
-    leave: () => {
-      show(chosen ?? here);
-      return zoom(panel, 'reverse');
-    },
-    stop: () => listening.abort(),
-  };
+  return { stop: () => listening.abort() };
 }
 
 export type Follower = Awaited<ReturnType<typeof follow>>;
