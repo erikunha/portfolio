@@ -22,6 +22,8 @@ export const CONTACT_FIELD = {
 
 export type ContactField = (typeof CONTACT_FIELD)[keyof typeof CONTACT_FIELD];
 
+export const CONTACT_HONEYPOT_FIELD = 'hp_check';
+
 const LINE_BREAKING_RUN = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 
 export function cleanContactName(value: string): string {

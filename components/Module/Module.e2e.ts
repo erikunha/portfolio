@@ -1,6 +1,7 @@
 import { SECTION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { CORE_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MODULE_IDS = [
@@ -21,7 +22,7 @@ for (const width of CORE_WIDTHS) {
       test(`${id} shows its nav label and keeps the icon next to it`, async ({ page }) => {
         await page.goto('/');
         const heading = page.locator(`#${id} > header h2`);
-        await heading.scrollIntoViewIfNeeded();
+        await scrollToCenter(heading);
         const name = heading.locator('.module-name');
         await expect(name).toBeVisible();
         await expect(name).toHaveText(SECTION_LABELS[SITE_LOCALE.en][id]);

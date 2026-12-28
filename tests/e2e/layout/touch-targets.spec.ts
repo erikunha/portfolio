@@ -1,4 +1,5 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -23,7 +24,7 @@ test.describe('standalone links are 44px touch targets on a touch device', () =>
       for (let index = 0; index < count; index += 1) {
         const link = links.nth(index);
         if (!(await link.isVisible())) continue;
-        await link.scrollIntoViewIfNeeded();
+        await scrollToCenter(link);
         const reach = await link.evaluate(
           (node, half) => {
             const rect = node.getBoundingClientRect();

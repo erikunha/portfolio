@@ -1,5 +1,6 @@
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, type MockState } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -9,7 +10,7 @@ async function setupContactPage(page: Page, state: MockState): Promise<void> {
   await installMockBackend(page, state);
   await page.goto('/');
   await revealDeferredContent(page);
-  await page.locator('#sec-contact').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator('#sec-contact'));
   await page.waitForSelector(FORM_SELECTOR, { state: 'visible' });
   await waitForHydration(page, FORM_SELECTOR);
 }

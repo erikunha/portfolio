@@ -136,11 +136,26 @@
     color: var(--color-signal-400);
   }
 
+  @media (min-width: theme(--viewport-md)) {
+    .dbUnit {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    @container mixer (width < 38rem) {
+      .dbUnit {
+        position: static;
+        clip-path: none;
+      }
+    }
+  }
+
   .lufs {
     font-size: var(--text-min);
     color: var(--color-signal-400);
     display: block;
-    letter-spacing: var(--tracking-lg);
+    white-space: pre-line;
+    letter-spacing: normal;
     margin-top: var(--spacing-hair);
     opacity: 0.8;
   }

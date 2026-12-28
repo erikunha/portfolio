@@ -4,6 +4,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, UUID_V4 } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { SHELL_SELECTOR, waitForConfirmArmed } from '@/tests/e2e/_helpers/shell';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -117,7 +118,7 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
     await page.setViewportSize(NARROW);
     await page.goto('/');
     const form = page.getByTestId('contact-form');
-    await form.scrollIntoViewIfNeeded();
+    await scrollToCenter(form);
     await waitForHydration(page, '[data-testid="contact-form"]');
     await page.locator('input[name="name"]').fill('Ada Lovelace');
     await page.locator('input[name="email"]').fill('ada@example.com');

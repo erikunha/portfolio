@@ -1,10 +1,18 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
-import { main } from '@/scripts/gates/compare-mutants';
+import { main, strykerRun } from '@/scripts/gates/compare-mutants';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 180_000;
 const HEAD_OF_TEST = [
@@ -60,6 +68,13 @@ afterAll(() => {
   rmSync(sandbox, { recursive: true, force: true });
 });
 
+let committedSide: Promise<string> | undefined;
+const measure: typeof strykerRun = async (request) => {
+  if (!request.report.endsWith('before.json')) return strykerRun(request);
+  committedSide ??= strykerRun(request).then(() => readFileSync(request.report, 'utf8'));
+  writeFileSync(request.report, await committedSide);
+};
+
 async function compared(body: string) {
   const root = mkdtempSync(join(sandbox, 'probe-'));
   cpSync(seed, root, { recursive: true });
@@ -68,6 +83,7 @@ async function compared(body: string) {
   const lines: string[] = [];
   const code = await main(['HEAD', '.stryker-tmp/scope.txt'], {
     cwd: root,
+    run: measure,
     log: (line) => lines.push(line),
     err: (line) => lines.push(line),
   });

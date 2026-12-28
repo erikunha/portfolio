@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -126,6 +126,27 @@ const isSecretBearingPath = (p: string): boolean => {
   return false;
 };
 
+const withItsFolders = (file: string): string[] =>
+  file.split('/').map((_, depth, segments) => segments.slice(0, depth + 1).join('/'));
+
+const pathsEverCommitted = (cwd: string): string[] => [
+  ...new Set(
+    gitText(cwd, [
+      '-c',
+      'core.quotePath=false',
+      'log',
+      '--all',
+      '-m',
+      '--no-renames',
+      '--name-only',
+      '--format=',
+    ])
+      .split('\n')
+      .filter((entry) => entry !== '')
+      .flatMap(withItsFolders),
+  ),
+];
+
 describe('meta: the .gitignore ignores every env and credential path', {
   timeout: SUBPROCESS_TEST_TIMEOUT_MS,
 }, () => {
@@ -166,7 +187,7 @@ describe('meta: no env or credential file is tracked, and none ever was', {
 
     expect(
       shallow,
-      `The checkout is a SHALLOW clone (fetch-depth: 1). The history assertion in this file can only see the commits that were fetched, so it would report "no env file was ever committed" from a history it never read -- a green run that proves nothing.\n\nThe fix is in .github/workflows/ci.yml: every "actions/checkout" step needs "fetch-depth: 0". The gitleaks job already sets it, with the comment "gitleaks scans history, not just the tip"; this gate scans history for the same reason and needs the same thing.`,
+      `The checkout is a SHALLOW clone (fetch-depth: 1). The history assertion in this file can only see the commits that were fetched, so it would report "no env file was ever committed" from a history it never read -- a green run that proves nothing.\n\nThe fix is in .github/workflows/ci.yml: the checkout of every job that runs this suite needs "fetch-depth: 0". This gate reads paths only, so "filter: blob:none" is enough and keeps the download small.`,
     ).toBe('false');
   });
 
@@ -193,18 +214,42 @@ describe('meta: no env or credential file is tracked, and none ever was', {
     expect(out.length).toBe(size);
   });
 
-  it('no env or credential file was EVER committed, in any branch of the history', () => {
-    // Every object ever reachable from every ref, with its path. This is the
-    // assertion that says the leak never happened -- as opposed to saying it
-    // is not happening right now.
-    const objects = gitText(REPO_ROOT, ['rev-list', '--all', '--objects'])
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '');
+  it('sees a committed env file whose content another committed file already has', () => {
+    const copied = path.join(sandbox, 'copied-history');
+    mkdirSync(copied);
+    const commit = (message: string) => {
+      gitText(copied, ['add', '--force', '--all']);
+      gitText(copied, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', message]);
+    };
+    gitText(copied, ['init', '-q']);
+    writeFileSync(path.join(copied, '.env.example'), 'KEY=\n');
+    commit('example');
+    copyFileSync(path.join(copied, '.env.example'), path.join(copied, '.env'));
+    commit('copy');
+    rmSync(path.join(copied, '.env'));
+    commit('remove');
 
-    const leaked = objects
-      .map((line) => line.split(' ').slice(1).join(' '))
-      .filter((path) => path !== '' && isSecretBearingPath(path));
+    expect(pathsEverCommitted(copied).filter(isSecretBearingPath)).toEqual(['.env']);
+  });
+
+  it('sees a folder whose name says secret, through a committed file inside it', () => {
+    const nested = path.join(sandbox, 'nested-history');
+    mkdirSync(path.join(nested, 'secrets.env'), { recursive: true });
+    mkdirSync(path.join(nested, 'config', '.env.d'), { recursive: true });
+    gitText(nested, ['init', '-q']);
+    writeFileSync(path.join(nested, 'secrets.env', 'token'), 'token\n');
+    writeFileSync(path.join(nested, 'config', '.env.d', 'prod'), 'prod\n');
+    gitText(nested, ['add', '--force', '--all']);
+    gitText(nested, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'nested']);
+
+    expect(pathsEverCommitted(nested).filter(isSecretBearingPath).sort()).toEqual([
+      'config/.env.d',
+      'secrets.env',
+    ]);
+  });
+
+  it('no env or credential file was EVER committed, in any branch of the history', () => {
+    const leaked = pathsEverCommitted(REPO_ROOT).filter(isSecretBearingPath);
 
     expect(
       [...new Set(leaked)],

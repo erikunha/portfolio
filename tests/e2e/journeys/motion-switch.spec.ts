@@ -2,6 +2,7 @@ import { NAVIGATION } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const { copy } = NAVIGATION[SITE_LOCALE.en];
@@ -28,7 +29,7 @@ async function openDrawer(page: Page) {
 
 async function reachEqStrip(page: Page) {
   const strip = page.locator('[data-testid="eq-spectrum"]');
-  await strip.scrollIntoViewIfNeeded();
+  await scrollToCenter(strip);
   await expect(strip).toBeVisible();
 }
 

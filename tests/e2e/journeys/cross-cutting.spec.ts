@@ -4,6 +4,8 @@ import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -197,7 +199,10 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
     });
 
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    const requests = trackPendingRequests(page);
+    await page.goto('/');
+    await waitForHydration(page, 'footer');
+    await requests.answered();
 
     const motionAttr = await page.evaluate(() => document.body.dataset.motion ?? null);
     expect(motionAttr, 'inline bootstrap must set body[data-motion]').toMatch(/^(full|reduce)$/);
@@ -428,7 +433,7 @@ test('footer is server-rendered and boot output is decorative under reduced moti
   await expect(page.locator('.hero-boot-desktop')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.hero-boot-mobile')).toHaveAttribute('aria-hidden', 'true');
   const footer = page.locator('footer');
-  await footer.scrollIntoViewIfNeeded();
+  await scrollToCenter(footer);
   await expect(footer.getByRole('navigation', { name: 'Site map' })).toBeVisible();
   await expect(footer.locator('canvas')).toHaveCount(0);
   await expect(footer.locator('.footer-dmesg')).toHaveAttribute('aria-hidden', 'true');

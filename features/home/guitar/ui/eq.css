@@ -90,6 +90,21 @@
     .eq-axis-tick:nth-child(even) {
       visibility: hidden;
     }
+
+    .eq-axis-tick:first-child {
+      justify-self: start;
+      translate: 0;
+    }
+
+    .eq-axis-tick:last-child {
+      translate: 0;
+    }
+  }
+
+  @container eq (width < 7rem) {
+    .eq-axis-tick:nth-child(5) {
+      visibility: hidden;
+    }
   }
 
   @media print {
@@ -113,6 +128,7 @@
   }
 
   .eq-axis-tick {
+    min-width: 0;
     justify-self: end;
     translate: 50% 0;
     color: var(--color-signal-400);

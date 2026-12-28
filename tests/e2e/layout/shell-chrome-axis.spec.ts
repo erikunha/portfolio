@@ -1,5 +1,6 @@
 import { PHONE_RANGE_WIDTHS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { openShell, SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -16,7 +17,7 @@ for (const width of PHONE_RANGE_WIDTHS) {
     await openShell(page);
     await waitForHydration(page, SHELL_SELECTOR.form);
     const chrome = page.locator(CHROME).first();
-    await chrome.scrollIntoViewIfNeeded();
+    await scrollToCenter(chrome);
 
     const layout = await chrome.evaluate((element) => {
       const box = element.getBoundingClientRect();

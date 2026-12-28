@@ -3,6 +3,7 @@ import { trapFiberWrite } from '@/tests/e2e/_helpers/fiber-write-trap';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installCommitOracle, isNodeCommitted } from '@/tests/e2e/_helpers/react-commit-oracle';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const ISLANDS = [
@@ -30,7 +31,7 @@ test.describe('waitForHydration returns only once React committed the island', (
       const heldChunks = await holdChunk(page, island.chunkMarker, () => gate.promise);
       try {
         await page.goto('/');
-        await page.locator(island.selector).scrollIntoViewIfNeeded();
+        await scrollToCenter(page.locator(island.selector));
         expect(
           await isNodeCommitted(page, island.selector),
           'the island committed before its chunk was released, so the run proves nothing',

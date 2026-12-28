@@ -1,7 +1,9 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { type DawMixerCopy, PLUGIN_STRENGTH_STEPS } from '@/content/daw-mixer';
 import type { DawMixer } from '@/content/daw-mixer.schema';
 import { cn } from '@/lib/class-names/cn';
+
+const AFTER_UNDERSCORE = /(?<=_)/;
 
 export function ParsedText({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
@@ -64,10 +66,15 @@ export function FaderBar({ pct, bright = false }: { pct: number; bright?: boolea
 export function SessionSummary({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <>
-      {copy.sessionLabel}{' '}
-      <strong className="text-(color:--color-accent)">{mixer.sessionName}</strong> {copy.separator}{' '}
-      {mixer.channels.length - 1} {copy.tracksLabel} {copy.separator}{' '}
-      <span className="text-(color:--color-accent)">{mixer.status}</span>
+      <strong className="text-(color:--color-accent)">
+        {mixer.sessionName.split(AFTER_UNDERSCORE).map((part) => (
+          <Fragment key={part}>
+            {part}
+            <wbr />
+          </Fragment>
+        ))}
+      </strong>{' '}
+      {copy.separator} <span className="text-(color:--color-accent)">{mixer.status}</span>
     </>
   );
 }

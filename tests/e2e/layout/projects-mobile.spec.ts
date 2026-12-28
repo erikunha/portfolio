@@ -1,4 +1,5 @@
 import { horizontalOverflow, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const { PHONE: MOBILE, DESKTOP, PHONE_NARROW: PHONE_MIN } = VIEWPORTS;
@@ -22,7 +23,7 @@ async function wrappedTexts(
   selector: string,
 ): Promise<string[]> {
   const locator = page.locator(selector);
-  await locator.first().scrollIntoViewIfNeeded();
+  await scrollToCenter(locator.first());
   return locator.evaluateAll((nodes) =>
     nodes
       .map((node) => {
@@ -42,7 +43,7 @@ test.describe('projects section below 768px', () => {
     await page.setViewportSize(MOBILE);
     await page.goto('/');
     const rows = page.locator(FACT_ROW);
-    await rows.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(rows.first());
     const count = await rows.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
@@ -63,7 +64,7 @@ test.describe('projects section below 768px', () => {
     await expect(page.locator(PENDING_DATA)).toHaveCount(0);
     await expect(page.locator(ASK_BLOCK)).toHaveCount(1);
     const tiles = page.locator(PERF_TILE);
-    await tiles.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(tiles.first());
     await expect(tiles).toHaveCount(4);
     const boxes = await tiles.evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -78,7 +79,7 @@ test.describe('projects section below 768px', () => {
   test('the measured section does not scroll horizontally at 320', async ({ page }) => {
     await page.setViewportSize(PHONE_MIN);
     await gotoSettled(page);
-    await page.locator(PERF_TILE).first().scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(PERF_TILE).first());
     expect(await horizontalOverflow(page)).toEqual([]);
   });
 });
@@ -88,7 +89,7 @@ test.describe('projects section at 1280px', () => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/');
     const rows = page.locator(FACT_ROW);
-    await rows.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(rows.first());
     const label = await rows.first().locator('dt').boundingBox();
     const value = await rows.first().locator('dd').boundingBox();
     if (!label || !value) throw new Error('fact row has no layout box');
@@ -99,7 +100,7 @@ test.describe('projects section at 1280px', () => {
     await page.setViewportSize(DESKTOP);
     await gotoSettled(page);
     const tiles = page.locator(PERF_TILE);
-    await tiles.first().scrollIntoViewIfNeeded();
+    await scrollToCenter(tiles.first());
     await expect(tiles).toHaveCount(4);
     const rows = await tiles.evaluateAll((nodes) =>
       nodes.map((node) => Math.round(node.getBoundingClientRect().y)),
@@ -118,7 +119,7 @@ test.describe('live perf score labels', () => {
       await page.setViewportSize({ width, height: 900 });
       await gotoSettled(page);
       const labels = page.locator(PERF_LABEL);
-      await labels.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(labels.first());
       expect(await labels.count()).toBeGreaterThan(0);
       const wrapped = await wrappedTexts(page, PERF_LABEL);
       expect(wrapped, `score labels wrapped: ${wrapped.join(', ')}`).toEqual([]);
@@ -132,7 +133,7 @@ test.describe('perf receipt values', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       const values = page.locator(RECEIPT_VALUE);
-      await values.first().scrollIntoViewIfNeeded();
+      await scrollToCenter(values.first());
       expect(await values.count()).toBeGreaterThan(0);
       const wrapped = await wrappedTexts(page, RECEIPT_VALUE);
       expect(wrapped, `receipt values wrapped: ${wrapped.join(', ')}`).toEqual([]);
@@ -153,7 +154,7 @@ test.describe('project names at the narrowest phone', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator('.project-name').first().scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('.project-name').first());
     const broken = await page.locator('.project-name').evaluateAll((nodes) =>
       nodes.flatMap((node) => {
         const label = node.querySelector('a') ?? node;

@@ -18,6 +18,7 @@ import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import type { ContactFormCopy } from '@/content/contact';
 import {
   CONTACT_FIELD,
+  CONTACT_HONEYPOT_FIELD,
   CONTACT_LIMITS,
   type ContactField,
   contactErrorSummary,
@@ -30,12 +31,7 @@ import { ContactResult } from './ContactResult';
 import { ContactShell } from './ContactShell';
 import { errorMailto } from './contact-form-checks';
 import type { MessageStore } from './messageStore';
-import {
-  CONTACT_FIELDS,
-  CONTACT_HONEYPOT_FIELD,
-  CONTACT_STATUS,
-  useContactSubmit,
-} from './useContactSubmit';
+import { CONTACT_FIELDS, CONTACT_STATUS, useContactSubmit } from './useContactSubmit';
 
 const MESSAGE_ROWS = 5;
 type TypedField = Exclude<ContactField, typeof CONTACT_FIELD.MESSAGE>;

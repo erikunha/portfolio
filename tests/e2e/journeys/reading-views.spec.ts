@@ -4,6 +4,7 @@ import { profile } from '@/content/profile';
 import { READING_PATHS, readingViews } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 test.describe('reading views', { tag: '@cross-browser' }, () => {
@@ -52,7 +53,7 @@ test.describe('reading views', { tag: '@cross-browser' }, () => {
     await installMockBackend(page, { log: 'accept' });
     await page.goto('/');
     const link = page.locator('a.career-cv');
-    await link.scrollIntoViewIfNeeded();
+    await scrollToCenter(link);
     await expect(link).toHaveText(careerCopy[SITE_LOCALE.en].cvLabel);
     await link.click();
     await page.waitForURL(`**${READING_PATHS.cv}`);

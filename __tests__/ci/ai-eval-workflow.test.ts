@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -992,47 +993,67 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
   const RUNNER_SOURCE = "import '@/features/ask/server/prompt';";
   const hashScript = join(process.cwd(), 'scripts', 'ci', 'ai-eval-hash.ts');
 
+  const env = {
+    NODE_ENV: 'test' as const,
+    PATH: process.env.PATH,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+  };
+  const inRepo = async (repo: string, script: string): Promise<string> => {
+    const result = await runBash(script, repo, env);
+    expect(result.status, result.output).toBe(0);
+    return result.output.trim();
+  };
+
+  interface Branches {
+    repo: string;
+    base: string;
+    head: string;
+    hash: string;
+  }
+
+  async function build(change: Record<string, string>, runnerAtFork: boolean): Promise<Branches> {
+    const repo = join(mkdtempSync(join(sharedDir, 'repo-')), 'repo');
+    const commit =
+      'git add . && git -c user.name=t -c user.email=t@example.com commit -qm "$RANDOM" && git rev-parse HEAD';
+    mkdirSync(join(repo, 'features/ask/server'), { recursive: true });
+    writeFileSync(join(repo, PROMPT), 'base prompt');
+    writeFileSync(join(repo, PROMPT_TEST), 'base test');
+    mkdirSync(join(repo, 'evals/ask'), { recursive: true });
+    mkdirSync(join(repo, dirname(AI_EVAL_PROMPT_BASELINE)), { recursive: true });
+    writeFileSync(join(repo, AI_EVAL_PROMPT_BASELINE), 'base baseline');
+    if (runnerAtFork) writeFileSync(join(repo, RUNNER), RUNNER_SOURCE);
+    const fork = await inRepo(repo, `git init -q -b main && ${commit}`);
+    await inRepo(repo, 'git checkout -q -b topic');
+    for (const [file, body] of Object.entries(change)) writeFileSync(join(repo, file), body);
+    const head = await inRepo(repo, commit);
+    const hashed = await inRepo(repo, `node "${hashScript}"`);
+    await inRepo(repo, 'git checkout -q main');
+    writeFileSync(join(repo, PROMPT), 'main moved on');
+    const base = await inRepo(repo, commit);
+    await inRepo(repo, 'git checkout -q topic');
+    expect(fork).toMatch(/^[0-9a-f]{40}$/);
+    return { repo, base, head, hash: hashed.slice(-HASH.length) };
+  }
+
+  const built = new Map<string, Promise<Branches>>();
+
   async function compare(
     change: Record<string, string>,
     broken: Record<string, string> = {},
     { runnerAtFork = true } = {},
   ): Promise<Result> {
+    const branches = JSON.stringify([change, runnerAtFork]);
+    const shared = built.get(branches) ?? build(change, runnerAtFork);
+    built.set(branches, shared);
+    const { repo: original, base, head, hash } = await shared;
     const dir = mkdtempSync(join(tmpdir(), 'ai-eval-base-'));
     const repo = join(dir, 'repo');
     const temp = join(dir, 'temp');
     const output = join(dir, 'gh_output');
-    const env = {
-      NODE_ENV: 'test' as const,
-      PATH: process.env.PATH,
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_NOSYSTEM: '1',
-    };
-    const inRepo = async (script: string): Promise<string> => {
-      const result = await runBash(script, repo, env);
-      expect(result.status, result.output).toBe(0);
-      return result.output.trim();
-    };
-    const commit =
-      'git add . && git -c user.name=t -c user.email=t@example.com commit -qm "$RANDOM" && git rev-parse HEAD';
     try {
-      mkdirSync(join(repo, 'features/ask/server'), { recursive: true });
+      cpSync(original, repo, { recursive: true });
       mkdirSync(temp);
-      writeFileSync(join(repo, PROMPT), 'base prompt');
-      writeFileSync(join(repo, PROMPT_TEST), 'base test');
-      mkdirSync(join(repo, 'evals/ask'), { recursive: true });
-      mkdirSync(join(repo, dirname(AI_EVAL_PROMPT_BASELINE)), { recursive: true });
-      writeFileSync(join(repo, AI_EVAL_PROMPT_BASELINE), 'base baseline');
-      if (runnerAtFork) writeFileSync(join(repo, RUNNER), RUNNER_SOURCE);
-      const fork = await inRepo(`git init -q -b main && ${commit}`);
-      await inRepo('git checkout -q -b topic');
-      for (const [file, body] of Object.entries(change)) writeFileSync(join(repo, file), body);
-      const head = await inRepo(commit);
-      const hashed = await inRepo(`node "${hashScript}"`);
-      await inRepo('git checkout -q main');
-      writeFileSync(join(repo, PROMPT), 'main moved on');
-      const base = await inRepo(commit);
-      await inRepo('git checkout -q topic');
-      expect(fork).toMatch(/^[0-9a-f]{40}$/);
       const result = await runBash(scriptOf('base'), repo, {
         ...env,
         GITHUB_OUTPUT: output,
@@ -1040,7 +1061,7 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
         RUNNER_TEMP: temp,
         BASE_SHA: base,
         HEAD_SHA: head,
-        CONTENT_HASH: hashed.slice(-HASH.length),
+        CONTENT_HASH: hash,
         ...broken,
       });
       const written = existsSync(output) ? readFileSync(output, 'utf8').trim() : '';
@@ -1347,6 +1368,92 @@ const report = async (state: Jobs, fixture: Fixture = live): Promise<Record<stri
   return result.posts?.[0] ?? {};
 };
 
+const POSTED = 'post';
+const ENDED = 'end';
+const RECORDS_FD = 3;
+
+const batchGh = (bin: string): string => `gh() {
+  if [ "$2" = -X ]; then
+    record="${POSTED}"$'\\t'"path=$4"; shift 4
+    while [ $# -gt 0 ]; do [ "$1" != -f ] || record+=$'\\t'"$2"; shift; done
+    printf '%s\\n' "$record" >&${RECORDS_FD}
+    return
+  fi
+  path="$2"; [ "$path" != --paginate ] || path="$3"
+  answer="$PWD/\${path//[^a-z0-9]/_}"
+  [ -e "$answer" ] || "${bin}/gh" "$@" > "$answer" || return 1
+  printf '%s\\n' "$(<"$answer")"
+}
+`;
+
+async function reportEach(
+  cases: readonly Record<string, string>[],
+  fixture: Fixture,
+): Promise<Record<string, string>[]> {
+  const dir = mkdtempSync(join(tmpdir(), 'ai-eval-matrix-'));
+  const fixtureFile = join(dir, 'fixture.json');
+  const records = join(dir, 'records');
+  try {
+    writeFileSync(fixtureFile, JSON.stringify(fixture));
+    const exports = (env: Record<string, string>): string =>
+      Object.entries(env)
+        .map(([name, value]) => `${name}='${value}'`)
+        .join(' ');
+    const runs = cases.map(
+      (env) =>
+        `(export ${exports(env)}; set -e; step) >> log 2>&1; echo "${ENDED} $?" >&${RECORDS_FD}`,
+    );
+    const script = [
+      'set +e',
+      batchGh(sharedBin),
+      `sleep() { "${sharedBin}/sleep" "$@"; }`,
+      `step() {\n${scriptOf('report')}\n}`,
+      `exec ${RECORDS_FD}> records`,
+      ...runs,
+    ].join('\n');
+    const result = await runBash(script, dir, {
+      NODE_ENV: 'test',
+      PATH: `${sharedBin}:${process.env.PATH ?? ''}`,
+      GITHUB_OUTPUT: join(dir, 'gh_output'),
+      STUB_CALLS: join(dir, 'calls'),
+      STUB_FIXTURE: fixtureFile,
+      GITHUB_WORKSPACE: process.cwd(),
+    });
+    expect(result.status, result.output).toBe(0);
+
+    const posted: Record<string, string>[] = [];
+    let pending: Record<string, string>[] = [];
+    for (const line of readFileSync(records, 'utf8').split('\n').filter(Boolean)) {
+      const [kind, ...fields] = line.split('\t');
+      if (kind === POSTED) {
+        pending.push(
+          Object.fromEntries(
+            fields.map((field) => [
+              field.slice(0, field.indexOf('=')),
+              field.slice(field.indexOf('=') + 1),
+            ]),
+          ),
+        );
+        continue;
+      }
+      const state = JSON.stringify(cases[posted.length]);
+      expect(kind, `${state}\n${readFileSync(join(dir, 'log'), 'utf8').slice(-2000)}`).toBe(
+        `${ENDED} 0`,
+      );
+      expect(pending, state).toHaveLength(1);
+      posted.push(pending[0] ?? {});
+      pending = [];
+    }
+    expect(posted).toHaveLength(cases.length);
+    expect(readFileSync(join(dir, 'gh_output'), 'utf8').split('\n').filter(Boolean)).toEqual(
+      cases.map(() => 'written=true'),
+    );
+    return posted;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const bothJobs = ['pending', 'report'] as const;
 const passing = { ...statusEnv, ...paidJobs('success', 'passed') };
 
@@ -1409,7 +1516,10 @@ describe.concurrent('ai-eval.yml posts the AI Eval commit status', {
         JOB_RESULTS.map((result) => jobs('success', decision, result, 'passed')),
       ),
     ];
-    const posted = await Promise.all(cases.map((state) => report(state)));
+    const posted = await reportEach(
+      cases.map((state) => ({ ...statusEnv, ...state })),
+      live,
+    );
     for (const [index, post] of posted.entries()) {
       const state = cases[index] as Jobs;
       const free =

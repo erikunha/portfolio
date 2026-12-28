@@ -1,4 +1,5 @@
 import { CORE_WIDTHS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const FINE_ROW_MAX_PX = 30;
@@ -10,7 +11,7 @@ const ROWS_WITH_HEADER = 5;
 async function openFooter(page: Page, width: number) {
   await page.setViewportSize({ width, height: 800 });
   await page.goto('/');
-  await page.locator('.footer-netstat').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator('.footer-netstat'));
 }
 
 function endpointHeights(page: Page) {

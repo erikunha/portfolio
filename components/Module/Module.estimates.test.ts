@@ -18,11 +18,12 @@ const AND_JOIN = /\s+and\s+/;
 
 type Step = readonly [fromRem: number, estimateRem: number];
 
-type Ladder = {
+type Band = {
   base: number;
   steps: readonly Step[];
-  coarse?: number;
 };
+
+type Ladder = Band & { coarse?: Band };
 
 const LADDERS: Record<string, Ladder> = {
   'sec-git-log': {
@@ -57,11 +58,20 @@ const LADDERS: Record<string, Ladder> = {
     ],
   },
   'sec-guitar': {
-    base: 199.375,
-    coarse: 230,
+    base: 192,
+    coarse: {
+      base: 223,
+      steps: [
+        [21.25, 207.25],
+        [43.75, 215.5],
+      ],
+    },
     steps: [
-      [48, 94.75],
-      [80, 77.75],
+      [21.25, 181],
+      [43.75, 193],
+      [48, 97.5],
+      [50.625, 85.5],
+      [80, 74.5],
     ],
   },
   'sec-contact': {
@@ -147,9 +157,9 @@ function resolvedRem(entries: Entry[], id: string, environment: Environment): nu
 
 function expectedRem(ladder: Ladder, environment: Environment): number {
   const touchBand = environment.coarse && environment.widthPx < COARSE_CEILING_REM * REM_PX;
-  if (touchBand && ladder.coarse !== undefined) return ladder.coarse;
-  const reached = ladder.steps.filter(([from]) => environment.widthPx >= from * REM_PX);
-  return reached.at(-1)?.[1] ?? ladder.base;
+  const band = touchBand && ladder.coarse ? ladder.coarse : ladder;
+  const reached = band.steps.filter(([from]) => environment.widthPx >= from * REM_PX);
+  return reached.at(-1)?.[1] ?? band.base;
 }
 
 describe('deferred module estimate ladders', () => {
@@ -187,15 +197,17 @@ describe('deferred module estimate ladders', () => {
     }
 
     it(`#${id} changes estimate exactly at each band edge`, () => {
-      for (const [from, estimate] of ladder.steps) {
-        const edgePx = from * REM_PX;
-        const at = resolvedRem(entries, id, { widthPx: edgePx, coarse: false });
-        const below = resolvedRem(entries, id, {
-          widthPx: edgePx - SUBPIXEL_BELOW_PX,
-          coarse: false,
-        });
-        expect(at).toBe(estimate);
-        expect(below).not.toBe(estimate);
+      for (const [coarse, band] of [
+        [false, ladder],
+        [true, ladder.coarse],
+      ] as const) {
+        for (const [from, estimate] of band?.steps ?? []) {
+          const edgePx = from * REM_PX;
+          const at = resolvedRem(entries, id, { widthPx: edgePx, coarse });
+          const below = resolvedRem(entries, id, { widthPx: edgePx - SUBPIXEL_BELOW_PX, coarse });
+          expect(at).toBe(estimate);
+          expect(below).not.toBe(estimate);
+        }
       }
     });
   }

@@ -5,6 +5,7 @@ import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const CONTACT_CHUNK_MARKER = 'contact-send';
@@ -38,7 +39,7 @@ async function discoverContactScript(browser: Browser, homeUrl: URL): Promise<st
       });
       const openContact = async () => {
         await discovery.goto(homeUrl.href, { waitUntil: 'domcontentloaded' });
-        await discovery.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
+        await scrollToCenter(discovery.locator(CONTACT_SECTION));
       };
       const [response] = await Promise.all([contactScript, openContact()]);
       return response.url();
@@ -83,7 +84,7 @@ test('keeps the original home page when the contact script fails offline', {
     await expect(heading).toBeVisible();
     const originalHeading = await heading.elementHandle();
     const contact = page.locator(CONTACT_SECTION);
-    await contact.scrollIntoViewIfNeeded();
+    await scrollToCenter(contact);
     const script = await heldScript.promise;
     expect(script.resourceType()).toBe(SCRIPT_RESOURCE);
 

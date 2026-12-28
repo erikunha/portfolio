@@ -9,6 +9,7 @@ import {
   WIDTH,
 } from '@/tests/e2e/_helpers/geometry';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const FIXED_NOW = new Date('2026-11-02T15:00:00Z');
@@ -65,7 +66,7 @@ async function openPanel(page: Page, path = '/') {
   await scrollToClockPanel(page);
   const panel = page.getByTestId('contact-timezone');
   await expect(panel).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
-  await panel.scrollIntoViewIfNeeded();
+  await scrollToCenter(panel);
   return panel;
 }
 
@@ -454,7 +455,7 @@ test.describe('contact section in print', { tag: '@cross-browser' }, () => {
     await page.setViewportSize({ width: WIDTH.A4_PRINT, height: 1123 });
     await page.emulateMedia({ media: 'print' });
     await page.goto('/');
-    await page.locator('.contact-timezone').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('.contact-timezone'));
     const box = await page.locator('.contact-layout').evaluate((layout) => {
       const main = (layout.querySelector('.contact-main') as Element).getBoundingClientRect();
       const panel = (layout.querySelector('.contact-timezone') as Element).getBoundingClientRect();

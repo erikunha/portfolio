@@ -1,5 +1,6 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion, runningAnimations } from '@/tests/e2e/_helpers/motion';
+import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { BADGE_ROUTE, PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -32,8 +33,9 @@ test('with motion on the check finds endless animations on the home and the badg
 for (const route of SWEPT_ROUTES) {
   test(`${route} runs no endless animation with motion off`, async ({ page }) => {
     await freezeMotion(page);
+    const requests = trackPendingRequests(page);
     await openRendered(page, route);
-    await page.waitForLoadState('networkidle');
+    await requests.answered();
 
     expect(await endlessAnimations(page)).toEqual([]);
   });

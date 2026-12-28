@@ -1,4 +1,5 @@
 import { PHONE_TO_TABLET_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -61,7 +62,7 @@ for (const width of PHONE_TO_TABLET_WIDTHS) {
       }) => {
         await gotoSettled(page, route);
         await revealDeferredContent(page);
-        await page.locator(CONTACT_EMAIL).scrollIntoViewIfNeeded();
+        await scrollToCenter(page.locator(CONTACT_EMAIL));
         await page.keyboard.press('Tab');
         await page.locator(CONTACT_EMAIL).focus();
         await expect(page.locator(CONTACT_EMAIL)).toBeFocused();
