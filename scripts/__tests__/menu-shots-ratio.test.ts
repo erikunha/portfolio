@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHOT_MARGIN, SHOT_OUTPUT_WIDTH } from '@/content/section-shot';
 import {
+  chooseEncoding,
   completeEnd,
   photographWhenAvailable,
-  pickEncoding,
   shotRatio,
 } from '@/scripts/menu-shots/capture';
 
@@ -26,19 +26,80 @@ describe('the scale a section is drawn at', () => {
 });
 
 const KB = 1024;
-const bytes = (size: number) => Buffer.alloc(size * KB);
+const DRAFT_EXCESS = 1.09;
+const kilobytes = (size: number) => Buffer.alloc(Math.round(size * KB));
+
+function encoderOf(finals: Record<number, number>) {
+  const calls: { quality: number; effort: number }[] = [];
+  const efforts = new Set<number>();
+  const avifAt = (options: { quality: number; effort: number }) => {
+    calls.push(options);
+    efforts.add(options.effort);
+    const size = finals[options.quality] ?? 1;
+    const isDraft = options.effort === Math.min(...efforts);
+    return Promise.resolve(kilobytes(isDraft ? size * DRAFT_EXCESS : size));
+  };
+  const finalQualities = () =>
+    calls.filter(({ effort }) => effort > Math.min(...efforts)).map(({ quality }) => quality);
+  return { avifAt, finalQualities };
+}
 
 describe('which encoding of a picture is published', () => {
-  it.each([
-    { lossless: 100, avif: 90, picked: 100 },
-    { lossless: 200, avif: 90, picked: 90 },
-    { lossless: 240, avif: 225, picked: 225 },
-  ])('takes $picked KB of $lossless lossless and $avif AVIF', ({ lossless, avif, picked }) => {
-    expect(pickEncoding(bytes(lossless), bytes(avif))).toHaveLength(picked * KB);
+  it('is the lossless one when it is hardly heavier, with no slow encode at all', async () => {
+    const { avifAt, finalQualities } = encoderOf({ 65: 90 });
+
+    const chosen = await chooseEncoding(kilobytes(100), avifAt);
+
+    expect(chosen).toMatchObject({ quality: 'lossless' });
+    expect(chosen?.bytes).toHaveLength(100 * KB);
+    expect(finalQualities()).toEqual([]);
   });
 
-  it('takes neither when both are over the limit', () => {
-    expect(pickEncoding(bytes(300), bytes(240))).toBeUndefined();
+  it.each([
+    {
+      name: 'the best AVIF when lossless is much heavier',
+      lossless: 200,
+      sizes: { 65: 90 },
+      quality: 65,
+    },
+    {
+      name: 'the best AVIF when lossless is over the limit',
+      lossless: 300,
+      sizes: { 65: 270 },
+      quality: 65,
+    },
+    {
+      name: 'the next quality when the best is too heavy',
+      lossless: 600,
+      sizes: { 65: 330, 55: 270 },
+      quality: 55,
+    },
+    {
+      name: 'the lowest quality for a very heavy section',
+      lossless: 600,
+      sizes: { 65: 500, 55: 400, 45: 310, 40: 260 },
+      quality: 40,
+    },
+  ])('is $name, encoded slowly once', async ({ lossless, sizes, quality }) => {
+    const { avifAt, finalQualities } = encoderOf(sizes);
+
+    expect(await chooseEncoding(kilobytes(lossless), avifAt)).toMatchObject({ quality });
+    expect(finalQualities()).toEqual([quality]);
+  });
+
+  it('is the next quality when the final file comes out heavier than its draft promised', async () => {
+    const sizes: Record<number, number[]> = { 65: [300, 295], 55: [200, 180] };
+    const chosen = await chooseEncoding(undefined, ({ quality }) =>
+      Promise.resolve(kilobytes(sizes[quality]?.shift() ?? 1)),
+    );
+
+    expect(chosen).toMatchObject({ quality: 55 });
+  });
+
+  it('is none when every quality is over the limit', async () => {
+    const { avifAt } = encoderOf({ 65: 500, 55: 450, 45: 400, 40: 350 });
+
+    expect(await chooseEncoding(kilobytes(600), avifAt)).toBeUndefined();
   });
 });
 
