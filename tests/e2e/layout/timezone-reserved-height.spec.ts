@@ -40,6 +40,7 @@ const panel = (page: Page) => page.getByTestId('contact-timezone');
 async function openLivePanel(page: Page) {
   await scrollToClockPanel(page);
   await expect(panel(page)).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
+  await expect(page.getByTestId('ctz-place')).not.toBeEmpty();
 }
 
 async function atWidth(page: Page, width: number) {
