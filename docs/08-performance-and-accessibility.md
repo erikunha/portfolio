@@ -117,6 +117,16 @@ Target: WCAG 2.2 AA. Lighthouse accessibility and axe checks enforce their confi
 | Live regions        | Hero identity is static; About `RoleTyper` hides animated text and announces completed roles through a polite live region; the shell log is `role="log"` with a separate polite status line for announcements; its privacy receipt sets `aria-live="off"` so state changes are not read twice, uses `role="status"` for the pending line and `role="alert"` only for a forget that failed; `ContactForm` errors use `role="alert"` and its status line (waiting, sending, marked fields, failed send) is the one polite `role="status"` region of the form; `ContactTimezone` keeps its region empty until the visitor picks a zone, then announces the place and both local times once (minutes only), and the zone search announces its match count through an always-rendered status region; every copy button announces through a status region outside the button |
 | Forms               | `Field` synthesizes `aria-describedby` for errors; contact opens with a visible "All fields are required" line (WCAG 3.3.2), uses custom client validation with a focused alert summary linking to invalid fields, plus server re-validation; the timezone search has a visible label that stays while the visitor types, and its placeholder is only an example                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+Text size: in a browser with container queries, the top bar, the title bar and the bottom bar adapt from 100% to 200% text, so no control ends off screen, cut or over another.
+On wide screens the page links and the motion switch move to the section menu once they no longer fit in the top bar.
+On a narrow phone at large text the bottom bar takes two rows.
+There, and on a short screen such as a phone held sideways, the status bar is not drawn and the title bar is no longer pinned: it scrolls away until it has keyboard focus.
+The thresholds are lengths in `rem`, so they follow a text size set in the browser and one set on the root element.
+A browser without container queries (Safari before 16, Chrome before 105, Firefox before 110) gets none of the changes above.
+It keeps the pinned header and the one-row bottom bar at every text size, so the header menu stays on screen, while other controls can still end off screen at large text.
+Only the tighter spacing of the bottom bar on a narrow screen applies there too.
+`tests/e2e/layout/header-large-text.spec.ts` and `bars-large-text.spec.ts` hold this.
+
 Per-component behavioral a11y tests live alongside components.
 The axe gate covers the home in both languages, the six reading views (`/cv`, `/summary`, `/privacy` and their `/pt` twins) at desktop and 390px, contact errors, the open drawer, the timezone list, the offline notice, design-system routes and both links locales.
 Label-in-name (WCAG 2.5.3) and landmark scans run on chosen routes.
