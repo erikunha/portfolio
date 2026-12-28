@@ -43,18 +43,16 @@ function ClockPair({
   copy,
   active,
   zone,
-  you,
 }: {
   copy: TimezonePanelCopy;
   active: boolean;
   zone: string;
-  you: string;
 }) {
   const now = useNow(active, MS_PER_SECOND);
   return (
     <ClockPairFrame
       live
-      copy={{ ...copy.clocks, you }}
+      copy={copy.clocks}
       erik={formatClock(ERIK_TIME_ZONE, now, true)}
       you={formatClock(zone, now, true)}
     />
@@ -91,7 +89,7 @@ function LocationLine({
   const { location } = copy;
   return (
     <>
-      <p className="ctz-youare" data-testid="ctz-youare">
+      <p className={onRetry ? 'ctz-youare' : 'ctz-youare ctz-line'} data-testid="ctz-youare">
         {onRetry ? (
           location.failed
         ) : (
@@ -104,7 +102,7 @@ function LocationLine({
         )}
       </p>
       <p
-        className="ctz-detected"
+        className={onRetry ? 'ctz-detected' : 'ctz-detected ctz-line'}
         data-testid="ctz-detected"
         data-waiting={zoneText || onRetry ? undefined : true}
       >
@@ -140,24 +138,18 @@ function visitorPlace(zone: string, shown: Place | null, fallback: Place | null,
 }
 
 function locationNote(copy: TimezonePanelCopy, preview: Place | null, picked: Place | null) {
-  const { location, slot } = copy;
   const named = preview ?? picked;
-  if (!named) return location.detectedAuto;
-  const what = preview ? copy.preview.pending : location.detectedManual;
-  return `${placeLabel(named)}${slot.separator}${what}`;
+  return named ? placeLabel(named) : copy.location.detectedAuto;
 }
 
 function previewPlace(file: PlaceFile | null, id: string | null, picked: Place | null) {
   return file && id && id !== picked?.id ? cityPlace(file, id) : null;
 }
 
-const zoneLine = (file: PlaceFile | null, zone: string) => (file ? currentZone(zone) : '');
-
-function panelWords({ location, clocks, preview }: TimezonePanelCopy, previewing: boolean) {
-  return previewing
-    ? { lead: preview.lead, you: preview.mark, chip: { who: preview.mark } }
-    : { lead: location.auto, you: clocks.you, chip: null };
-}
+const MIDDLE_REGION = /\/.+\//;
+const SHORT_REGION = '/\u2026/';
+const zoneLine = (file: PlaceFile | null, zone: string) =>
+  file ? currentZone(zone).replace(MIDDLE_REGION, SHORT_REGION) : '';
 
 export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -173,7 +165,6 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const shown = preview ?? picked;
   const zone = shown?.zone ?? autoZone;
   const chosenZone = picked?.zone ?? autoZone;
-  const words = panelWords(copy, preview !== null);
   const { announce, region: announcerRegion } = useAnnouncer({ 'data-testid': 'ctz-announce' });
 
   const minute = Math.floor(clockNow.getTime() / MS_PER_MINUTE);
@@ -222,7 +213,7 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
             ? copy.status.online
             : fillCopy(copy.status.offHours, { hours: availability.hoursUntilBack })}
         </BannerFrame>
-        <ClockPair copy={copy} active={active} zone={zone} you={words.you} />
+        <ClockPair copy={copy} active={active} zone={zone} />
       </div>
 
       <ContactTimezoneMap
@@ -241,7 +232,6 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
           },
           you: {
             ...labelParts(copy.map.youLabel, you.name),
-            ...words.chip,
             time: youTime,
           },
         }}
@@ -250,7 +240,7 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
       <div className="ctz-location">
         <LocationLine
           copy={copy}
-          lead={words.lead}
+          lead={preview ? copy.preview.lead : copy.location.auto}
           zoneText={zoneText}
           note={locationNote(copy, preview, picked)}
           onRetry={cities.failed && !cities.file ? cities.load : null}
@@ -314,7 +304,14 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
         </div>
       </div>
 
-      <ProposeSlot key={chosenZone} copy={copy} slot={overlap.bestSlot} slotLine={slotLine} />
+      <ProposeSlot
+        copy={copy}
+        slot={overlap.bestSlot}
+        slotLine={slotLine}
+        onPropose={() => {
+          if (preview) setPicked(preview);
+        }}
+      />
 
       <p className="ctz-overlap" data-testid="ctz-overlap">
         {overlap.window ? (

@@ -518,20 +518,20 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 51.95rem;
+    --ctz-host-min: 50.7rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 53rem;
+    --ctz-host-min: 51.75rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 52.8rem;
+      --ctz-host-min: 51.55rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 52.8rem;
+      --ctz-host-min: 51.55rem;
     }
   }
 
@@ -587,11 +587,11 @@
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.3rem;
+      --ctz-host-min: 52.05rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.3rem;
+      --ctz-host-min: 52.05rem;
     }
   }
 
@@ -836,7 +836,7 @@
 
   .ctz-label {
     flex: 1 1 0;
-    min-width: min-content;
+    min-width: 0;
     overflow-wrap: normal;
     display: flex;
     flex-direction: column;
@@ -873,6 +873,28 @@
 
   .ctz-youare {
     font-size: var(--text-base);
+  }
+
+  @container ctz (max-width: 20rem) {
+    .ctz-youare {
+      font-size: var(--text-sm);
+    }
+  }
+
+  .ctz-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @container ctz (max-width: 14rem) {
+    .ctz-line {
+      white-space: normal;
+    }
+
+    .ctz-label {
+      min-width: min-content;
+    }
   }
 
   .ctz-place {
@@ -1062,7 +1084,7 @@
     --leading: 1.25;
   }
 
-  .ctz-option[aria-selected="true"] {
+  .ctz-option[data-active] {
     background: var(--color-signal-faint);
     box-shadow: inset var(--spacing-1) 0 0 var(--color-accent);
   }

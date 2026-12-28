@@ -1,6 +1,16 @@
-import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { fillCopy } from '@/content/contact-phrases';
+import { foldSearchText } from '@/content/zone-text';
 import { cityIndex, searchCities } from '@/lib/timezone/city-search';
 import {
   cityPlace,
@@ -9,7 +19,7 @@ import {
   placeLabel,
   zonePlaceName,
 } from '@/lib/timezone/place-lookup';
-import { formatClock, formatUtcOffset, zoneOffsetMinutes } from '@/lib/timezone/zones';
+import { formatUtcOffset, zoneOffsetMinutes } from '@/lib/timezone/zones';
 import type { useCities } from './useCities.client';
 import { gapMinutes, longGap, shortGap, ZonePreview } from './ZonePreview';
 
@@ -33,6 +43,8 @@ const KEY_DOWN = 'ArrowDown';
 const KEY_UP = 'ArrowUp';
 const KEY_ENTER = 'Enter';
 const KEY_ESCAPE = 'Escape';
+const PRESS = 'mousedown';
+const RELEASE = 'mouseup';
 
 type Moved = false | 'key' | 'point';
 
@@ -57,6 +69,7 @@ function useListbox(count: number) {
 
   function move(delta: number) {
     if (!open) return show();
+    if (!moved) return show(current, 'key');
     show(Math.min(last, Math.max(FIRST_OPTION, current + delta)), 'key');
   }
 
@@ -65,25 +78,49 @@ function useListbox(count: number) {
 
 type Listbox = ReturnType<typeof useListbox>;
 
+function useLeave(open: boolean, leave: () => void) {
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!open) return;
+    const track = ({ type }: Event) => {
+      pressed.current = type === PRESS;
+    };
+    document.addEventListener(PRESS, track, true);
+    document.addEventListener(RELEASE, track, true);
+    return () => {
+      pressed.current = false;
+      document.removeEventListener(PRESS, track, true);
+      document.removeEventListener(RELEASE, track, true);
+    };
+  }, [open]);
+  return ({ currentTarget: field }: FocusEvent<HTMLInputElement>) => {
+    if (!pressed.current) return leave();
+    const afterClick = () => {
+      if (document.activeElement !== field) leave();
+    };
+    document.addEventListener(RELEASE, () => setTimeout(afterClick), { once: true });
+  };
+}
+
 function handleComboKey(
   event: KeyboardEvent<HTMLInputElement>,
   listbox: Listbox,
   choose: (zone: string) => void,
-  { chosen, clear }: { chosen: string | undefined; clear: () => void },
+  { chosen, typed, leave }: { chosen: string | null; typed: string; leave: () => void },
 ) {
   if (event.nativeEvent.isComposing) return;
   if (event.key === KEY_DOWN || event.key === KEY_UP) {
     event.preventDefault();
     return listbox.move(event.key === KEY_DOWN ? STEP : -STEP);
   }
-  if (event.key === KEY_ENTER && listbox.open && chosen) {
+  if (event.key === KEY_ENTER && listbox.open) {
     event.preventDefault();
-    return choose(chosen);
+    if (chosen) return choose(chosen);
+    if (!typed) listbox.close();
   }
   if (event.key !== KEY_ESCAPE) return;
   if (listbox.open) event.preventDefault();
-  else clear();
-  listbox.close();
+  leave();
 }
 
 function suggestions(file: PlaceFile, home: string, at: Date) {
@@ -100,10 +137,11 @@ function suggestions(file: PlaceFile, home: string, at: Date) {
 }
 
 function Highlight({ name, query }: { name: string; query: string }) {
-  if (!query || !name.toLowerCase().startsWith(query.toLowerCase())) return name;
+  const start = name.slice(0, query.length);
+  if (!query || foldSearchText(start) !== foldSearchText(query)) return name;
   return (
     <>
-      <mark>{name.slice(0, query.length)}</mark>
+      <mark>{start}</mark>
       {name.slice(query.length)}
     </>
   );
@@ -160,7 +198,8 @@ function Popup({
               id={optionId(position)}
               role="option"
               tabIndex={-1}
-              aria-selected={position === listbox.active}
+              aria-selected={listbox.moved !== false && position === listbox.active}
+              data-active={position === listbox.active || undefined}
               className="ctz-option"
               onMouseMove={() => {
                 if (position !== listbox.active || listbox.moved === false) {
@@ -290,8 +329,7 @@ function popupNote({ search }: TimezonePanelCopy, file: PlaceFile | null, reach:
 function previewText(copy: TimezonePanelCopy, place: Place | undefined, now: Date) {
   if (!place) return '';
   const lead = fillCopy(copy.preview.lead, { place: placeLabel(place) });
-  const gap = longGap(copy, gapMinutes(place.zone, now));
-  return `${lead}, ${formatClock(place.zone, now, false)}, ${gap}`;
+  return `${lead}, ${longGap(copy, gapMinutes(place.zone, now))}`;
 }
 
 export function ZoneCombobox({
@@ -345,6 +383,13 @@ export function ZoneCombobox({
     onSelect(cityId);
   }
 
+  function leave() {
+    if (file) setQuery('');
+    listbox.close();
+  }
+
+  const onLeave = useLeave(open, leave);
+
   function reveal() {
     if (!file) load();
     if (!open) listbox.show();
@@ -358,7 +403,8 @@ export function ZoneCombobox({
     key: `${query} ${countText}`,
     countText,
   });
-  const activeId = current ? optionId(active) : undefined;
+  const activeId = previewed ? optionId(active) : undefined;
+  const settled = useAfter(COUNT_ANNOUNCE_IDLE_MS, previewId !== null, previewId ?? '');
 
   useEffect(() => {
     if (activeId && moved === 'key') {
@@ -395,12 +441,9 @@ export function ZoneCombobox({
             listbox.show(FIRST_OPTION, event.target.value.trim() ? 'key' : false);
           }}
           onClick={reveal}
-          onBlur={listbox.close}
+          onBlur={onLeave}
           onKeyDown={(event) =>
-            handleComboKey(event, listbox, choose, {
-              chosen: current?.id,
-              clear: () => setQuery(''),
-            })
+            handleComboKey(event, listbox, choose, { chosen: previewId, typed, leave })
           }
         />
         <FieldEnd
@@ -427,7 +470,7 @@ export function ZoneCombobox({
         {announced}
       </p>
       <p className="sr-only" role="status" data-testid="ctz-preview-live">
-        {previewText(copy, previewed, now)}
+        {previewText(copy, settled ? previewed : undefined, now)}
       </p>
     </div>
   );

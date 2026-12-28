@@ -28,7 +28,6 @@ const TimezonePanelSchema = z.object({
     failed: CopySchema,
     retry: CopySchema,
     detectedAuto: CopySchema,
-    detectedManual: CopySchema,
   }),
   search: z.object({
     label: CopySchema,
@@ -47,8 +46,6 @@ const TimezonePanelSchema = z.object({
   preview: z.object({
     title: CopySchema,
     lead: CopySchema,
-    mark: CopySchema,
-    pending: CopySchema,
     use: CopySchema,
     useThis: CopySchema,
     today: CopySchema,

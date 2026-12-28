@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fire } from '@/__tests__/helpers/render';
 import { currentZone } from '@/lib/timezone/usable-places';
 import { setupUser } from '@/tests/support/user';
@@ -10,7 +10,7 @@ const line = () => testId('ctz-youare').textContent;
 const under = () => testId('ctz-detected').textContent;
 const chip = () => testId('ctz-label-you').textContent;
 const clocks = () => testId('ctz-clock-you').textContent;
-const marked = () => screen.queryAllByText('preview').length;
+const type = (user: ReturnType<typeof setupUser>, text: string) => user.type(input(), text);
 const count = () => testId('ctz-count').textContent;
 const options = () => screen.queryAllByRole('option');
 const gaps = () => options().map((row) => row.textContent?.match(/[+-]?[\d:]+ h$/)?.[0]);
@@ -22,19 +22,19 @@ describe('time zone line', () => {
   it('writes the detected zone in IANA form', () => {
     renderAt(ONLINE_INSTANT);
 
-    expect(line()).toBe('Your time zone: Europe/Berlin');
+    expect(line()).toBe('Time zone: Europe/Berlin');
     expect(under()).toBe('auto-detected');
   });
 
   it.each([
     ['Asia/Calcutta', 'Asia/Kolkata', 'UTC+5:30'],
     ['Asia/Katmandu', 'Asia/Kathmandu', 'UTC+5:45'],
-    ['America/Buenos_Aires', 'America/Argentina/Buenos_Aires', 'UTC-3'],
+    ['America/Buenos_Aires', 'America/\u2026/Buenos_Aires', 'UTC-3'],
     ['Europe/Kiev', 'Europe/Kyiv', 'UTC+2'],
   ])('shows %s under its current name and names no city', (reported, current, offset) => {
     renderAt(ONLINE_INSTANT, reported);
 
-    expect(line()).toBe(`Your time zone: ${current}`);
+    expect(line()).toBe(`Time zone: ${current}`);
     expect(chip()).toContain(`you ·\u00a0${offset}`);
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(`you: ${offset},`);
   });
@@ -53,22 +53,20 @@ describe('time zone preview', () => {
     const before = clocks();
 
     await user.click(input());
-    expect(line()).toBe('Your time zone: Europe/Berlin');
+    expect(line()).toBe('Time zone: Europe/Berlin');
     await user.keyboard('{ArrowDown}');
 
-    const city = chip()?.match(/^preview ·\u00a0(.+)\d\d:\d\d$/)?.[1] ?? 'no preview';
-    expect(options()[1]?.textContent).toContain(city);
-    expect(marked()).toBeGreaterThan(0);
+    const city = chip()?.match(/^you ·\u00a0(.+)\d\d:\d\d$/)?.[1] ?? 'no preview';
+    expect(options()[0]?.textContent).toContain(city);
     expect(clocks()).not.toBe(before);
     expect(line()).toMatch(/^Preview: \w+\/\w+/);
-    expect(under()).toContain('not chosen yet');
+    expect(under()).toMatch(new RegExp(`^${city} / `));
     expect(testId('contact-timezone').hasAttribute('data-preview')).toBe(true);
 
     await user.keyboard('{Escape}');
 
     expect(clocks()).toBe(before);
-    expect(marked()).toBe(0);
-    expect(line()).toBe('Your time zone: Europe/Berlin');
+    expect(line()).toBe('Time zone: Europe/Berlin');
     expect(under()).toBe('auto-detected');
     expect(testId('contact-timezone').hasAttribute('data-preview')).toBe(false);
   });
@@ -80,15 +78,12 @@ describe('time zone preview', () => {
     await user.type(input(), 'tokyo');
 
     expect(line()).toBe('Preview: Asia/Tokyo');
-    expect(under()).toBe('Tokyo / Japan ·\u00a0not chosen yet');
-    expect(testId('ctz-preview-live').textContent).toBe(
-      'Preview: Tokyo / Japan, 00:00, 12 h ahead of São Paulo',
-    );
+    expect(under()).toBe('Tokyo / Japan');
     expect(document.activeElement).toBe(input());
 
     act(() => input().blur());
 
-    expect(line()).toBe('Your time zone: Europe/Berlin');
+    expect(line()).toBe('Time zone: Europe/Berlin');
   });
 
   it('shows hour, day, gap, country and shared hours of the previewed city', async () => {
@@ -105,14 +100,14 @@ describe('time zone preview', () => {
     expect(pane()).toContain('09h18h');
   });
 
-  it('confirms with Enter and says who set it', async () => {
+  it('confirms with Enter', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
 
     await user.type(input(), 'tokyo{Enter}');
 
-    expect(line()).toBe('Your time zone: Asia/Tokyo');
-    expect(under()).toBe('Tokyo / Japan ·\u00a0set by you');
+    expect(line()).toBe('Time zone: Asia/Tokyo');
+    expect(under()).toBe('Tokyo / Japan');
   });
 
   it('confirms with the button in the preview', async () => {
@@ -122,7 +117,7 @@ describe('time zone preview', () => {
 
     await user.click(useButton() as HTMLElement);
 
-    expect(under()).toBe('Tokyo / Japan ·\u00a0set by you');
+    expect(under()).toBe('Tokyo / Japan');
     expect(input().getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -148,7 +143,7 @@ describe('time zone preview', () => {
     expect(control.textContent).toContain('UTC+1');
     await user.click(control);
 
-    expect(line()).toBe('Your time zone: Europe/Berlin');
+    expect(line()).toBe('Time zone: Europe/Berlin');
     expect(under()).toBe('auto-detected');
     expect(back()).toBeNull();
     expect(document.activeElement).toBe(input());
@@ -193,6 +188,71 @@ describe('time zone list', () => {
 
     expect(options().map((row) => row.textContent)).toEqual(['Tokyo Japan+12 h']);
     expect(screen.getByText('Tokyo', { selector: 'mark' })).toBeTruthy();
+  });
+
+  it('marks the start of a name typed without its accent', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+
+    await type(user, 'sao pa');
+
+    expect(screen.getByText('São Pa', { selector: 'mark' })).toBeTruthy();
+  });
+
+  it('closes on Enter without choosing when nothing was typed or moved', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+
+    await user.click(input());
+    await user.keyboard('{Enter}');
+
+    expect(input().getAttribute('aria-expanded')).toBe('false');
+    expect(line()).toBe('Time zone: Europe/Berlin');
+    expect(back()).toBeNull();
+  });
+
+  it('announces the preview once the visitor pauses, and not again as minutes pass', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    const spoken = () => testId('ctz-preview-live').textContent;
+    const expected = 'Preview: Tokyo / Japan, 12 h ahead of São Paulo';
+
+    await type(user, 'tokyo');
+    expect(spoken()).toBe('');
+    act(() => vi.advanceTimersByTime(1400));
+    expect(spoken()).toBe(expected);
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(spoken()).toBe(expected);
+  });
+
+  it('empties the field when the visitor leaves it', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await type(user, 'tokyo');
+
+    act(() => input().blur());
+
+    expect(input()).toHaveValue('');
+  });
+
+  it('proposing during a preview confirms the previewed city', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await type(user, 'new york');
+
+    const button = screen.getByRole('button', { name: 'PROPOSE_IN_MESSAGE ↙' });
+    const press = (event: string) => fire(button, new MouseEvent(event, { bubbles: true }));
+    press('mousedown');
+    act(() => input().blur());
+    press('mouseup');
+    expect(input().getAttribute('aria-expanded')).toBe('true');
+    press('click');
+    act(() => vi.advanceTimersByTime(10));
+
+    expect(input().getAttribute('aria-expanded')).toBe('false');
+
+    expect(line()).toBe('Time zone: America/New_York');
+    expect(testId('ctz-proposed')).toBeTruthy();
   });
 
   it('counts only what the list can reach', async () => {

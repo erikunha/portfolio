@@ -94,11 +94,10 @@ const timezoneStillFor = (locale: SiteLocale) => {
 const timezoneLocationFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    auto: pt ? 'Seu fuso: {place}' : 'Your time zone: {place}',
+    auto: pt ? 'Seu fuso: {place}' : 'Time zone: {place}',
     failed: pt ? 'A lista de cidades não carregou.' : 'The city list did not load.',
     retry: retryAction[locale],
     detectedAuto: pt ? 'detectado automaticamente' : 'auto-detected',
-    detectedManual: pt ? 'definido por você' : 'set by you',
   };
 };
 
@@ -159,8 +158,6 @@ const timezonePreviewFor = (locale: SiteLocale) => {
   return {
     title: pt ? 'Prévia' : 'Preview',
     lead: pt ? 'Prévia: {place}' : 'Preview: {place}',
-    mark: pt ? 'prévia' : 'preview',
-    pending: pt ? 'ainda não escolhida' : 'not chosen yet',
     use: pt ? 'usar' : 'use',
     useThis: pt ? 'esta' : 'this',
     today: pt ? 'hoje' : 'today',

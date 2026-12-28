@@ -25,7 +25,7 @@ const pinStyle = (point: MapPoint): CSSProperties => ({
 function Label({ id, tone, label }: { id: string; tone: string; label: MapLabel }) {
   return (
     <div className="ctz-label" data-tone={tone} data-testid={id}>
-      <span className="ctz-label-caption">
+      <span className="ctz-label-caption ctz-line">
         {label.who}
         <span className="ctz-label-dot">{label.joiner}</span>
         <span className="ctz-label-city">{label.city}</span>

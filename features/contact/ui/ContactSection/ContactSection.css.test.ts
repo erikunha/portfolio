@@ -108,10 +108,13 @@ describe('contact layout stylesheet', () => {
       expect(declValue(row, 'flex-direction'), selector).toBeUndefined();
       expect(declValue(row, 'flex-wrap'), selector).toBe('wrap');
     }
-    for (const selector of ['.ctz-clock', '.ctz-label']) {
+    for (const [selector, floor] of [
+      ['.ctz-clock', 'min-content'],
+      ['.ctz-label', '0'],
+    ] as const) {
       const [side] = rulesWithSelector(stylesheet, selector);
       expect(declValue(side, 'flex'), selector).toBe('1 1 0');
-      expect(declValue(side, 'min-width'), selector).toBe('min-content');
+      expect(declValue(side, 'min-width'), selector).toBe(floor);
     }
   });
 

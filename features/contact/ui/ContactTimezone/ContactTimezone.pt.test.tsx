@@ -73,6 +73,9 @@ describe('ContactTimezone place names in pt', () => {
 
     await user.type(screen.getByRole('combobox'), 'japao');
     expect(screen.getAllByRole('option')[0]?.textContent).toContain('Tóquio Japão');
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
     expect(screen.getByText(/^Prévia: Tóquio/)).toBeInTheDocument();
     await user.keyboard('{Enter}');
     act(() => {
@@ -83,6 +86,6 @@ describe('ContactTimezone place names in pt', () => {
     expect(screen.getByText('Asia/Tokyo', { selector: 'strong' }).parentElement?.textContent).toBe(
       'Seu fuso: Asia/Tokyo',
     );
-    expect(screen.getByText('Tóquio / Japão · definido por você')).toBeInTheDocument();
+    expect(screen.getByText('Tóquio / Japão')).toBeInTheDocument();
   });
 });

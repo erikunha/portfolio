@@ -36,6 +36,10 @@ describe('ContactTimezone combobox', () => {
     expect(field.getAttribute('aria-expanded')).toBe('true');
     const options = screen.getAllByRole('option');
     expect(options.length).toBeGreaterThan(1);
+    expect(field.getAttribute('aria-activedescendant')).toBeNull();
+    expect(options[0]?.getAttribute('aria-selected')).toBe('false');
+
+    await user.keyboard('{ArrowDown}');
     expect(field.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
     expect(options[0]?.getAttribute('aria-selected')).toBe('true');
 
@@ -71,10 +75,8 @@ describe('ContactTimezone combobox', () => {
     await user.type(field, 'tokyo');
     await user.keyboard('{Enter}');
 
-    expect(testId('ctz-youare').textContent).toBe('Your time zone: Asia/Tokyo');
-    expect(testId('ctz-detected').textContent).toBe(
-      `Tokyo / Japan ·\u00a0${copy.location.detectedManual}`,
-    );
+    expect(testId('ctz-youare').textContent).toBe('Time zone: Asia/Tokyo');
+    expect(testId('ctz-detected').textContent).toBe('Tokyo / Japan');
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(field);
     expect(field).toHaveValue('');
@@ -96,15 +98,11 @@ describe('ContactTimezone combobox', () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it('clears the typed text on Escape once the list is closed', async () => {
+  it('clears the typed text and closes the list on Escape', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
     const field = input();
     await user.type(field, 'tokyo');
-    await user.keyboard('{Escape}');
-    expect(field.getAttribute('aria-expanded')).toBe('false');
-    expect(field).toHaveValue('tokyo');
-
     await user.keyboard('{Escape}');
 
     expect(field).toHaveValue('');
@@ -179,7 +177,7 @@ describe('ContactTimezone combobox', () => {
 
     fire(input(), new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
 
-    expect(testId('ctz-detected').textContent).toContain(copy.preview.pending);
+    expect(testId('ctz-youare').textContent).toBe('Preview: Asia/Tokyo');
     expect(testId('contact-timezone').hasAttribute('data-picked')).toBe(false);
   });
 
