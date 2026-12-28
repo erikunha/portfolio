@@ -40,12 +40,12 @@ async function revealAfterLoad(page: Page, readerMovesPx: number): Promise<void>
         released = true;
         for (const show of held) show();
       };
-      window.addEventListener('load', () =>
-        later(() => {
-          if (movesPx) window.scrollBy({ top: movesPx, behavior: 'instant' });
-          later(release, stepMs);
-        }, stepMs),
-      );
+      const moveThenRelease = () => {
+        if (movesPx) window.scrollBy({ top: movesPx, behavior: 'instant' });
+        later(release, stepMs);
+      };
+      const onceThePlaceIsRestored = () => later(moveThenRelease, stepMs);
+      window.addEventListener('load', () => later(onceThePlaceIsRestored));
     },
     [REVEAL, STEP_MS, readerMovesPx, WAITING_SHELL] as const,
   );
