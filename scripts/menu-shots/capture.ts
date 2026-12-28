@@ -25,6 +25,7 @@ const UNCOUNTED_ROUTES = [
 ];
 const AVIF = { chromaSubsampling: '4:4:4', effort: 7 } as const;
 const LOSSLESS_EFFORT = 6;
+const WEBP_SIDE_LIMIT = 16_383;
 const BEST_QUALITY = 65;
 const MIDDLE_QUALITY = 55;
 const LOWEST_QUALITY = 45;
@@ -80,13 +81,22 @@ type Camera = { session: CDPSession; blank: Page };
 type Frame = { asset: string; clip: Box; width?: number };
 
 async function encode(asset: string, png: Buffer): Promise<Buffer> {
-  const lossless = await sharp(png).webp({ lossless: true, effort: LOSSLESS_EFFORT }).toBuffer();
+  const { width = 0, height = 0 } = await sharp(png).metadata();
+  const lossless =
+    Math.max(width, height) <= WEBP_SIDE_LIMIT
+      ? await sharp(png).webp({ lossless: true, effort: LOSSLESS_EFFORT }).toBuffer()
+      : undefined;
   for (const quality of QUALITIES) {
     const avif = await sharp(png)
       .avif({ ...AVIF, quality })
       .toBuffer();
-    const bytes = lossless.length <= avif.length * LOSSLESS_ALLOWANCE ? lossless : avif;
-    if (bytes.length <= PICTURE_BUDGET_BYTES) return bytes;
+    if (
+      lossless &&
+      lossless.length <= Math.min(PICTURE_BUDGET_BYTES, avif.length * LOSSLESS_ALLOWANCE)
+    ) {
+      return lossless;
+    }
+    if (avif.length <= PICTURE_BUDGET_BYTES) return avif;
   }
   throw new Error(`menu shot ${asset} is over ${PICTURE_BUDGET_BYTES} B at every quality`);
 }

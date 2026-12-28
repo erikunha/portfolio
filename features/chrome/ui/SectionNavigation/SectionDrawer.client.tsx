@@ -75,7 +75,7 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     let follower: Follower | undefined;
     let closed = false;
     import('@/features/chrome/ui/SectionMenu/follow')
-      .then(({ follow }) => follow(panel, viewSource))
+      .then(({ follow }) => follow(panel, viewSource, () => closed))
       .then((followed) => {
         if (closed) followed.stop();
         else follower = followed;

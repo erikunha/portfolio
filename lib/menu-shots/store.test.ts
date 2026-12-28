@@ -34,6 +34,14 @@ describe('menu shot store', () => {
     expect(fetched).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a manifest without a prefix', {}],
+    ['a prefix that leaves the release', { prefix: '../other' }],
+  ])('answers nothing for %s', async (_case, manifest) => {
+    vi.stubGlobal('fetch', release(manifest));
+    expect(await shotBytes(address)).toBeNull();
+  });
+
   it('ignores the local store on the deployed site', async () => {
     vi.stubEnv('MENU_SHOTS_DIR', '/nowhere');
     vi.stubEnv('VERCEL', '1');
@@ -51,14 +59,6 @@ describe('menu shot store', () => {
       'manifest.json',
       '42-1-pt-phone-window-bio.img',
     ]);
-  });
-
-  it.each([
-    ['a manifest without a prefix', {}],
-    ['a prefix that leaves the release', { prefix: '../other' }],
-  ])('answers nothing for %s', async (_case, manifest) => {
-    vi.stubGlobal('fetch', release(manifest));
-    expect(await shotBytes(address)).toBeNull();
   });
 
   it('refuses a picture larger than its limit', async () => {
@@ -80,5 +80,35 @@ describe('menu shot store', () => {
     expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
       'manifest.json',
     ]);
+  });
+
+  const releasing = (...manifests: string[]) => {
+    let read = 0;
+    return vi.fn(async (url: string) => {
+      if (!url.endsWith('manifest.json')) return new Response(new Uint8Array([1]));
+      const prefix = manifests[Math.min(read++, manifests.length - 1)] ?? '';
+      return prefix ? Response.json({ prefix }) : new Response(null, { status: 500 });
+    });
+  };
+  const asked = (fetched: ReturnType<typeof releasing>) =>
+    fetched.mock.calls.map(([url]) => String(url).split('/').at(-1));
+
+  it('serves a set published after the manifest it holds', async () => {
+    vi.stubGlobal('fetch', releasing('100-1', '101-1'));
+    expect(await shotBytes({ ...address, prefix: '101-1' })).not.toBeNull();
+  });
+
+  it('asks for no picture of an invented newer set', async () => {
+    const fetched = releasing('100-1');
+    vi.stubGlobal('fetch', fetched);
+    expect(await shotBytes({ ...address, prefix: '999-1' })).toBeNull();
+    expect(asked(fetched)).toEqual(['manifest.json', 'manifest.json']);
+  });
+
+  it('keeps the last good manifest when reading it again fails', async () => {
+    vi.stubGlobal('fetch', releasing('100-1'));
+    await shotBytes({ ...address, prefix: '100-1' });
+    vi.stubGlobal('fetch', releasing(''));
+    expect(await shotBytes({ ...address, prefix: '100-1' })).not.toBeNull();
   });
 });

@@ -11,7 +11,7 @@ import {
   shotAsset,
 } from '@/content/section-shot';
 import { SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
-import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 const SHOT_RELEASE_URL = 'https://github.com/erikunha/portfolio/releases/download/menu-shots';
 const KEPT_DAYS = 30;
@@ -22,6 +22,8 @@ const PICTURE_LIMIT_BYTES = 524_288;
 const MANIFEST_LIMIT_BYTES = 65_536;
 const MANIFEST_NAME = 'manifest.json';
 const PREFIX_SHAPE = /^[A-Za-z0-9-]{1,64}$/;
+const RUN_SHAPE = /^\d+-\d+$/;
+const NEWER_STALE_SECONDS = 30;
 
 export type ShotAddress = {
   prefix: string;
@@ -44,6 +46,8 @@ export function shotAssetName({ locale, size, kind, file }: ShotAddress): string
   return shotAsset(locale, size, kind, section.id);
 }
 
+export const isLocalStore = () => localStore() !== undefined;
+
 const localStore = () =>
   // biome-ignore lint/style/noProcessEnv: a local preview switch and the platform flag that turns it off are not application configuration
   process.env.VERCEL ? undefined : process.env.MENU_SHOTS_DIR;
@@ -62,22 +66,61 @@ async function download(name: string, limit: number): Promise<Uint8Array<ArrayBu
 const isPrefix = (value: unknown): value is string =>
   typeof value === 'string' && PREFIX_SHAPE.test(value);
 
-async function releasedSets(): Promise<ReleasedSets | null> {
-  'use cache';
+let lastGood: ReleasedSets | null = null;
+
+async function readSets(): Promise<ReleasedSets | null> {
   try {
     const bytes = await download(MANIFEST_NAME, MANIFEST_LIMIT_BYTES);
     const { prefix, prefixes } = JSON.parse(new TextDecoder().decode(bytes)) as {
       prefix?: unknown;
       prefixes?: unknown;
     };
-    if (!isPrefix(prefix)) throw new Error('menu shot manifest: no usable prefix');
-    cacheLife({ stale: FRESH_SECONDS, revalidate: FRESH_SECONDS, expire: KEPT_SECONDS });
+    if (!isPrefix(prefix)) return lastGood;
     const kept = Array.isArray(prefixes) ? prefixes.filter(isPrefix) : [];
-    return { prefix, prefixes: [prefix, ...kept] };
+    lastGood = { prefix, prefixes: [prefix, ...kept] };
   } catch {
-    cacheLife('minutes');
-    return null;
+    return lastGood;
   }
+  return lastGood;
+}
+
+async function releasedSets(): Promise<ReleasedSets | null> {
+  'use cache';
+  const sets = await readSets();
+  if (sets) {
+    cacheLife({ stale: FRESH_SECONDS, revalidate: FRESH_SECONDS, expire: KEPT_SECONDS });
+  } else cacheLife('minutes');
+  return sets;
+}
+
+async function newestSets(): Promise<ReleasedSets | null> {
+  'use cache';
+  cacheLife({
+    stale: NEWER_STALE_SECONDS,
+    revalidate: SECONDS_PER_MINUTE,
+    expire: SECONDS_PER_MINUTE + 1,
+  });
+  return readSets();
+}
+
+const runOf = (prefix: string) => {
+  const [run = 0, attempt = 0] = prefix.split('-').map(Number);
+  return { run, attempt };
+};
+
+function mayBePublished(prefix: string, sets: ReleasedSets | null) {
+  if (!RUN_SHAPE.test(prefix)) return false;
+  const asked = runOf(prefix);
+  return (sets?.prefixes ?? []).every((known) => {
+    const { run, attempt } = runOf(known);
+    return asked.run > run || (asked.run === run && asked.attempt > attempt);
+  });
+}
+
+async function setsNaming(prefix: string) {
+  const sets = await releasedSets();
+  if (sets?.prefixes.includes(prefix) || !mayBePublished(prefix, sets)) return sets;
+  return newestSets();
 }
 
 export async function shotPrefix(): Promise<string> {
@@ -99,7 +142,7 @@ export async function shotBytes(address: ShotAddress): Promise<Uint8Array<ArrayB
     if (directory) {
       return new Uint8Array(await readFile(join(/* turbopackIgnore: true */ directory, asset)));
     }
-    const sets = await releasedSets();
+    const sets = await setsNaming(address.prefix);
     if (!sets?.prefixes.includes(address.prefix)) return null;
     return await releasedShot(`${address.prefix}-${asset}`);
   } catch {

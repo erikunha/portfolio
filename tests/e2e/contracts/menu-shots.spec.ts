@@ -136,6 +136,9 @@ for (const locale of SITE_LOCALES) {
             start: at(0),
             end: at(duration - 1),
             screen: screen.getBoundingClientRect().toJSON() as DOMRect,
+            view: (screen.closest('.wm-view') as HTMLElement)
+              .getBoundingClientRect()
+              .toJSON() as DOMRect,
             fade: Number.parseFloat(getComputedStyle(screen, '::before').height) || 0,
             running: node.parentElement?.getAnimations({ subtree: true }).filter((running) => {
               const target = (running.effect as KeyframeEffect).target;
@@ -151,6 +154,10 @@ for (const locale of SITE_LOCALES) {
 
         if (width >= WIDTH.DESKTOP) expect.soft(caption, `${id} caption lines`).toBe(1);
         expect.soft(seen.running, `${id} hidden pictures`).toBe(0);
+        expect.soft(seen.screen.height, `${id} screen`).toBeGreaterThan(0);
+        expect
+          .soft(seen.screen.bottom, `${id} screen is not clipped`)
+          .toBeLessThanOrEqual(seen.view.bottom + SUBPIXEL_PX);
         expect.soft(seen.fit, `${id} is never cropped`).toBe('contain');
         expect.soft(seen.fade, `${id} fade`).toBe(long ? FADE_PX : 0);
         expect.soft(seen.start.left, id).toBeGreaterThanOrEqual(seen.screen.left - SUBPIXEL_PX);

@@ -18,6 +18,11 @@ function pace(image: HTMLImageElement) {
   image.style.setProperty('--wm-slide', `${travel / PX_PER_SECOND / MOVING_SHARE}s`);
 }
 
+function paceShown(panel: HTMLElement) {
+  const image = panel.querySelector<HTMLImageElement>('.wm-shot[data-on] img');
+  if (image) pace(image);
+}
+
 async function fetchAhead(panel: HTMLElement, closed: AbortSignal) {
   const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
   if (connection?.saveData) return;
@@ -39,9 +44,9 @@ function zoom(panel: HTMLElement, direction: PlaybackDirection) {
     .finished;
 }
 
-export async function follow(panel: HTMLElement, source: string) {
+export async function follow(panel: HTMLElement, source: string, closed = () => false) {
   const slot = panel.querySelector('.wm-slot');
-  if (slot && !slot.firstChild) {
+  if (slot && !slot.firstChild && !closed()) {
     const response = await fetch(source);
     if (response.ok) slot.innerHTML = await response.text();
   }
@@ -58,8 +63,7 @@ export async function follow(panel: HTMLElement, source: string) {
       node.toggleAttribute('data-on', node.dataset.sec === id);
     }
     shown = id;
-    const image = panel.querySelector<HTMLImageElement>('.wm-shot[data-on] img');
-    if (image) pace(image);
+    paceShown(panel);
   };
 
   const idOf = (node: unknown, within: string) =>
@@ -82,7 +86,9 @@ export async function follow(panel: HTMLElement, source: string) {
 
   show(here);
   zoom(panel, 'normal');
-  fetchAhead(panel, listening.signal).catch(reportError);
+  if (closed()) listening.abort();
+  else fetchAhead(panel, listening.signal).catch(reportError);
+  addEventListener('resize', () => paceShown(panel), { signal: listening.signal });
 
   return {
     leave: () => {
