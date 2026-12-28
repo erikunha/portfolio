@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installResizeObserver, type ResizeObserverStub } from '@/tests/support/resize-observer';
 import { keepModuleSizesScript } from './module-sizes';
 
 const WIDTH = 1280;
@@ -7,8 +8,7 @@ const PLACE = `erik.module-sizes:${WIDTH}/ ${ENTRY}`;
 const SAVED_TOP = 57;
 const LATE_CONTENT_MS = 3000;
 
-let resized: () => void = () => undefined;
-const disconnect = vi.fn();
+let observers: ResizeObserverStub;
 let sectionY = 0;
 let y = 0;
 
@@ -33,28 +33,20 @@ function returnToThePage() {
 
 const topOnScreen = () => sectionY - y;
 
+function resized() {
+  const contentRect = { width: WIDTH, height: sectionY } as DOMRectReadOnly;
+  observers.latest().resize([{ target: document.body, contentRect }]);
+}
+
 describe('a restored position while streamed content is still on its way', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    disconnect.mockClear();
-    resized = () => undefined;
+    observers = installResizeObserver();
     sectionY = 6621;
     vi.stubGlobal('innerWidth', WIDTH);
     vi.stubGlobal('navigation', { currentEntry: { key: ENTRY } });
     setScroll(0);
     vi.stubGlobal('scrollTo', ({ top }: ScrollToOptions) => setScroll(top ?? 0));
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resized = callback;
-        }
-        observe() {
-          return undefined;
-        }
-        disconnect = disconnect;
-      },
-    );
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'back_forward' } as never]);
     document.body.innerHTML = '<main><section id="sec-git-log"></section></main>';
     vi.spyOn(
@@ -96,7 +88,7 @@ describe('a restored position while streamed content is still on its way', () =>
 
     expect(topOnScreen()).toBe(SAVED_TOP);
     expect(history.scrollRestoration).toBe('auto');
-    expect(disconnect).toHaveBeenCalled();
+    expect(observers.latest().disconnected).toBe(true);
   });
 
   it('keeps watching until the last placeholder is replaced', () => {
@@ -172,7 +164,7 @@ describe('a restored position while streamed content is still on its way', () =>
     resized();
 
     expect(y).toBe(kept);
-    expect(disconnect).toHaveBeenCalled();
+    expect(observers.latest().disconnected).toBe(true);
   });
 
   it('stops after three seconds when the content never comes', () => {
