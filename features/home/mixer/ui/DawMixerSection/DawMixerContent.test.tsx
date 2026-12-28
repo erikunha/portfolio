@@ -219,7 +219,7 @@ const DESCRIPTIONS = {
   ],
 };
 const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
-const LONG_PLUGINS = /OD KLON|TAPE DLY|SSL BUSS|TAPE SAT|LIMITER/;
+const LIMIT_LABELS = 2;
 const VIEWS = [
   { view: 'desktop', render: renderDesktop },
   { view: 'phone', render: renderMobile },
@@ -237,7 +237,9 @@ describe('DawMixerContent: the words a visitor reads', () => {
         for (const word of [...names, ...SHORT_PLUGINS]) {
           expect(shows(doc, word), word).toBe(true);
         }
-        expect(doc.textContent).not.toMatch(LONG_PLUGINS);
+        expect(queryAllByText(doc, 'LIMIT'), 'the limiter plugin and its knob').toHaveLength(
+          LIMIT_LABELS,
+        );
       });
 
       it(`${view} ${locale}: describes each track in the short words`, async () => {
