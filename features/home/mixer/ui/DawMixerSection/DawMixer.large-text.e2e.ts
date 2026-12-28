@@ -4,6 +4,8 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 import { fitFaults } from '@/tests/e2e/_helpers/text-fit';
 
 const VIEWPORT_HEIGHT = 900;
+const SMALL_ANDROID_PHONE_PX = 350;
+const NAME_BREAK_WIDTHS = [WIDTH.PHONE_NARROW, SMALL_ANDROID_PHONE_PX, WIDTH.PHONE_COMPACT];
 const TEXT_SIZES = ['150%', '200%'] as const;
 const WIDTHS = [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, WIDTH.PHONE, WIDTH.PHONE_ANDROID_LARGE];
 const MIXERS = [
@@ -99,44 +101,46 @@ test.describe('the session file name with large text @cross-browser', () => {
   test.use({ hasTouch: true, isMobile: true });
 
   for (const path of ['/', '/pt']) {
-    test(`${path} breaks the file name only after an underscore and reads it whole`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT });
-      await gotoSettled(page, path);
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%';
-      });
-      const header = page.getByTestId('session-header-mobile');
-      await header.scrollIntoViewIfNeeded();
-      const name = header.locator('strong');
+    for (const width of NAME_BREAK_WIDTHS) {
+      test(`${path} breaks the file name only after an underscore and reads it whole at ${width}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        await gotoSettled(page, path);
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+        const header = page.getByTestId('session-header-mobile');
+        await header.scrollIntoViewIfNeeded();
+        const name = header.locator('strong');
 
-      const read = await name.evaluate((node) => {
-        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-        const range = document.createRange();
-        const lines: string[] = [];
-        let top = Number.NEGATIVE_INFINITY;
-        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-          const content = text.textContent ?? '';
-          for (let index = 0; index < content.length; index += 1) {
-            range.setStart(text, index);
-            range.setEnd(text, index + 1);
-            const box = range.getBoundingClientRect();
-            if (box.top > top + 1) {
-              lines.push('');
-              top = box.top;
+        const read = await name.evaluate((node) => {
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          const lines: string[] = [];
+          let top = Number.NEGATIVE_INFINITY;
+          for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            const content = text.textContent ?? '';
+            for (let index = 0; index < content.length; index += 1) {
+              range.setStart(text, index);
+              range.setEnd(text, index + 1);
+              const box = range.getBoundingClientRect();
+              if (box.top > top + 1) {
+                lines.push('');
+                top = box.top;
+              }
+              lines.push(`${lines.pop()}${content.charAt(index)}`);
             }
-            lines.push(`${lines.pop()}${content.charAt(index)}`);
           }
-        }
-        getSelection()?.selectAllChildren(node);
-        return { lines, copied: getSelection()?.toString() };
-      });
+          getSelection()?.selectAllChildren(node);
+          return { lines, copied: getSelection()?.toString() };
+        });
 
-      expect(read.lines.length, 'the name was expected to break').toBeGreaterThan(1);
-      for (const line of read.lines.slice(0, -1)) expect(line).toMatch(/_$/);
-      expect(read.copied).toBe('YELLOW_TAKE_03.ALS');
-      expect(await header.ariaSnapshot()).toContain('YELLOW_TAKE_03.ALS');
-    });
+        expect(read.lines.length, 'the name was expected to break').toBeGreaterThan(1);
+        for (const line of read.lines.slice(0, -1)) expect(line).toMatch(/_$/);
+        expect(read.copied).toBe('YELLOW_TAKE_03.ALS');
+        expect(await header.ariaSnapshot()).toContain('YELLOW_TAKE_03.ALS');
+      });
+    }
   }
 });
