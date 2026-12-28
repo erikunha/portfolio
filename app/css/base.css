@@ -10,6 +10,7 @@
     --dock-chrome-rems: var(--dock-rems);
     --narrow-rems: 16.5;
     --tight-rems: 22.5;
+    --cramped-rems: 10.5;
     --short-rems: 20;
     --step-gain: 10000;
     --step-edge-rems: 0.03125;
@@ -22,6 +23,7 @@
       ((var(--tight-rems) - var(--step-edge-rems)) * 1rem - 100vw) *
       var(--step-gain)
     );
+    --bars-cramped: calc((var(--cramped-rems) * 1rem - 100vw) * var(--step-gain));
     --bars-loose: var(--bars-narrow);
     --mobile-bars-height: clamp(0px, -1 * var(--bars-loose), var(--mobile-bars-rems) * 1rem);
     --dock-height: clamp(var(--dock-rems) * 1rem, var(--bars-narrow), var(--dock-tall-rems) * 1rem);

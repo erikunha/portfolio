@@ -38,6 +38,7 @@ const SCROLLED_PX = 2400;
 const CONTROL_SAMPLE_STEP = 4;
 const SURVIVING_ENTRIES = 2;
 const DOCK_ENTRY_COUNT = 5;
+const TIGHTEST_SPACING_AT_NORMAL_TEXT = -0.0301;
 
 test.afterEach(async ({ page }) => {
   await drainRoutes(page);
@@ -114,7 +115,7 @@ function cutLabels(page: Page): Promise<string[]> {
         return [...range.getClientRects(), box].some(
           (rect) =>
             rect.left < Math.max(0, box.left) - 1 ||
-            rect.right > Math.min(window.innerWidth, box.right) + 1 ||
+            rect.right > Math.min(document.documentElement.clientWidth, box.right) + 1 ||
             rect.top < Math.max(0, box.top) - 1 ||
             rect.bottom > Math.min(window.innerHeight, box.bottom) + 1,
         );
@@ -297,12 +298,16 @@ for (const viewport of PHONES) {
       const controls = await page.locator(PAGE_CONTROLS).all();
       expect(controls.length).toBeGreaterThan(CONTROL_SAMPLE_STEP);
       for (const control of controls.filter((_, index) => index % CONTROL_SAMPLE_STEP === 0)) {
-        await control.evaluate((element) => {
-          element.scrollIntoView({ block: 'end', behavior: 'instant' });
-          (element as HTMLElement).focus({ preventScroll: true });
-        });
-        const bottom = await control.evaluate((element) => element.getBoundingClientRect().bottom);
-        expect(bottom).toBeLessThanOrEqual((await dockTop(page)) + SUBPIXEL_PX);
+        await expect
+          .poll(() =>
+            control.evaluate((element, dock) => {
+              element.scrollIntoView({ block: 'end', behavior: 'instant' });
+              (element as HTMLElement).focus({ preventScroll: true });
+              const dockEdge = document.querySelector(dock)?.getBoundingClientRect().top;
+              return element.getBoundingClientRect().bottom - (dockEdge ?? Number.NaN);
+            }, DOCK),
+          )
+          .toBeLessThanOrEqual(SUBPIXEL_PX);
       }
 
       await scrollToEnd(page);
@@ -348,6 +353,19 @@ for (const viewport of PHONES) {
       });
     }
   }
+
+  test(`at normal text size the bottom bar keeps its label spacing at ${viewport.width}px`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await openAt(page, viewport, HOME_PATHS[1], DEFAULT_TEXT);
+
+    const [spacing = 0, size = 1] = await page.locator(DOCK_MENU).evaluate((label) => {
+      const { letterSpacing, fontSize } = getComputedStyle(label);
+      return [Number.parseFloat(letterSpacing), Number.parseFloat(fontSize)];
+    });
+
+    expect(spacing / size).toBeGreaterThanOrEqual(TIGHTEST_SPACING_AT_NORMAL_TEXT);
+  });
 
   test(`at normal text size the header stays with the reader at ${viewport.width}px`, {
     tag: '@cross-browser',
