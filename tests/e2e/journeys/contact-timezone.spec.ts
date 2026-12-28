@@ -365,7 +365,7 @@ test.describe('contact timezone city list on a bad network', { tag: '@cross-brow
     );
     const panel = await openPanel(page);
     const retry = panel.getByRole('button', { name: '[ RETRY ]' });
-    await expect(panel.getByText('The city list did not load.')).toBeVisible();
+    await expect(panel.getByTestId('ctz-youare')).toContainText('The city list did not load.');
     await expect(panel.getByTestId('ctz-clock-you')).toBeVisible();
     const before = await panel.boundingBox();
 

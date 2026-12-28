@@ -95,6 +95,21 @@ describe('ContactTimezone while the city list is on its way', () => {
     },
   );
 
+  it('moves focus to the search field on a press that does not focus the button', async () => {
+    let online = false;
+    vi.stubGlobal('fetch', () =>
+      online ? Promise.resolve(cityFile('en')) : Promise.reject(new TypeError('offline')),
+    );
+    renderAt(ONLINE_INSTANT);
+    await elapse(0);
+
+    online = true;
+    act(() => screen.getByRole('button', { name: copy.location.retry }).click());
+    await elapse(0);
+
+    expect(document.activeElement).toBe(input());
+  });
+
   it('loads the list by itself when the browser comes back online', async () => {
     let online = false;
     vi.stubGlobal('fetch', () =>

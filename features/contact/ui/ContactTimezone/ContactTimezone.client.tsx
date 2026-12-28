@@ -85,7 +85,15 @@ function LocationLine({
         {onRetry ? (
           <>
             {location.failed}{' '}
-            <button ref={retryRef} type="button" className="ctz-retry" onClick={onRetry}>
+            <button
+              ref={retryRef}
+              type="button"
+              className="ctz-retry"
+              onClick={() => {
+                onRetryGone();
+                onRetry();
+              }}
+            >
               {location.retry}
             </button>
           </>
