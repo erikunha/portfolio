@@ -12,6 +12,7 @@ import { localizedPath } from '@/content/site-locale-core';
 import { type Capture, captureShots } from '@/scripts/menu-shots/capture';
 import { WIDTH } from '../_helpers/geometry';
 import { openSectionMenu } from '../_helpers/hydration';
+import { menuZoomDone } from '../_helpers/menu-pictures';
 import { sharpness } from '../_helpers/sharpness';
 import { gotoSettled } from '../_helpers/streamed';
 import { expect, test } from '../_helpers/test';
@@ -135,6 +136,7 @@ for (const locale of SITE_LOCALES) {
       await page.setViewportSize({ width, height: WINDOW_HEIGHT });
       await gotoSettled(page, localizedPath(locale, '/'));
       await openSectionMenu(page);
+      await menuZoomDone(page);
 
       let panned = 0;
       for (const id of CAPTURED_SECTIONS) {
@@ -144,6 +146,7 @@ for (const locale of SITE_LOCALES) {
         const size = width < WIDTH.LAPTOP ? 'phone' : 'desktop';
         if (leftOut.includes(shotAsset(locale, size, 'window', id))) {
           await expect(shot.locator('.wm-wait')).toBeVisible();
+          await expect(shot.locator('img')).toBeHidden();
           continue;
         }
         await shot.locator('img').evaluate((image: HTMLImageElement) => image.decode());

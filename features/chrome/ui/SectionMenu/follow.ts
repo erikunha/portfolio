@@ -18,6 +18,15 @@ function pace(image: HTMLImageElement) {
   image.style.setProperty('--wm-slide', `${travel / PX_PER_SECOND / MOVING_SHARE}s`);
 }
 
+function settle(image: HTMLImageElement) {
+  image.hidden = false;
+  pace(image);
+}
+
+function blank(image: HTMLImageElement) {
+  image.hidden = true;
+}
+
 function paceShown(panel: HTMLElement) {
   const image = panel.querySelector<HTMLImageElement>('.wm-shot[data-on] img');
   if (image) pace(image);
@@ -75,7 +84,11 @@ export async function follow(panel: HTMLElement, source: string, closed = () => 
   const point = (event: PointerEvent) =>
     show(idOf(document.elementFromPoint(event.clientX, event.clientY), PICKABLE));
   const options = { signal: listening.signal, capture: true };
-  panel.addEventListener('load', (e) => pace(e.target as HTMLImageElement), options);
+  panel.addEventListener('load', (e) => settle(e.target as HTMLImageElement), options);
+  panel.addEventListener('error', (e) => blank(e.target as HTMLImageElement), options);
+  for (const image of panel.querySelectorAll('img')) {
+    if (image.complete && image.currentSrc && !image.naturalWidth) blank(image);
+  }
   panel.addEventListener('pointerdown', point, options);
   panel.addEventListener('pointermove', point, options);
   panel.addEventListener('focusin', (e) => show(idOf(e.target, PICKABLE)), options);

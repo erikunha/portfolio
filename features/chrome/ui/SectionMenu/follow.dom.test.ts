@@ -65,6 +65,18 @@ describe('follow', () => {
     expect(finish).toHaveBeenCalledOnce();
   });
 
+  it('hides a picture that does not load, so only the name is left', async () => {
+    const panel = panelWith('bio');
+    const shot = panel.children[1]?.firstElementChild?.firstElementChild as HTMLElement;
+    const image = shot.appendChild(document.createElement('img'));
+    await follow(panel, SOURCE);
+
+    image.dispatchEvent(new Event('error'));
+    expect(image.hidden).toBe(true);
+    image.dispatchEvent(new Event('load'));
+    expect(image.hidden).toBe(false);
+  });
+
   it('stops listening once the menu closes', async () => {
     (await follow(panelWith('bio'), SOURCE)).stop();
     focus('sec-contact');
