@@ -42,16 +42,23 @@ function bare(name: string): string {
   return name.replace(CUSTOM_PROPERTY_LEAD, '');
 }
 
+function firstByName(tokens: ThemeToken[]): ReadonlyMap<string, ThemeToken> {
+  return new Map(tokens.toReversed().map((token) => [bare(token.name), token]));
+}
+
 function select(tokens: ThemeToken[], selection: Selection): ThemeToken[] {
   const { prefix, names, exclude = [], scope, sortByValue } = selection;
+  const baseByName = firstByName(tokens.filter((token) => !token.minWidth));
   const picked = names
-    ? names.map((name) => tokens.find((token) => bare(token.name) === name && !token.minWidth))
+    ? names.map((name) => baseByName.get(name))
     : tokensWithPrefix(tokens, prefix ?? '', scope);
+  const excluded = new Set(exclude);
   const found = picked.filter(
-    (token): token is ThemeToken => token !== undefined && !exclude.includes(bare(token.name)),
+    (token): token is ThemeToken => token !== undefined && !excluded.has(bare(token.name)),
   );
   if (names && found.length !== names.length) {
-    const missing = names.filter((name) => !found.some((token) => bare(token.name) === name));
+    const foundNames = new Set(found.map((token) => bare(token.name)));
+    const missing = names.filter((name) => !foundNames.has(name));
     throw new Error(`theme.css declares no token named ${missing.map((n) => `--${n}`).join(', ')}`);
   }
   return sortByValue ? [...found].sort((a, b) => Number(a.value) - Number(b.value)) : found;
@@ -152,8 +159,9 @@ export function ResponsiveTokenTable({
   usage,
 }: ResponsiveTokenTableProps) {
   const tokens = getThemeTokens();
+  const wideByName = firstByName(tokens.filter((token) => token.minWidth === breakpoint));
   const rows = select(tokens, { names }).map((token) => {
-    const wide = tokens.find((t) => t.name === token.name && t.minWidth === breakpoint);
+    const wide = wideByName.get(bare(token.name));
     return [
       token.name,
       displayTokenValue(token, tokens),
