@@ -35,6 +35,7 @@ const TimezonePanelSchema = z.object({
     placeholder: CopySchema,
     listLabel: CopySchema,
     count: CopySchema,
+    countAll: CopySchema,
     loading: CopySchema,
     empty: CopySchema,
   }),

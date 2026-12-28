@@ -15,6 +15,8 @@ const OFF_HOURS = new Date('2026-11-07T15:00:00Z');
 const ONLINE = new Date('2026-11-02T15:00:00Z');
 const DOCKED_LABEL_WIDTHS = [
   WIDTH.PHONE_NARROW,
+  WIDTH.PHONE_ANDROID,
+  WIDTH.PHONE_COMPACT,
   WIDTH.PHONE,
   WIDTH.PHONE_LANDSCAPE,
   WIDTH.TABLET,
@@ -22,6 +24,8 @@ const DOCKED_LABEL_WIDTHS = [
 ];
 const TALLEST_ZONE = 'America/Argentina/Buenos_Aires';
 const MAX_SPARE_PX = 48;
+const MIN_ARROW_GAP_PX = 8;
+const MIN_NAME_GAP_PX = 6;
 const MAX_ARROW_GAP_PX = 32;
 const LONG_NAME_ZONES = [
   TALLEST_ZONE,
@@ -135,7 +139,7 @@ for (const { name, path, locale } of LOCALES) {
       for (const width of DOCKED_LABEL_WIDTHS) {
         await atWidth(page, width);
         const faults = await panel(page).evaluate(
-          (root, [maxGap = 0, oneLineFrom = 0]) => {
+          (root, [maxGap = 0, oneLineFrom = 0, minArrowGap = 0, minNameGap = 0]) => {
             const box = (selector: string) =>
               root.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
             const map = box('.ctz-map-frame');
@@ -182,9 +186,20 @@ for (const { name, path, locale } of LOCALES) {
               ...(arrow.left - inkRight <= maxGap && inkLeft - arrow.right <= maxGap
                 ? []
                 : ['the clocks drift away from the arrow']),
+              ...(arrow.left - inkRight >= minArrowGap && inkLeft - arrow.right >= minArrowGap
+                ? []
+                : ['the clocks crowd the arrow']),
+              ...([erikClock, youClock].every((clock) => {
+                const [name = new DOMRect(), time = new DOMRect()] = [
+                  ...(clock?.children ?? []),
+                ].map((part) => part.getBoundingClientRect());
+                return name.bottom <= time.top || time.left - name.right >= minNameGap;
+              })
+                ? []
+                : ['a name crowds its time']),
             ];
           },
-          [MAX_ARROW_GAP_PX, WIDTH.PHONE],
+          [MAX_ARROW_GAP_PX, WIDTH.PHONE, MIN_ARROW_GAP_PX, MIN_NAME_GAP_PX],
         );
         misplaced.push(...faults.map((fault) => `${width}px: ${fault}`));
       }

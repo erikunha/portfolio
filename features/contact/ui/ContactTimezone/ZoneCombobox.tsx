@@ -74,8 +74,13 @@ function handleComboKey(
   listbox.close();
 }
 
-function resultText(search: TimezonePanelCopy['search'], matches: number, total: number) {
-  return matches > 0 ? fillCopy(search.count, { matches, total }) : search.empty;
+function resultText({ search, placeLocale }: TimezonePanelCopy, matches: number, total: number) {
+  if (matches === 0) return search.empty;
+  const number = new Intl.NumberFormat(placeLocale);
+  return fillCopy(matches === total ? search.countAll : search.count, {
+    matches: number.format(matches),
+    total: number.format(total),
+  });
 }
 
 function useAnnounced(loading: boolean, loadingText: string, settledText: string) {
@@ -146,7 +151,7 @@ export function ZoneCombobox({
   const waiting = open && !file && !failed;
   const loading = useAfter(LOADING_LINE_DELAY_MS, waiting, 'loading');
   const total = index?.length ?? 0;
-  const countText = file ? resultText(search, result.total, total) : '';
+  const countText = file ? resultText(copy, result.total, total) : '';
   const settled = useAfter(
     COUNT_ANNOUNCE_IDLE_MS,
     open && countText !== '',

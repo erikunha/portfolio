@@ -112,6 +112,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     en: '{matches} of {total} cities',
     pt: '{matches} de {total} cidades',
   },
+  'timezone.search.countAll': { en: '{total} cities', pt: '{total} cidades' },
   'timezone.search.loading': { en: 'Loading cities…', pt: 'Carregando cidades…' },
   'timezone.search.empty': {
     en: 'No city found. Try the biggest city near you.',

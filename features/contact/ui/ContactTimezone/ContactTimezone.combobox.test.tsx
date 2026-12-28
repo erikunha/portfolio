@@ -129,13 +129,22 @@ describe('ContactTimezone combobox', () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it('gives the size of the whole list once before anything is typed', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+
+    await user.click(input());
+
+    expect(testId('ctz-count').textContent).toMatch(/^1,\d{3} cities$/);
+  });
+
   it('says how many cities match', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
 
     await user.type(input(), 'tokyo');
 
-    expect(testId('ctz-count').textContent).toMatch(/^1 of \d+ cities/);
+    expect(testId('ctz-count').textContent).toMatch(/^1 of 1,\d{3} cities/);
   });
 
   it('announces the count only once the typing has stopped', async () => {
@@ -151,7 +160,7 @@ describe('ContactTimezone combobox', () => {
     act(() => {
       vi.advanceTimersByTime(1400);
     });
-    expect(live.textContent).toMatch(/^1 of \d+ cities/);
+    expect(live.textContent).toMatch(/^1 of 1,\d{3} cities/);
 
     await user.clear(input());
     await user.type(input(), 'zzzzzz');

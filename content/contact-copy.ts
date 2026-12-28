@@ -134,6 +134,7 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
       placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
       listLabel: pt ? 'Cidades' : 'Cities',
       count: pt ? '{matches} de {total} cidades' : '{matches} of {total} cities',
+      countAll: pt ? '{total} cidades' : '{total} cities',
       loading: pt ? 'Carregando cidades…' : 'Loading cities…',
       empty: pt
         ? 'Nenhuma cidade. Tente a maior cidade perto de você.'

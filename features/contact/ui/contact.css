@@ -648,8 +648,9 @@
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: center;
-    gap: var(--spacing-1) clamp(var(--spacing-1), calc((100cqi - 18rem) / 2), var(--spacing-3));
+    gap: var(--spacing-1) clamp(var(--spacing-2), calc((100cqi - 18rem) / 2), var(--spacing-3));
     color: var(--color-text);
+    container: ctz-clocks / inline-size;
   }
 
   .ctz-clock {
@@ -657,7 +658,7 @@
     flex: 1 1 0;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: var(--spacing-1);
+    column-gap: var(--spacing-2);
     min-width: min-content;
     overflow-wrap: normal;
   }
@@ -669,6 +670,11 @@
 
   .ctz-detected[data-waiting] {
     visibility: hidden;
+  }
+
+  .ctz-label-dot,
+  .ctz-label-city {
+    display: inline;
   }
 
   @container ctz (max-width: 20rem) {
@@ -710,6 +716,29 @@
   .ctz-clock-link {
     font-weight: 400;
     color: var(--color-text-secondary);
+  }
+
+  @container ctz-clocks (max-width: 17.5rem) {
+    .ctz-clock-time,
+    .ctz-clock-link {
+      font-size: var(--text-base);
+    }
+  }
+
+  @container ctz-clocks (max-width: 16rem) {
+    .ctz-clock {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .ctz-clock:last-child {
+      align-items: flex-start;
+    }
+
+    .ctz-clock-time,
+    .ctz-clock-link {
+      font-size: var(--text-lg);
+    }
   }
 
   .ctz-map-frame {
