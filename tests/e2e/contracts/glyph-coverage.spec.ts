@@ -2,7 +2,7 @@ import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
-import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
+import { type CDPSession, expect, type Page, test } from '@/tests/e2e/_helpers/test';
 import { renderEverything } from '@/tests/e2e/_helpers/words';
 
 const PAGE_ROUTES = ['/', '/pt', '/links', '/links/en', '/cv', '/pt/cv', '/summary', '/pt/summary'];
@@ -11,6 +11,8 @@ const CDP_ENGINE = 'chromium';
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 const WHOLE_TREE = -1;
+const DETACHED_NODE =
+  'Protocol error (CSS.getPlatformFontsForNode): Could not find node with given id';
 const CLASS_ATTRIBUTE = 'class';
 const ATTRIBUTE_PAIR = 2;
 const TEXT_SAMPLE_LENGTH = 40;
@@ -66,19 +68,31 @@ function describeNode(node: DomNode): string {
   return `${tag} ${ownText(node).slice(0, TEXT_SAMPLE_LENGTH) || GENERATED_CONTENT}`;
 }
 
-async function scanFonts(page: Page): Promise<Scan> {
+async function inspectFonts(client: CDPSession, root: DomNode, scan: Scan) {
+  for (const node of textBearers(root)) {
+    const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
+    for (const font of fonts) {
+      if (font.isCustomFont) scan.selfHostedGlyphs += font.glyphCount;
+      else scan.machineFonts.push(`${describeNode(node)} -> ${font.familyName}`);
+    }
+  }
+}
+
+async function scanFonts(page: Page, afterSnapshot?: () => Promise<void>): Promise<Scan> {
   const client = await page.context().newCDPSession(page);
   const scan: Scan = { selfHostedGlyphs: 0, machineFonts: [] };
   try {
     await client.send('DOM.enable');
     await client.send('CSS.enable');
     const { root } = await client.send('DOM.getDocument', { depth: WHOLE_TREE });
-    for (const node of textBearers(root)) {
-      const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
-      for (const font of fonts) {
-        if (font.isCustomFont) scan.selfHostedGlyphs += font.glyphCount;
-        else scan.machineFonts.push(`${describeNode(node)} -> ${font.familyName}`);
-      }
+    await afterSnapshot?.();
+    try {
+      await inspectFonts(client, root, scan);
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes(DETACHED_NODE))) throw error;
+      const fresh = await client.send('DOM.getDocument', { depth: WHOLE_TREE });
+      scan.selfHostedGlyphs = 0;
+      await inspectFonts(client, fresh.root, scan);
     }
   } finally {
     await client.detach();
@@ -113,6 +127,26 @@ test.describe('every glyph is drawn by a self-hosted face', { tag: '@cross-brows
       scan.machineFonts.filter((entry) => entry.startsWith(`<p> ${FOREIGN_GLYPH} -> `)),
       'a CJK ideograph is in neither face, so a scan that does not report it reports nothing',
     ).toHaveLength(1);
+  });
+
+  test('checks the replacement when a text node leaves during the scan', async ({ page }) => {
+    await freezeMotion(page);
+    await gotoSettled(page, CONTROL_ROUTE);
+    const original = await page.evaluateHandle(() => {
+      const probe = document.createElement('p');
+      probe.textContent = 'Pending';
+      return document.body.appendChild(probe);
+    });
+    const scan = await scanFonts(page, async () => {
+      await original.evaluate((probe, glyph) => {
+        const replacement = document.createElement('p');
+        replacement.textContent = glyph;
+        probe.replaceWith(replacement);
+      }, FOREIGN_GLYPH);
+    });
+    expect(scan.machineFonts.some((entry) => entry.startsWith(`<p> ${FOREIGN_GLYPH} -> `))).toBe(
+      true,
+    );
   });
 
   for (const route of ROUTES) {

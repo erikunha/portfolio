@@ -515,7 +515,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 107 files keep the tag (1493 tests).
+The counts are tests per project before any drop. 107 files keep the tag (1494 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -525,7 +525,7 @@ The counts are tests per project before any drop. 107 files keep the tag (1493 t
 | `tests/e2e/contracts/design-system-hydration.spec.ts` | the hydration check fails with its own cause | 4 | keep | Reads console and page errors raised during hydration. Each engine words and raises them itself. |
 | `tests/e2e/contracts/design-system-route-reads.spec.ts` | every design-system route reads every passive property on one navigation | 25 | keep | Checks that the sidebar and lists are visible at the project width, which is CSS layout. |
 | `tests/e2e/contracts/design-system-toc-targets.spec.ts` | the on-this-page check names the route and the element when a link cannot reach a heading; the on-this-page check diagnoses malformed server HTML | 8 | drop | Queries ids, hrefs and textContent in the parsed document. No layout, style or visibility read. |
-| `tests/e2e/contracts/glyph-coverage.spec.ts` | every glyph is drawn by a self-hosted face | 29 | keep | Fonts. The tests skip on WebKit and run on the mobile Chromium project, where the phone layout draws other text. |
+| `tests/e2e/contracts/glyph-coverage.spec.ts` | every glyph is drawn by a self-hosted face | 30 | keep | Fonts. The tests skip on WebKit and run on the mobile Chromium project, where the phone layout draws other text. |
 | `tests/e2e/contracts/goto-settled-stall.spec.ts` | a navigation that stalls on a subresource | 1 | keep | Parser blocking and request events come from the engine network stack. |
 | `tests/e2e/contracts/hydration-mismatch.spec.ts` | home hydration matches the server render | 16 | keep | Hydration runs in the engine, with its locale, time zone and date formatting. |
 | `tests/e2e/contracts/indexability-contract.spec.ts` | indexability contract over the sitemap; indexability contract over every app route | 35 | drop | Reads status codes, redirect headers, the sitemap XML and head elements. No engine changes them. |

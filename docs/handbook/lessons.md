@@ -18,7 +18,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74 |
 
@@ -281,6 +281,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 74. Check the readers of contributor files. A test can execute a guide as a shell script or scan
     a new test for subprocesses without importing it. Use the [examples](../06-ai-development.md#choosing-extra-tests)
     to find these checks when the Git hook lists no direct consumer.
+
+75. A text element can leave the page after Chromium lists its nodes. If the font lookup
+    reports a missing node, read the whole document again once. Keep any machine fonts
+    already found. The replacement case in `tests/e2e/contracts/glyph-coverage.spec.ts`
+    checks that a fallback font on the new element still fails the scan.
 
 ## Pre-push judgement list
 
