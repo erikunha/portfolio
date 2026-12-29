@@ -7,7 +7,7 @@
 A personal portfolio.
 
 - **Stack:** Next.js 16 (App Router, `cacheComponents`/PPR) · React 19 · TypeScript strict · Tailwind v4 (`@theme`) · pnpm · Vercel (Fluid Compute).
-- **Shape:** a homepage (`/`) composed of 9 terminal-themed section components plus a footer, reading views (`/summary`, `/cv`) and a privacy page (`/privacy`), with pt-BR twins (`/pt`, `/pt/cv`, `/pt/summary`, `/pt/privacy`), localized links (`/links`, `/links/en`), design-system MDX pages and `/api/*` handlers (including an AI "ask Erik" endpoint and a read-only MCP server).
+- **Shape:** a homepage (`/`) composed of 10 terminal-themed section components plus a footer, reading views (`/summary`, `/cv`) and a privacy page (`/privacy`), with pt-BR twins (`/pt`, `/pt/cv`, `/pt/summary`, `/pt/privacy`), localized links (`/links`, `/links/en`), design-system MDX pages and `/api/*` handlers (including an AI "ask Erik" endpoint and a read-only MCP server).
 - **Languages:** English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language.
 
 ## How to use these docs
@@ -65,7 +65,7 @@ Neither is evidence that a tracked check ran.
 
 ## Summary
 
-- Pages are server components and static by default. `app/_composition/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
+- Pages are server components and static by default. `app/_composition/SiteHome.tsx` composes 10 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
 - `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
 - The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, content type, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
 - State is minimal: React context for section navigation and the contact message draft, no state-management library and no URL state.

@@ -18,6 +18,14 @@ const BANNER_CONTROLS = 'a, button';
 const PAGE_ZONE = '.page-container';
 const FOOTER_ZONE = '.footer-inner';
 const MAIN = 'main#main-content';
+const NOT_CONTENT = 'canvas, svg, [aria-hidden="true"], [hidden], [data-drawing-layer]';
+const CITY_ROUTES = ['/', '/pt'];
+const CITY_PARTS = [
+  '[data-city-copy]',
+  '.github-city-total',
+  '.github-city a',
+  '.github-city-months',
+];
 
 const CENTRED_COLUMN_ROUTES = ['/this-route-does-not-exist', '/pt/rota-que-nao-existe'];
 const COLUMN_BLOCKS = `${MAIN} > *`;
@@ -72,14 +80,14 @@ function contentBoxEdges(
 }
 
 function renderedContentEdges(page: Page): Promise<Edges> {
-  return page.locator(PAGE_ZONE).evaluate((zone) => {
+  return page.locator(PAGE_ZONE).evaluate((zone, notContent) => {
     let left = Number.POSITIVE_INFINITY;
     let right = Number.NEGATIVE_INFINITY;
     for (const node of zone.querySelectorAll('*')) {
       const style = getComputedStyle(node);
       if (style.position === 'fixed' || style.position === 'absolute') continue;
       if (style.display === 'none' || style.display === 'contents') continue;
-      if (node.closest('canvas, svg, [aria-hidden="true"], [hidden]')) continue;
+      if (node.closest(notContent)) continue;
       const box = node.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       let visibleLeft = box.left;
@@ -95,7 +103,7 @@ function renderedContentEdges(page: Page): Promise<Edges> {
       right = Math.max(right, visibleRight);
     }
     return { left, right };
-  });
+  }, NOT_CONTENT);
 }
 
 function columnFailures(header: Edges, column: Edges, blocks: readonly Edges[]): string[] {
@@ -112,6 +120,23 @@ function columnFailures(header: Edges, column: Edges, blocks: readonly Edges[]):
       failures.push(`has a block ${off.toFixed(1)} off centre`);
   }
   if (blocks.length === 0) failures.push('renders no block');
+  return failures;
+}
+
+async function cityFailures(page: Page, header: Edges, width: number): Promise<string[]> {
+  const failures: string[] = [];
+  for (const part of CITY_PARTS) {
+    const [box] = await visibleBoxes(page, `#sec-github ${part}`);
+    if (!box) {
+      failures.push(`${width}: city ${part} renders no box`);
+      continue;
+    }
+    const left = box.left - header.left;
+    const right = header.right - box.right;
+    if (left < -EDGE_TOLERANCE_PX || right < -EDGE_TOLERANCE_PX) {
+      failures.push(`${width}: city ${part} left ${left.toFixed(1)} right ${right.toFixed(1)}`);
+    }
+  }
   return failures;
 }
 
@@ -164,6 +189,8 @@ test.describe('every page content sits on the header safe zone', { tag: '@cross-
           record('rendered content', rendered);
         }
         if (footer) record('footer', footer);
+        if (CITY_ROUTES.includes(route))
+          failures.push(...(await cityFailures(page, header, width)));
       }
       expect(failures, 'content edges against the header content edges').toEqual([]);
     });

@@ -86,6 +86,34 @@ describe('daily contact delivery retry', () => {
     );
   });
 
+  it('mails the owner when the published city snapshot is more than 36 hours old', async () => {
+    await redis.flushall();
+    await redis.set('city:snapshot', {
+      current: { since: '2025-10-21', until: '2026-10-20', repos: [], checks: [], items: [] },
+    });
+    const { GET } = await import('@/app/api/contact-retry/route');
+    expect((await GET(request())).status).toBe(200);
+    expect(send.mock.calls.map(([mail]) => mail.subject)).toEqual([
+      '[portfolio] the city snapshot is stale',
+    ]);
+    expect(send.mock.calls[0]?.[0].text).toContain(
+      'The published city snapshot ends on 2026-10-20.',
+    );
+  });
+
+  it('leaves the city alert out of a run that used its time on contacts', async () => {
+    await redis.set('city:snapshot', {
+      current: { since: '2025-10-21', until: '2026-10-20', repos: [], checks: [], items: [] },
+    });
+    send.mockImplementationOnce(async () => {
+      vi.setSystemTime(Date.now() + 45_000);
+      return { data: { id: 'accepted' }, error: null };
+    });
+    const { GET } = await import('@/app/api/contact-retry/route');
+    expect((await GET(request())).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('returns zero counts for an empty outbox', async () => {
     await redis.flushall();
     const { GET } = await import('@/app/api/contact-retry/route');

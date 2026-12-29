@@ -8,6 +8,9 @@ const lines = (block: string): string[] =>
 
 const KEPT_TERMS = {
   technology: lines(`
+    pull requests
+    Home volta
+    commits
     TypeScript
     JavaScript
     ES6+
@@ -297,6 +300,8 @@ const KEPT_TERMS = {
     NETSTAT
     PERF_RECEIPTS
     GIT LOG
+    GH PR LIST
+    ALL
     TAIL
     SIGNAL_CHAIN
     HEAD
@@ -422,7 +427,7 @@ const IN_LOWER_CASE: readonly RegExp[] = ALL_TERMS.filter((term) => TECHNOLOGIES
 );
 
 const COMMAND_LINE: readonly RegExp[] = [
-  /^(?:cat|ls|git|npm|date|tail|netstat|shutdown|sudo|run|privacy|whois|whoami|qrencode)\b.*(?:\s--?[a-z]|\s~|[\w-]\.(?:md|ts|exe)\b)/i,
+  /^(?:cat|ls|git|gh|npm|date|tail|netstat|shutdown|sudo|run|privacy|whois|whoami|qrencode)\b.*(?:\s--?[a-z]|\s~|[\w-]\.(?:md|ts|exe)\b)/i,
   /^[$#] /,
   /^[\w-]+@[\w-]+ · /,
   /^\((?:HEAD -> |tag: )/,

@@ -7,7 +7,7 @@ import { SECTION_LABELS } from './section-labels';
 import { SECTION_REGISTRY } from './section-registry';
 import { SITE_LOCALE } from './site-locale';
 
-const EXPECTED_SECTION_COUNT = 8;
+const EXPECTED_SECTION_COUNT = 9;
 
 describe('SECTION_LABELS', () => {
   it('uses registry region names while preserving the existing screen reader copy', () => {
@@ -18,6 +18,7 @@ describe('SECTION_LABELS', () => {
       bio: 'Home',
       'sec-readme': 'About',
       'sec-projects': 'Projects',
+      'sec-github': 'GitHub',
       'sec-git-log': 'Career history',
       'sec-shell': 'Interactive shell',
       'sec-live-metrics': 'Measured',

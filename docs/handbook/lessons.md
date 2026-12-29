@@ -17,10 +17,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78 |
 
 ## Rules
 
@@ -286,6 +286,19 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     reports a missing node, read the whole document again once. Keep any machine fonts
     already found. The replacement case in `tests/e2e/contracts/glyph-coverage.spec.ts`
     checks that a fallback font on the new element still fails the scan.
+
+76. Switch input methods in the same browser session. After a tap, move the selection
+    with the keyboard. Check that the card, live region and destination identify the same
+    item. Resize the view and check that an action for a discarded selection disappears.
+    The two `touch then` cases in `features/home/github/ui/CityCanvas/CityCanvas.e2e.ts` cover both paths.
+
+77. A publisher that keeps the previous edition must apply current publication rules
+    before copying it. Exercise both a new day and a repeat publication on the same day.
+    See `scripts/__tests__/generate-github-city.test.ts`.
+
+78. Test a programmatic test runner from a plain Git environment. A parent test process can
+    supply a test mode that hides a setup error. The mode fixture in
+    `scripts/__tests__/staged-tests.test.ts` removes the inherited mode before starting the selector.
 
 ## Pre-push judgement list
 

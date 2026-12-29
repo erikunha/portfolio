@@ -6,6 +6,7 @@ import { ShellSection } from '@/app/_composition/ShellSection';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
 import { About } from '@/features/home/about/ui/About';
 import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
+import { GithubSection } from '@/features/home/github/ui/GithubSection';
 import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
 import { Hero } from '@/features/home/hero/ui/Hero';
 import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
@@ -32,7 +33,7 @@ vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => nul
 vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 describe('section registry', () => {
-  it('contains the nine destinations in page and menu order', () => {
+  it('contains the ten destinations in page and menu order', () => {
     expect(
       SECTION_REGISTRY.map(({ id, label, order }) => ({ id, label: label.en, order })),
     ).toEqual([
@@ -42,9 +43,10 @@ describe('section registry', () => {
       { id: 'sec-contact', label: 'Contact', order: 4 },
       { id: 'sec-live-metrics', label: 'Measured', order: 5 },
       { id: 'sec-projects', label: 'Projects', order: 6 },
-      { id: 'sec-git-log', label: 'Career', order: 7 },
-      { id: 'sec-guitar', label: 'Guitar and mixer', order: 8 },
-      { id: 'sec-hottest-takes', label: 'Opinions', order: 9 },
+      { id: 'sec-github', label: 'GitHub', order: 7 },
+      { id: 'sec-git-log', label: 'Career', order: 8 },
+      { id: 'sec-guitar', label: 'Guitar and mixer', order: 9 },
+      { id: 'sec-hottest-takes', label: 'Opinions', order: 10 },
     ]);
     // pt-BR labels exist for every destination and keep the same ids and order.
     expect(
@@ -56,9 +58,10 @@ describe('section registry', () => {
       { id: 'sec-contact', label: 'Contato', order: 4 },
       { id: 'sec-live-metrics', label: 'Medições', order: 5 },
       { id: 'sec-projects', label: 'Projetos', order: 6 },
-      { id: 'sec-git-log', label: 'Carreira', order: 7 },
-      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 8 },
-      { id: 'sec-hottest-takes', label: 'Opiniões', order: 9 },
+      { id: 'sec-github', label: 'GitHub', order: 7 },
+      { id: 'sec-git-log', label: 'Carreira', order: 8 },
+      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 9 },
+      { id: 'sec-hottest-takes', label: 'Opiniões', order: 10 },
     ]);
     expect(SectionRegistrySchema.safeParse(SECTION_REGISTRY).success).toBe(true);
   });
@@ -66,8 +69,8 @@ describe('section registry', () => {
   it('has unique ids and orders and an icon per entry', () => {
     const ids = SECTION_REGISTRY.map(({ id }) => id);
     const orders = SECTION_REGISTRY.map(({ order }) => order);
-    expect(new Set(ids).size).toBe(9);
-    expect(new Set(orders).size).toBe(9);
+    expect(new Set(ids).size).toBe(10);
+    expect(new Set(orders).size).toBe(10);
     for (const entry of SECTION_REGISTRY) {
       expect(entry.icon.length).toBeGreaterThan(0);
     }
@@ -86,6 +89,7 @@ describe('section registry', () => {
       Hero,
       About,
       ProjectsSection,
+      GithubSection,
       GitLogSection,
       ShellSection,
       AiMetricsSection,
@@ -189,6 +193,7 @@ describe('navigation content', () => {
       'home',
       'menu',
       'shell',
+      'work',
       'work',
       'work',
       'menu',

@@ -10,7 +10,8 @@ import {
   recordContactFailure,
   removePendingContact,
 } from '@/features/contact/server/outbox';
-import { retryPendingContacts } from '@/features/contact/server/retry';
+import { RUN_BUDGET_MS, retryPendingContacts } from '@/features/contact/server/retry';
+import { reportStaleCity } from '@/features/home/github/server/city-freshness';
 import { log } from '@/lib/log/log';
 import { requireCron } from '@/lib/server/cron-auth';
 import { JOB, recordJobRun } from '@/lib/server/job-runs';
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (denied) return denied;
 
   const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const counts = await retryPendingContacts(Date.now, {
     requestId,
     getPendingIds: getPendingContactIds,
@@ -37,6 +39,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     log,
   });
   await recordJobRun(JOB.contactRetry);
+  await reportStaleCity(requestId, RUN_BUDGET_MS - (Date.now() - startedAt));
 
   return ok({ requestId, data: counts });
 }

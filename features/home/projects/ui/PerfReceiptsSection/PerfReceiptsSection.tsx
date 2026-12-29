@@ -21,7 +21,7 @@ export function PerfReceiptsSection({ locale }: { locale: SiteLocale }) {
             <span
               className="receipt-value"
               data-delta
-              data-featured={receipt === featured || undefined}
+              {...(receipt === featured && { 'data-featured': true })}
             >
               {receipt.displayValue ?? receipt.delta}
             </span>

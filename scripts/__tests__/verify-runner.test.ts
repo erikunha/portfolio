@@ -45,6 +45,7 @@ const ADDED_SINCE: readonly string[] = [
   'pnpm check:comments',
   'pnpm check:discovery',
   'pnpm check:lastmod',
+  'pnpm check:city-shaders',
 ];
 const TICK_MS = 5;
 

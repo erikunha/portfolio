@@ -10,6 +10,7 @@ import { REDIS_ENV_PAIRS } from '@/lib/redis/redis-env';
 
 const REDACTED = '[redacted]';
 const MIN_REDACTED_LENGTH = 8;
+const ECHOED_COMMAND = /,?\s*command was[\s\S]*$/;
 
 // biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
 const liveEnv = (): NodeJS.ProcessEnv => process.env;
@@ -40,7 +41,7 @@ function credentialValues(env: NodeJS.ProcessEnv): string[] {
 }
 
 function redactSecrets(message: string): string {
-  let redacted = message;
+  let redacted = message.replace(ECHOED_COMMAND, '');
   for (const value of credentialValues(liveEnv())) {
     redacted = redacted.split(value).join(REDACTED);
   }
@@ -77,5 +78,14 @@ export async function publishWithCredentials(
     return await publishAggregate(key, aggregate);
   } finally {
     dropRedisCredentials(liveEnv(), credentials);
+  }
+}
+
+export async function readAggregate(key: string): Promise<{ value: unknown } | { error: string }> {
+  if (!hasRedisCredentials()) return { error: 'no Redis credentials are set' };
+  try {
+    return { value: await getRedis().get(key) };
+  } catch (err) {
+    return { error: redactSecrets(err instanceof Error ? err.message : String(err)) };
   }
 }

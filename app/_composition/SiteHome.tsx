@@ -10,6 +10,8 @@ import { ContactSection } from '@/features/contact/ui/ContactSection';
 import { About } from '@/features/home/about/ui/About';
 import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
 import { Footer } from '@/features/home/footer/ui';
+import type { CityEdition } from '@/features/home/github/server/city-source';
+import { GithubSection } from '@/features/home/github/ui/GithubSection';
 import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
 import { Hero } from '@/features/home/hero/ui/Hero';
 import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
@@ -18,7 +20,7 @@ import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
 
 const HOME_PATH = '/';
 
-export function SiteHome({ locale }: { locale: SiteLocale }) {
+export function SiteHome({ locale, city }: { locale: SiteLocale; city?: CityEdition }) {
   const route = localizedPath(locale, HOME_PATH);
   return (
     <SiteShell locale={locale} route={route}>
@@ -41,6 +43,9 @@ export function SiteHome({ locale }: { locale: SiteLocale }) {
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
           <ProjectsSection locale={locale} />
+        </ErrorBoundary>
+        <ErrorBoundary locale={locale}>
+          <GithubSection locale={locale} {...(city && { edition: city })} />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
           <GitLogSection locale={locale} defer />

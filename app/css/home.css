@@ -1,5 +1,7 @@
 @import "../../features/home/takes/ui/takes.css";
 @import "../../features/home/projects/ui/projects.css";
+@import "../../features/home/github/ui/github.css";
+@import "../../features/home/github/ui/CityCanvas/city-canvas.css";
 @import "../../features/home/career/ui/career.css";
 @import "../../features/home/mixer/ui/mixer.css";
 @import "../../components/TerminalChromeBar/TerminalChromeBar.css";

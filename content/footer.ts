@@ -73,7 +73,11 @@ const siteMapGroupsFor = (locale: SiteLocale) => {
     },
     {
       directory: './work/',
-      links: [sectionLink(locale, SECTION_ID.projects), sectionLink(locale, SECTION_ID.career)],
+      links: [
+        sectionLink(locale, SECTION_ID.projects),
+        sectionLink(locale, SECTION_ID.github),
+        sectionLink(locale, SECTION_ID.career),
+      ],
     },
     {
       directory: './measured/',

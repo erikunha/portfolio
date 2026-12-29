@@ -5,7 +5,7 @@ import { listStylesheets, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const STYLESHEET_COUNT = 48;
+const STYLESHEET_COUNT = 50;
 const APP_CSS_COUNT = 15;
 const DESIGN_SYSTEM_CSS_COUNT = 6;
 

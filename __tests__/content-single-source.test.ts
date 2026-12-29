@@ -280,6 +280,7 @@ describe('one source per fact', () => {
       SECTION_ID.home,
       SECTION_ID.about,
       SECTION_ID.projects,
+      SECTION_ID.github,
       SECTION_ID.career,
       SECTION_ID.shell,
       SECTION_ID.measured,

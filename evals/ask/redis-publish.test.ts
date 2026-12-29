@@ -1,7 +1,7 @@
 import { Redis, type Requester } from '@upstash/redis';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { EVAL_PUBLISH_ENV, EVAL_PUBLISH_VALUE } from '@/evals/ask/publish-gate';
-import { publishAggregate, publishWithCredentials } from '@/evals/ask/redis-publish';
+import { publishAggregate, publishWithCredentials, readAggregate } from '@/evals/ask/redis-publish';
 import * as redis from '@/lib/redis/redis';
 
 const request = vi.fn(async (_req: { body?: unknown }) => ({ result: 'OK' }));
@@ -130,5 +130,25 @@ describe('lib/eval/redis-publish', () => {
     );
     expect(r.error).toContain('redis down');
     expect(process.env.UPSTASH_REDIS_REST_URL).toBeUndefined();
+  });
+});
+
+describe('readAggregate', () => {
+  it('returns what the key holds', async () => {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'token-of-the-test';
+    request.mockResolvedValueOnce({ result: { a: 1 } as unknown as string });
+    expect(await readAggregate('city:snapshot')).toEqual({ value: { a: 1 } });
+  });
+
+  it('returns a redacted error, and reads nothing without credentials', async () => {
+    expect(await readAggregate('city:snapshot')).toEqual({
+      error: 'no Redis credentials are set',
+    });
+    expect(getRedis).not.toHaveBeenCalled();
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'token-of-the-test';
+    request.mockRejectedValueOnce(new Error('refused token-of-the-test'));
+    expect(await readAggregate('city:snapshot')).toEqual({ error: 'refused [redacted]' });
   });
 });

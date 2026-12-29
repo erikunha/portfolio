@@ -43,6 +43,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 - `/api/healthz` answers 200 and 503 with bare `{ status, sha }` and no `X-Request-Id`. The uptime monitor, the smoke workflow and the rollback check read the status code and `.sha`.
 - `/api/status` answers 200 with a bare object and no `X-Request-Id`. The smoke workflow reads `stale` and the uptime monitor matches words in the body.
 - `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
+- `/api/city/[version]` serves the pull request data file as it is, which the city canvas parses. A version it does not hold is a 404 in the envelope, never another version.
 - `/api/ask` streams plain text and is not wrapped. Its refusals before the stream are `{ error: string }`, which agent clients, `useAskStream` and the MCP `ask_erik` tool parse; a body it cannot read uses the envelope. It mints and exposes a request id.
 - `/api/csp-report` answers an accepted report with an empty 204 and no `X-Request-Id`.
 - `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`, whose responses are not wrapped and carry no `X-Request-Id`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.

@@ -38,6 +38,7 @@ const PRIOR_VERIFY_ORDER = [
   'pnpm check:baseline-docs',
   'pnpm check:discovery',
   'pnpm check:lastmod',
+  'pnpm check:city-shaders',
   'pnpm check:no-dashes',
   'pnpm check:detect-changes-paths',
   'pnpm check:test-integrity',

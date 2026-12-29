@@ -3,15 +3,13 @@ import { DOCK_MENU, gotoHydrated, openSectionMenu } from '@/tests/e2e/_helpers/h
 import { menuSettled } from '@/tests/e2e/_helpers/menu-pictures';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
-const SECTION_COUNT = 9;
+const SECTION_COUNT = 10;
 const MENU_MARGIN_X = 4;
 
 test.describe('navigation: drawer at 390px', () => {
   test.use({ viewport: VIEWPORTS.PHONE });
 
-  test('the drawer is closed, opens from Menu and lists the nine destinations', async ({
-    page,
-  }) => {
+  test('the drawer is closed, opens from Menu and lists the ten destinations', async ({ page }) => {
     await gotoHydrated(page, '/', DOCK_MENU);
     await expect(page.locator('#section-drawer')).toBeHidden();
     await page

@@ -9,7 +9,8 @@ type Step = (typeof STEP)[keyof typeof STEP];
 const MAX_DURATION_MS = 60_000;
 const SEND_TIMEOUT_MS = 10_000;
 const SAFETY_MARGIN_MS = 10_000;
-const RETRY_START_DEADLINE_MS = MAX_DURATION_MS - SEND_TIMEOUT_MS - SAFETY_MARGIN_MS;
+export const RUN_BUDGET_MS = MAX_DURATION_MS - SAFETY_MARGIN_MS;
+const RETRY_START_DEADLINE_MS = RUN_BUDGET_MS - SEND_TIMEOUT_MS;
 
 export interface RetryCounts {
   sent: number;

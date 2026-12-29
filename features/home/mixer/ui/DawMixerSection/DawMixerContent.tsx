@@ -135,7 +135,7 @@ function ChannelHeadingMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixe
           isMaster &&
             'border-(color:--color-accent) text-xs tracking-2xl font-bold text-(color:--color-accent) bg-transparent',
         )}
-        data-channel={isMaster ? 'master' : undefined}
+        {...(isMaster && { 'data-channel': 'master' })}
       >
         {ch.id}
       </span>
@@ -210,8 +210,8 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
           : 'bg-(color:--color-mixer-row-tint)',
         isMaster && ['mx-master-gradient-mobile', 'border-t-2 border-t-(color:--color-accent)'],
       )}
-      data-focused={ch.focused || undefined}
-      data-channel={isMaster ? 'master' : undefined}
+      {...(ch.focused && { 'data-focused': true })}
+      {...(isMaster && { 'data-channel': 'master' })}
       data-testid={`channel-mobile-${ch.id}`}
     >
       <ChannelHeadingMobile ch={ch} copy={copy} />

@@ -9,6 +9,7 @@ const SECTION_IDS = [
   'sec-live-metrics',
   'sec-projects',
   'sec-git-log',
+  'sec-github',
   'sec-guitar',
   'sec-hottest-takes',
   'sec-contact',

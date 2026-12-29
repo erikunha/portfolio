@@ -13,6 +13,7 @@ const RESPONSE_GLOBALS = new Set(['NextResponse', 'Response']);
 
 const OWN_SHAPE = [
   '/api/ask',
+  '/api/city/[version]',
   '/api/csp-report',
   '/api/erik.json',
   '/api/healthz',

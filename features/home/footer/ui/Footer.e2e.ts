@@ -278,7 +278,7 @@ test.describe('Footer', () => {
         expect(columns).toBe(expectedColumns[width]);
       }
       const links = await tree.getByRole('link').all();
-      expect(links.length, 'the visible links are one layout, never both').toBe(phone ? 2 : 14);
+      expect(links.length, 'the visible links are one layout, never both').toBe(phone ? 2 : 15);
       for (const link of links) {
         await expect(link).toHaveCSS('font-size', `${scale.body}px`);
         await expect(link).toHaveCSS('color', 'rgb(230, 255, 230)');
@@ -326,13 +326,13 @@ test.describe('Footer', () => {
     const heads = tree.locator('.sm-fold-head');
     await expect(heads).toHaveText([
       /\.\/whoami\/\s*2 files/,
-      /\.\/work\/\s*2 files/,
+      /\.\/work\/\s*3 files/,
       /\.\/measured\/\s*2 files/,
       /\.\/off_hours\/\s*2 files/,
       /\.\/contact\/\s*1 file/,
       /\.\/pages\/\s*5 files/,
     ]);
-    await expect(tree.getByRole('link')).toHaveText(['Projects', 'Career']);
+    await expect(tree.getByRole('link')).toHaveText(['Projects', 'GitHub', 'Career']);
     await heads.filter({ hasText: './pages/' }).click();
     await expect(tree.getByRole('link')).toHaveText([
       '30S_SUMMARY',
@@ -467,7 +467,7 @@ test.describe('Footer', () => {
             checked += 1;
           }
         }
-        expect(checked).toBe(14);
+        expect(checked).toBe(15);
       },
     );
   });

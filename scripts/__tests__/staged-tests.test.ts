@@ -10,10 +10,12 @@ let cwd: string;
 const write = (file: string, source: string) => writeFileSync(join(cwd, file), source);
 const git = (...args: string[]) => execFileSync('git', args, { cwd, env: hermeticEnv() });
 function run(...args: string[]) {
+  const env = hermeticEnv({ HEAVY_LOCK_FILE: join(cwd, 'test.lock'), UNIT_SHARD: '1/9' });
+  Reflect.deleteProperty(env, 'NODE_ENV');
   const result = spawnSync(process.execPath, ['--import', 'tsx', entry, ...args], {
     cwd,
     encoding: 'utf8',
-    env: hermeticEnv({ HEAVY_LOCK_FILE: join(cwd, 'test.lock'), UNIT_SHARD: '1/9' }),
+    env,
   });
   return { code: result.status, output: result.stdout + result.stderr };
 }
@@ -57,6 +59,17 @@ describe('staged Vitest selection', { timeout: 30_000 }, () => {
     write('detail.ts', 'export const value = 1 as const;');
     git('add', 'detail.ts');
     expect(run().code).toBe(0);
+  });
+
+  it('starts the test environment when the Git client supplies no mode', () => {
+    write(
+      'mode.test.ts',
+      "import { it, expect } from 'vitest'; it('mode', () => expect(process.env.NODE_ENV).toBe('test'));",
+    );
+    git('add', 'mode.test.ts');
+    const result = run();
+    expect(result.output).toContain('test mode.test.ts');
+    expect(result.code, result.output).toBe(0);
   });
 
   it('reports no related test for a non-imported document without starting the suite', () => {

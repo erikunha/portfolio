@@ -43,6 +43,11 @@ describe('a failed publish redacts only the configured credentials', () => {
     expect(error).toContain('getaddrinfo ENOTFOUND');
   });
 
+  it('drops the command the store echoes, with the value in it', async () => {
+    thrown = 'ERR max request size exceeded, command was: ["set","k","a stored value"]';
+    expect(await publishError()).toBe('ERR max request size exceeded');
+  });
+
   it('keeps a benign URL and its trailing comma', async () => {
     thrown = 'see https://upstash.com/docs, then retry';
     expect(await publishError()).toBe(thrown);

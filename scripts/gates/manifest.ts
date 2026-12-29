@@ -216,6 +216,17 @@ export const GATES: readonly Gate[] = [
     fixture: 'scripts/__tests__/generated-files-check.test.ts',
   },
   {
+    id: 'check:city-shaders',
+    command: 'pnpm check:city-shaders',
+    runner: 'verify',
+    tier: 'fast',
+    blocking: true,
+    contentOnly: true,
+    adr: MANIFEST_ADR,
+    remediation: 'Run pnpm regenerate and commit the result.',
+    fixture: 'scripts/__tests__/generated-files-check.test.ts',
+  },
+  {
     id: 'check:no-dashes',
     command: 'pnpm check:no-dashes',
     runner: 'verify',
