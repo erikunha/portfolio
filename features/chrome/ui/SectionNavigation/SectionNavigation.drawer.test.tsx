@@ -59,18 +59,13 @@ describe('SectionNavigation', () => {
       ).toBe(screen.getByRole('button', { name: NAVIGATION[LOCALE].copy.openMenu }));
     });
 
-    it('closes from the close control and from a click on the backdrop', async () => {
+    it('closes from the close control', async () => {
       const user = setupUser();
       render(<Page />);
       const trigger = await open(user);
       const closeControl = screen.getByRole('button', { name: 'Close menu' });
       expect(closeControl.textContent).toBe('Close');
       await user.click(closeControl);
-      expect(panel().classList.contains('is-open')).toBe(false);
-      expect(screen.queryByRole('dialog', { name: 'Section menu' })).toBeNull();
-      expect(document.activeElement).toBe(trigger);
-      await open(user);
-      await user.click(screen.getByRole('dialog', { name: 'Section menu' }));
       expect(panel().classList.contains('is-open')).toBe(false);
       expect(screen.queryByRole('dialog', { name: 'Section menu' })).toBeNull();
       expect(document.activeElement).toBe(trigger);

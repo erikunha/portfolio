@@ -170,7 +170,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 50. A modal `<dialog>` ends its modal state when the close starts and lets only the paint finish,
     with the leaving panel `inert`, so a user or test that types during the exit is not dropped and
     the exiting panel takes no focus, Tab stop or click. Check:
-    `features/chrome/ui/SectionNavigation/SectionDrawer.zoom.test.tsx`.
+    `features/chrome/ui/SectionNavigation/SectionDrawer.fade.test.tsx`.
 51. A local mirror of CI reproduces the workflow's environment, not only its commands. `ci:full`
     runs each stage with the top-level `env:` plus the `env:` of the jobs the stage mirrors, and
     lists the values it cannot reproduce. Check: `scripts/__tests__/ci-full-workflow-env.test.ts`.
