@@ -724,11 +724,13 @@ jobs:
           - project: webkit-desktop
             shard: 3/3
           - project: webkit-mobile
-            shard: 1/3
+            shard: 1/4
           - project: webkit-mobile
-            shard: 2/3
+            shard: 2/4
           - project: webkit-mobile
-            shard: 3/3
+            shard: 3/4
+          - project: webkit-mobile
+            shard: 4/4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -758,7 +760,7 @@ jobs:
       - name: Run functional e2e (tests/e2e specs)
         if: ${{ !endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] && !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         env:
-          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.project == 'webkit-mobile' && '29:22:29:20' || matrix.project == 'webkit-desktop' && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} tests/e2e/
       - name: Run timed e2e specs alone (one worker, one shard)
         if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
@@ -767,7 +769,7 @@ jobs:
         if: ${{ !endsWith(matrix.project, '-components') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
         env:
           SPECS: ${{ fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
-          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.project == 'webkit-mobile' && '29:22:29:20' || matrix.project == 'webkit-desktop' && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} --pass-with-no-tests $SPECS
       - name: Run selected timed page specs
         if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
