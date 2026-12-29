@@ -1,6 +1,7 @@
 @layer components {
   .section-menu {
     --wm-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    --wm-arrive: cubic-bezier(0.22, 0.8, 0.28, 1);
     --wm-line: var(--border-width) solid var(--color-border);
     --wm-frame: var(--border-width) solid var(--color-border-strong);
     position: fixed;
@@ -20,14 +21,48 @@
     font-family: var(--font-mono);
     -webkit-font-smoothing: auto;
     -moz-osx-font-smoothing: auto;
+    @starting-style {
+      background-color: transparent;
+    }
+
+    @variant motion-on {
+      transition:
+        background-color 0.1s linear,
+        opacity 0.14s linear;
+    }
+
+    @variant motion-off {
+      transition: none;
+    }
   }
 
   .section-menu::backdrop {
-    background: var(--color-surface);
+    background: transparent;
   }
 
-  .section-menu[data-exiting]::backdrop {
-    background: transparent;
+  .wm-top,
+  .wm-names,
+  .wm-view,
+  .wm-line,
+  .wm-links,
+  .wm-strip {
+    --wm-enter: opacity 0.2s cubic-bezier(0.3, 0.2, 0.3, 1) 0.14s;
+    @starting-style {
+      opacity: 0;
+    }
+
+    @variant motion-on {
+      transition: var(--wm-enter);
+    }
+
+    @variant motion-off {
+      transition: none;
+    }
+  }
+
+  .section-menu[data-exiting] {
+    display: block;
+    opacity: 0;
   }
 
   .wm {
@@ -41,6 +76,7 @@
   }
 
   .wm-top {
+    --wm-enter: opacity 0.16s linear 0.04s;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -124,6 +160,7 @@
   }
 
   .wm-view {
+    --wm-enter: opacity 0.22s var(--wm-arrive) 0.1s, transform 0.22s var(--wm-arrive) 0.1s;
     position: relative;
     z-index: var(--z-local);
     height: 16.25rem;
@@ -133,6 +170,9 @@
     border-radius: var(--radius-control);
     background: var(--color-surface);
     transform-origin: 0 0;
+    @starting-style {
+      transform: translateX(-0.625rem);
+    }
   }
 
   .wm-view:hover {
@@ -283,7 +323,7 @@
 
   .wm-line {
     min-height: 2.75rem;
-    margin: var(--spacing-2) 0 0;
+    margin: var(--spacing-3) 0 0;
     font-size: var(--text-sm);
     line-height: var(--leading-body);
   }
@@ -342,7 +382,7 @@
 
   .wm-clip {
     position: relative;
-    flex: var(--wm-share) 1 0;
+    flex: 1 1 0;
     height: var(--spacing-snug);
     background: var(--color-border);
   }
@@ -352,14 +392,19 @@
   }
 
   .wm-names {
+    --wm-enter: opacity 0.21s var(--wm-arrive) 0.05s, transform 0.21s var(--wm-arrive) 0.05s;
     padding-block: var(--spacing-1);
     border-block: var(--wm-line);
+    @starting-style {
+      transform: translateX(calc(-1 * var(--spacing-6)));
+    }
   }
 
   .wm-names ul {
     display: grid;
     grid-auto-flow: column;
-    grid-template: repeat(5, auto) / 190fr 168fr;
+    grid-template: repeat(5, auto) / 182fr 168fr;
+    column-gap: var(--spacing-2);
     touch-action: pan-y pinch-zoom;
     margin: 0;
     padding: 0;
@@ -418,7 +463,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-content: start;
-    gap: var(--spacing-6) var(--spacing-2);
+    gap: var(--spacing-2);
     margin-top: var(--spacing-4);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-xs);
@@ -430,12 +475,12 @@
     justify-content: center;
     min-width: var(--spacing-target);
     min-height: var(--spacing-target);
+    border: var(--wm-frame);
+    border-radius: var(--radius-control);
   }
 
   .wm .wm-links a:nth-child(-n + 2) {
-    flex: 1 1 8rem;
-    border: var(--wm-frame);
-    border-radius: var(--radius-control);
+    flex: 1 1 calc(50% - var(--spacing-2));
     font-size: var(--text-sm);
     font-weight: 700;
     color: var(--color-accent);
@@ -448,12 +493,17 @@
   }
 
   .wm .wm-links a:nth-child(n + 3) {
-    margin-top: var(--spacing-2);
-    margin-inline-end: var(--spacing-4);
+    flex: 1 1 calc(50% - var(--spacing-2));
+    padding-inline: var(--spacing-1);
+    white-space: nowrap;
   }
 
-  .wm .wm-links a:last-child {
-    margin-inline-end: 0;
+  .wm .wm-links a:nth-child(3) {
+    flex-basis: 100%;
+  }
+
+  .wm .wm-links a:nth-child(4) {
+    order: 1;
   }
 
   .wm > .menu-extra {
@@ -467,6 +517,18 @@
   @media (height >= 53rem) {
     .wm-names ul {
       touch-action: pinch-zoom;
+    }
+  }
+
+  @container (width < 23rem) {
+    .menu-close,
+    .menu-motion {
+      padding-inline: var(--spacing-2);
+      letter-spacing: normal;
+    }
+
+    .wm .wm-item {
+      letter-spacing: -0.04em;
     }
   }
 
@@ -567,6 +629,10 @@
       @variant motion-on {
         transition: transform 0.2s steps(8, end);
       }
+
+      @variant motion-off {
+        transition: none;
+      }
     }
 
     .wm-view {
@@ -591,8 +657,8 @@
     .wm-line {
       grid-area: line;
       min-height: 2.5rem;
-      margin-top: var(--spacing-1);
-      font-size: var(--text-lg);
+      margin-top: var(--spacing-4);
+      font-size: var(--text-base);
     }
 
     .wm-line span[data-on]::after {
@@ -618,24 +684,20 @@
     .wm-links {
       grid-area: links;
       display: grid;
-      grid-template-columns: repeat(2, 8.75rem) repeat(3, auto);
-      justify-content: start;
+      grid-template-columns: 8.75rem 10.75rem repeat(3, minmax(max-content, 1fr));
+      justify-content: stretch;
       gap: var(--spacing-2);
       margin-top: var(--spacing-3);
       font-size: var(--text-sm);
     }
 
-    .wm .wm-links a:nth-child(n + 3) {
-      margin: 0;
-      white-space: nowrap;
+    .wm .wm-links a:nth-child(2) {
+      justify-self: start;
+      width: 8.75rem;
     }
 
-    .wm .wm-links a:nth-child(3) {
-      margin-inline-start: var(--spacing-8);
-    }
-
-    .wm .wm-links a:nth-child(n + 4) {
-      margin-inline-start: var(--spacing-6);
+    .wm .wm-links a:nth-child(4) {
+      order: 0;
     }
 
     .wm-long {
@@ -644,6 +706,20 @@
 
     .wm-short {
       display: none;
+    }
+
+    @container (width < 56rem) {
+      .wm-links {
+        grid-template-columns: 8.75rem 10.75rem repeat(3, auto);
+      }
+
+      .wm-long {
+        display: none;
+      }
+
+      .wm-short {
+        display: inline;
+      }
     }
 
     .wm-strip {
@@ -698,9 +774,7 @@
 
     .wm-clip img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top left;
+      height: auto;
       opacity: 0.62;
       filter: brightness(1.7);
     }
@@ -742,13 +816,6 @@
     .menu-motion,
     .menu-lang {
       display: none;
-    }
-  }
-
-  .section-menu[data-exiting] .wm > :not(.wm-slot),
-  .section-menu[data-exiting] .wm-slot > :not(.wm-view) {
-    @variant motion-on {
-      animation: wm-gone 0.2s steps(5, end) both;
     }
   }
 }
@@ -829,11 +896,5 @@
 
   100% {
     translate: calc(100% - var(--spacing-hair));
-  }
-}
-
-@keyframes wm-gone {
-  to {
-    clip-path: inset(0 0 100% 0);
   }
 }

@@ -44,7 +44,7 @@ export function menuViewMarkup(
   const lines = each(({ id }, marks) => `<span ${marks}>${text(sentence(id))}</span>`);
   const clips = each(({ id, href }, marks) => {
     const tile = stripTile({ prefix, locale }, id, 'desktop');
-    return `<a class="wm-clip" href="${href}" tabindex="-1" aria-hidden="true" style="--wm-share:${tile.height}" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile.src}"><img alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
+    return `<a class="wm-clip" href="${href}" tabindex="-1" aria-hidden="true" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile}"><img alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
   });
 
   return `<div class="wm-view">${shots}${state}</div><p class="wm-line">${lines}</p><div class="wm-strip"><p>${text(copy.wholePage)}</p><div class="wm-clips">${clips}</div></div>`;

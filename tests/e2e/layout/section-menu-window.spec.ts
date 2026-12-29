@@ -1,12 +1,11 @@
 import { boxOf, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
-import { menuZoomDone } from '@/tests/e2e/_helpers/menu-pictures';
+import { menuSettled } from '@/tests/e2e/_helpers/menu-pictures';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const DRAWER = '#section-drawer';
-const BUTTONS_TO_LINKS_PX = 32;
-const BETWEEN_LINKS_PX = 24;
+const BETWEEN_BUTTONS_PX = 8;
 const SUBPIXEL_PX = 0.5;
 const SHORT_SCREEN_PX = 667;
 const PHONES = [{ width: WIDTH.PHONE_NARROW, height: SHORT_SCREEN_PX }, VIEWPORTS.PHONE];
@@ -19,7 +18,7 @@ for (const viewport of PHONES) {
       await page.setViewportSize(viewport);
       await gotoSettled(page, path);
       await openSectionMenu(page);
-      await menuZoomDone(page);
+      await menuSettled(page);
 
       const buttons = await boxOf(page.locator(`${DRAWER} .wm-links a`).first(), 'the buttons');
       const links = await Promise.all(
@@ -29,7 +28,7 @@ for (const viewport of PHONES) {
       );
       for (const [index, link] of links.entries()) {
         expect(link.y - (buttons.y + buttons.height)).toBeGreaterThanOrEqual(
-          BUTTONS_TO_LINKS_PX - SUBPIXEL_PX,
+          BETWEEN_BUTTONS_PX - SUBPIXEL_PX,
         );
         for (const other of links.slice(index + 1)) {
           const across = Math.max(
@@ -40,7 +39,7 @@ for (const viewport of PHONES) {
             other.y - (link.y + link.height),
             link.y - (other.y + other.height),
           );
-          expect(Math.max(across, down)).toBeGreaterThanOrEqual(BETWEEN_LINKS_PX - SUBPIXEL_PX);
+          expect(Math.max(across, down)).toBeGreaterThanOrEqual(BETWEEN_BUTTONS_PX - SUBPIXEL_PX);
         }
       }
       expect(

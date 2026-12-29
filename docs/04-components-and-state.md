@@ -102,7 +102,10 @@ In that case the menu falls back to the first rendered menu trigger.
 The client renders the names, `View CV`, LinkedIn and the other pages, so they are in the served HTML and add nothing to the server component payload.
 Without JavaScript the dialog opens as a popover and every link works.
 The window, its sentence and the page strip come from the static route `/menu-view/<locale>`, read by `SectionMenu/follow.ts` the first time the menu opens.
-The same script moves the window on pointer, focus and touch, keeps the last pointed section, and grows it from and into the page unless `MOTION` is off.
+The same script moves the window on pointer, focus and touch, and keeps the last pointed section.
+The menu fades in from the side of its button in 340 ms and fades out in 140 ms with CSS transitions, where the entrance needs `@starting-style`; `SectionDrawer.client.tsx` keeps the panel drawn and inert until its transition ends.
+With `MOTION` off, or in a browser without `@starting-style`, it opens at once.
+Without JavaScript the popover fades in the same way and closes at once.
 
 The pictures are served by `/menu-shots` from the GitHub release `menu-shots`.
 The workflow `menu-shots.yml` takes them from production after each deployment and once a day, and `menu-shots-freshness.yml` fails when they are older than 36 hours or behind the deployed commit.
