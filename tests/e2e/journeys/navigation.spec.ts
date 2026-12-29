@@ -1,10 +1,10 @@
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
-import { DOCK_MENU, gotoHydrated } from '@/tests/e2e/_helpers/hydration';
+import { DOCK_MENU, gotoHydrated, openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { menuSettled } from '@/tests/e2e/_helpers/menu-pictures';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SECTION_COUNT = 9;
-const SCRIM_CLICK_X = 350;
-const SCRIM_CLICK_Y = 400;
+const MENU_MARGIN_X = 4;
 
 test.describe('navigation: drawer at 390px', () => {
   test.use({ viewport: VIEWPORTS.PHONE });
@@ -40,17 +40,20 @@ test.describe('navigation: drawer at 390px', () => {
     await expect(page.locator('#sec-contact')).toBeInViewport();
   });
 
-  test('the scrim closes the drawer', async ({ page }) => {
+  test('the menu covers the screen and stays open when its empty margin is clicked', async ({
+    page,
+  }) => {
     await gotoHydrated(page, '/', DOCK_MENU);
-    await page
-      .getByRole('navigation', { name: 'primary' })
-      .getByRole('button', { name: /^MENU/ })
-      .click();
-    // the scrim only takes pointer events once it is open, so the click has to
-    // land after the drawer is on screen and not before
-    await expect(page.getByRole('dialog', { name: 'Section menu' })).toBeVisible();
-    await page.mouse.click(SCRIM_CLICK_X, SCRIM_CLICK_Y);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openSectionMenu(page);
+    await menuSettled(page);
+    const menu = page.getByRole('dialog', { name: 'Section menu' });
+    const { height } = page.viewportSize() ?? { height: 0 };
+    expect(await menu.boundingBox()).toMatchObject({ x: 0, y: 0, height });
+
+    await page.mouse.click(MENU_MARGIN_X, height / 2);
+
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(menu).not.toHaveAttribute('data-exiting');
   });
 
   test('the side position line is one decorative element hidden from assistive technology', async ({

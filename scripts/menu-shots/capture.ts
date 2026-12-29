@@ -301,8 +301,8 @@ async function settleSection(page: Page, id: string) {
   await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
   await page.waitForLoadState('networkidle');
   const box = await section.evaluate((node) => {
-    const { width, height } = node.getBoundingClientRect();
-    return { top: node.getBoundingClientRect().top + window.scrollY, width, height };
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { left: left + window.scrollX, top: top + window.scrollY, width, height };
   });
   return { section, box };
 }
@@ -353,10 +353,10 @@ async function plan(view: View, size: ShotSize) {
 
 type Run = { blank: Page; result: Capture; patience: Patience; sections: readonly string[] };
 type Options = { pause?: Patience['pause']; sections?: readonly string[] };
-type Visit = { page: Page; view: View; size: ShotSize; id: string; viewport: number };
+type Visit = { page: Page; view: View; size: ShotSize; id: string };
 
 async function photograph(
-  { page, view, size, id, viewport }: Visit,
+  { page, view, size, id }: Visit,
   { section, box }: Awaited<ReturnType<typeof settleSection>>,
   blank: Page,
 ) {
@@ -365,7 +365,12 @@ async function photograph(
     {
       asset: shotAsset(view.locale, size, 'strip', id),
       width: STRIP_WIDTH[size],
-      clip: { x: 0, y: box.top, width: viewport, height: Math.min(box.height, VIEW_HEIGHT) },
+      clip: {
+        x: box.left,
+        y: box.top,
+        width: box.width,
+        height: Math.min(box.height, VIEW_HEIGHT),
+      },
     },
   );
   const asset = shotAsset(view.locale, size, 'window', id);
@@ -404,7 +409,7 @@ async function captureView(view: View, size: ShotSize, run: Run) {
     const { context, page } = await openPage(view, size, sheet);
     try {
       for (const id of sheet.ids.filter((one) => run.sections.includes(one))) {
-        await visitSection({ page, view, size, id, viewport: sheet.viewport }, run);
+        await visitSection({ page, view, size, id }, run);
       }
     } finally {
       await context.close();

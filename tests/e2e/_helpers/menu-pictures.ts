@@ -12,8 +12,11 @@ export async function stubMenuPictures(page: Page): Promise<string[]> {
   return asked;
 }
 
-export const menuZoomDone = (page: Page) =>
+export const menuSettled = (page: Page) =>
   page.waitForFunction(() => {
-    const view = document.getElementsByClassName('wm-view')[0];
-    return !!view && view.getAnimations().length === 0;
+    const panel = document.getElementById('section-drawer');
+    return (
+      !!panel?.getElementsByClassName('wm-view')[0] &&
+      !panel.getAnimations({ subtree: true }).some((running) => running instanceof CSSTransition)
+    );
   });

@@ -54,7 +54,5 @@ export const windowShot = (run: ShotRun, id: string, size: ShotSize) => ({
   height: (SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX) + 2 * SHOT_MARGIN,
 });
 
-export const stripTile = (run: ShotRun, id: string, size: ShotSize) => ({
-  src: shotSource(run, size, 'strip', id),
-  height: SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX,
-});
+export const stripTile = (run: ShotRun, id: string, size: ShotSize) =>
+  shotSource(run, size, 'strip', id);

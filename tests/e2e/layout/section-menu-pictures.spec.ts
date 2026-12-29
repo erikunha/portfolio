@@ -1,7 +1,7 @@
 import type { Route } from '@playwright/test';
 import { boxOf, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
-import { menuZoomDone } from '@/tests/e2e/_helpers/menu-pictures';
+import { menuSettled } from '@/tests/e2e/_helpers/menu-pictures';
 import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -54,7 +54,7 @@ for (const saveData of [false, true]) {
     const view = page.locator(`${DRAWER} .wm-view`);
     await expect.poll(() => asked).toBe(1);
     await expect(view.locator('.wm-shot[data-on] .wm-wait')).toBeVisible();
-    await menuZoomDone(page);
+    await menuSettled(page);
     const before = await boxOf(view, 'the window');
     const answer = () => held.shift()?.fulfill({ contentType: 'image/svg+xml', body: PICTURE });
     await answer();
