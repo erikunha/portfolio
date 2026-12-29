@@ -45,8 +45,6 @@ export const LOCAL_SHELL_COMMANDS: ReadonlySet<string> = new Set(
   Object.values(ShellCommand).filter((command) => !ROUTED_ELSEWHERE.includes(command)),
 );
 
-export const shellAnswersPath = (locale: SiteLocale): string => `/shell-answers/${locale}`;
-
 export const SHELL_STATE_TOKEN = {
   seconds: '{seconds}',
   left: '{left}',

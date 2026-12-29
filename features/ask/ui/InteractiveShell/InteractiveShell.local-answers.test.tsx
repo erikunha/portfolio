@@ -6,7 +6,8 @@ import {
   mountShell,
   served,
 } from '@/__tests__/helpers/local-answers-shell';
-import { ShellCommand, shellAnswersPath, shellUi } from '@/content/shell-ui';
+import { shellAnswersPath } from '@/content/shell-answers-path';
+import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 
 let mounted: MountedShell | undefined;

@@ -1,4 +1,4 @@
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 
 export function ClockPairFrame({
   copy,
@@ -6,7 +6,7 @@ export function ClockPairFrame({
   you,
   live = false,
 }: {
-  copy: ContactContent['timezone']['clocks'];
+  copy: TimezonePanelCopy['clocks'];
   erik: string;
   you: string;
   live?: boolean;

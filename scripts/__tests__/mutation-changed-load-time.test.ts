@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadTimeTests } from '@/scripts/gates/mutation-changed-load-time.ts';
+import { loadTimeTests, withReadableErrors } from '@/scripts/gates/mutation-changed-load-time.ts';
 import {
   instrumentedMutants,
   type PlannedPart,
@@ -76,5 +76,33 @@ describe('the parts of a file built of constants that load with it', {
 
     expect(ignoreStatic).toBe(true);
     expect(ignored).not.toContain('**/*.test.*');
+  });
+});
+
+describe('an unhandled error that Vitest reports as a plain record', () => {
+  it('reaches Stryker with its message and the test file that left it', async () => {
+    const reported = {
+      name: 'AbortError',
+      message: 'the request outlived its test',
+      stack: 'AbortError: the request outlived its test\n    at load (lib/city.ts:4:2)',
+      type: 'Unhandled Rejection',
+      VITEST_TEST_PATH: 'lib/city.test.ts',
+      toString: 'Function<toString>',
+    };
+    const errorsSet = new Set<unknown>();
+    const runner = {
+      ctx: { state: { errorsSet }, start: () => Promise.resolve() },
+      init: async () => {
+        runner.ctx.start = async () => void errorsSet.add(reported);
+      },
+    };
+
+    withReadableErrors(runner);
+    await runner.init();
+    await runner.ctx.start();
+
+    const text = [...errorsSet].map(String).join('\n');
+    expect(text).toContain('AbortError: the request outlived its test');
+    expect(text).toContain('Unhandled Rejection in lib/city.test.ts');
   });
 });

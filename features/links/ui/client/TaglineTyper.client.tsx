@@ -5,8 +5,8 @@ import { afterActivation } from '@/lib/dom/prerender.client';
 import { splitTail } from '@/lib/format/keep-tail';
 import { readMotion } from '@/lib/motion/motion';
 import { subscribeMotion } from '@/lib/motion/motion-change';
+import { createPauseControl } from '@/lib/motion/pause-control';
 import { pauseWhileHidden } from '@/lib/motion/pause-when-hidden';
-import { createPauseControl } from '@/lib/motion/typewriter';
 
 const TYPE_MS = 70;
 const HOLD_MS = 1_540;

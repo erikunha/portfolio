@@ -140,7 +140,7 @@ ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 The copy table and `content/social.ts` share the LinkedIn URL from `content/social-urls.ts`.
 
-The timezone panel receives its copy as props. It reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`. `content/_validate-client-content.ts` parses the copy table and the world map when `pnpm validate-content` runs.
+The timezone panel receives its copy as props. It reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`. The cities it searches come from `content/cities.ts` through `/cities/[locale]`, a prerendered file per language that the browser fetches when the panel comes into view. `content/_validate-client-content.ts` parses the copy table and the world map when `pnpm validate-content` runs.
 
 ## Contact delivery
 

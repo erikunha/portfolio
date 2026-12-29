@@ -94,7 +94,7 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     expect(screen.queryByText(copy.erikHours)).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(copy.loaded);
     expect(message.value).toBe('half a sentence');
-    expect(document.activeElement).toBe(screen.getByRole('group', { name: copy.search.listLabel }));
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: copy.panelLabel }));
     expect(document.activeElement?.contains(screen.getByText('live clock'))).toBe(true);
   });
 

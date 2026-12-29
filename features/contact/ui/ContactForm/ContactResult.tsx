@@ -1,5 +1,5 @@
 import { ExternalLink } from '@/components/ExternalLink';
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 import { ContactReceipt } from './ContactReceipt';
 import { CONTACT_STATUS } from './useContactSubmit';
 
@@ -11,7 +11,7 @@ export function ContactResult({
   receipt,
   onDismiss,
 }: {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   status: typeof CONTACT_STATUS.SUCCESS | typeof CONTACT_STATUS.QUEUED;
   receipt: { at: Date } | null;
   onDismiss: () => void;
