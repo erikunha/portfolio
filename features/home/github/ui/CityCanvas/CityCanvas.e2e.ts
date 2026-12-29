@@ -673,8 +673,11 @@ test.describe('city controls on a still city', () => {
 
 test.describe('city tips', () => {
   for (const gesture of ['pointer', 'key'] as const) {
-    test(`plays its tips and ends them on a first ${gesture} gesture`, async ({ page }) => {
-      await open(page);
+    test(`plays its tips and ends them on a first ${gesture} gesture`, async ({
+      page,
+      isMobile,
+    }) => {
+      await open(page, screenOf(isMobile));
       const first = page.locator(`${TIPS} [data-gesture="turn"]`);
       await expect(first).toBeVisible({ timeout: DRAW_TIMEOUT_MS });
       const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
