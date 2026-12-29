@@ -582,15 +582,20 @@ A change fails to merge if it regresses past a budget.
 
 - Vercel Web Analytics mounts in `app/_composition/RootShell.tsx` only when `VERCEL=1`.
 - **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`features/measured/ui/report.client.ts`) after `load` and idle.
-  It keeps the first LCP, INP and CLS report with attribution and sends each once with `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
+  It keeps the newest LCP, INP and CLS report with attribution and sends it with `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
+  A later hide sends a metric again when its value changed, in at most two update beacons per page view. A first value is always sent, so a view makes four beacons at most.
+  Each metric carries `id`, the 13 random digits of the library metric id, without its timestamp. It joins the updates of one metric and nothing else.
+  A second measurement of a metric already sent, such as after a back/forward cache restore, is not sent.
+  `path` is the pathname of the measured document (`metric.navigationURL`), not of the address bar.
   The send runs inside the hide event, after the library's own listeners, because a timer does not run once the visitor has navigated away.
   `pagehide` sends only when the document is already hidden: on a navigation it comes first, and the hide event that follows carries every metric in one beacon.
-  A tab switch before any interaction can still make two beacons: LCP and CLS on that hide, then INP on a later one.
+  A tab switch before any interaction makes one more beacon: LCP and CLS on that hide, then INP on a later one.
   In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
   The route (`defineHandler`, 2,048 byte cap) validates with `features/measured/wire/schema.ts`, which reduces every tag and landmark to an allow list.
   No IP, hash, user agent, timestamp, query or URL is stored.
   The limiter is 30 beacons per IP per minute, with daily caps per IP and shared.
-- Records are stored one Redis list per ISO week (`vitals:<yyyy>-W<ww>`, newest 6,000, 21-day TTL). `pnpm vitals:report [--week] [--release] [--route] [--json]` prints the daily counts of kept and excluded loads, then counts, p75 and rating shares per metric, route, device and release; it needs the Upstash REST variables.
+- Records are stored one Redis list per ISO week (`vitals:<yyyy>-W<ww>`, newest 6,000, 21-day TTL). The report counts the records of one `name` and `id` once: the newest, or for CLS the largest.
+  `pnpm vitals:report [--week] [--release] [--route] [--json]` prints the daily counts of kept and excluded loads, then counts, p75 and rating shares per metric, route, device and release; it needs the Upstash REST variables.
 - The CSP allows `https://va.vercel-scripts.com`, no wildcard.
 
 ### Server logging
