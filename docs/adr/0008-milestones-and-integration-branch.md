@@ -1,7 +1,7 @@
 # 0008. The refactor ships as ordered milestones on an integration branch
 
 Date: 2026-12-15
-Status: Superseded in part by 0024 (branch workflow and check timing), 0026 (tag and branch after the squash) and 0029 (the baseline commands and their output as evidence)
+Status: Superseded in part by 0024 (branch workflow and check timing), 0026 (tag and branch after the squash) 0029 (the baseline commands and their output as evidence) and 0032 (local checks)
 
 ## Context
 

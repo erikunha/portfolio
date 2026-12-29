@@ -246,7 +246,7 @@ export function summaryLines(
     return [
       `Mode: full. ${selection.reason}`,
       ...skipped,
-      'Run `pnpm ci:full` before a pull request. CI runs every test.',
+      'GitHub Actions checks the pull request before merge.',
     ];
   }
   const { files, total, reasons } = selection;
@@ -257,6 +257,6 @@ export function summaryLines(
     `  ${reasons.reading} more read files or spawn processes, or import a module that does`,
     ...skipped,
     'Coverage thresholds were not checked, because they cannot apply to a partial run.',
-    'This selected run does not replace `pnpm ci:full` before a pull request. CI runs every test.',
+    'GitHub Actions runs the full suite and checks coverage before merge.',
   ];
 }

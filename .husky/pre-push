@@ -41,7 +41,24 @@ if [ "$branch" != "main" ]; then
     || { echo "Error: invalid branch name '$branch'. Use <type>/<description>."; exit 1; }
 fi
 
-unset $(git rev-parse --local-env-vars 2>/dev/null)
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "$local_ref" ] || continue
+  if [ "$local_sha" = "$ZERO" ] || [ "$local_ref" = "(delete)" ]; then
+    continue
+  fi
 
-echo "[pre-push] Running static gates and the tests this push affects (pnpm verify:push)..."
-printf '%s\n' "$refs" | pnpm verify:push --stdin || exit 1
+  base=$remote_sha
+  if [ "$base" = "$ZERO" ]; then
+    base=$(git merge-base refs/remotes/origin/main "$local_sha") || {
+      echo "Error: cannot find a merge base with origin/main for $remote_ref." >&2
+      exit 1
+    }
+  fi
+
+  git diff --check --no-ext-diff --no-textconv "$base" "$local_sha" -- || {
+    echo "Error: git diff --check failed for $remote_ref ($base to $local_sha)." >&2
+    exit 1
+  }
+done <<EOF_REFS
+$refs
+EOF_REFS

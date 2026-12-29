@@ -350,6 +350,8 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/menu-shots/run.ts',
   'scripts/ci/verify.ts',
   'scripts/ci/verify-push.ts',
+  'scripts/ci/verify-staged.ts',
+  'scripts/ci/staged-tests.ts',
   'scripts/gates/lint-css-tokens.allowlist.json',
   'scripts/install/prepare-hooks.ts',
   'scripts/gates/lint-css-tokens.ts',

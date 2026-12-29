@@ -6,6 +6,7 @@
     "scripts/eval/empty-module.ts",
     "scripts/e2e/webkit-stall-probe.mjs",
     "scripts/ci/ci-full-reaper.ts!",
+    "scripts/ci/staged-tests.ts!",
     "content/_validate-client-content.ts!",
     "scripts/boundaries/biome-plugin.mjs!"
   ],

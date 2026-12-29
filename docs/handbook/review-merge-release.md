@@ -20,11 +20,11 @@ Commit and push, the local hooks:
 
 ```mermaid
 flowchart LR
-    c1["pre-commit"] --> c2["commit-msg"] --> p1["pre-push: main guard"]
-    p1 --> p2["pre-push: branch name"] --> p3["pre-push: verify"]
+    c1["pre-commit: staged checks"] --> c2["commit-msg"] --> p1["pre-push: main guard"]
+    p1 --> p2["pre-push: branch name"] --> p3["pre-push: git diff --check"]
 ```
 
-- `pre-commit` runs Biome and staged gitleaks. `commit-msg` runs commitlint, and the scope is mandatory.
+- `pre-commit` runs Biome, Gitleaks and the related unit tests on the staged snapshot. `commit-msg` runs commitlint, and the scope is mandatory.
 - The branch name must match `<type>/<description>`.
 
 What must be true before the pull request opens and before it merges: [Done means verified](../../AGENTS.md#done-means-verified).
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Commit
 
-- `pre-commit` runs `pnpm check:staged` (Biome on the staged files) and staged gitleaks.
+- `pre-commit` runs `pnpm verify:staged`. Preview the selection and check indirect effects as described in [Done means verified](../../AGENTS.md#done-means-verified).
 - `commit-msg` runs commitlint.
   The scope is mandatory (`scope-empty: [2, 'never']`) and drawn from an open set (`scope-enum: [0]`).
   The subject must not be sentence-case, start-case, PascalCase or upper-case.
@@ -61,7 +61,7 @@ flowchart LR
 
 ## Push
 
-Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then runs `pnpm verify:push`. A deletion-only push skips the name and verify checks after the main-target guard.
+Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then checks the pushed ranges with `git diff --check`. A deletion-only push stops after the main-target guard.
 
 The verify chain includes `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`, also a `quality-fast` step in CI).
 It fails a focused test, a test body with no assertion, a skip without a reason string, an untagged fixed real-time wait and an untagged read of application source. The tag is `behavioral-test-allow`, with a reason.
@@ -73,18 +73,7 @@ A new or upgraded direct dependency also needs its entry in `dependency-vetting.
 
 Meet [Done means verified](../../AGENTS.md#done-means-verified) first.
 
-`pnpm ci:full` runs the CI checks one stage at a time: the verify chain, commitlint, gitleaks, audit, Semgrep, the build with the bundle and route-JS gates, the contact Redis tests, a11y, lab INP, every Playwright project, the visual specs and Lighthouse.
-It lists the checks it does not run.
-It ends with a table of passed, failed and not-run stages.
-The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
-The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
-The paid evals and the GitHub-only jobs are listed as not-run with their reason.
-
-`--linux` runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
-Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
-The scope is `gate` (the specs listed in `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
-
-`pnpm gates:runtime` is the quick single-project run: build and server, then axe, two Chromium e2e specs and advisory LHCI on the home URL (desktop, then mobile) in parallel. A docs-only change needs only `pnpm ci:local`.
+GitHub Actions runs the full checks on the PR. Use [the local mirror](../07-workflows.md) for diagnostics on request.
 
 Then `gh pr create` fills the PR template. Every section must be non-empty. The author and the reviewer check that, and no gate does.
 

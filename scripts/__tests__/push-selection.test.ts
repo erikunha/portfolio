@@ -328,7 +328,7 @@ describe('summaryLines', () => {
     const text = lines.join('\n');
     expect(lines[0]).toBe('Mode: selected. 1 of 9 unit test files for 1 changed file.');
     expect(text).toContain('Coverage thresholds were not checked');
-    expect(lines.at(-1)).toContain('does not replace `pnpm ci:full`');
+    expect(lines.at(-1)).toContain('GitHub Actions');
     expect(text).not.toMatch(passedClaim);
   });
 
@@ -338,7 +338,7 @@ describe('summaryLines', () => {
       { changedFiles: 1, suiteRan: true },
     );
     expect(lines[0]).toBe('Mode: full. package.json: a package manifest');
-    expect(lines.at(-1)).toContain('pnpm ci:full');
+    expect(lines.at(-1)).toContain('GitHub Actions');
     expect(lines.join('\n')).not.toMatch(passedClaim);
   });
 

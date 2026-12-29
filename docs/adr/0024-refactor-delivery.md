@@ -1,7 +1,7 @@
 # 0024. Direct refactor commits and one final pull request
 
 Date: 2026-12-20
-Status: Accepted
+Status: Superseded in part by 0032 (local checks)
 Log: [Refactor delivery](../decisions/2026-12.md#2026-12-20-bb2b)
 
 ## Context

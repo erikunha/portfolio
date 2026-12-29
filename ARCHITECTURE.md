@@ -699,9 +699,10 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails on any violation.
 ### Branches and hooks
 
 - `main` is production. Work lands through a PR from `<type>/<description>` with a Vercel preview, squash-merged. There is no `dev` branch. Commits follow Conventional Commits (commitlint, scope required).
-- pre-commit: Biome on staged files and the staged Gitleaks scan. commit-msg: commitlint. pre-push: blocks direct pushes to `main`, requires a `<type>/<description>` branch name and runs `pnpm verify:push`.
-- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` and `typecheck` jobs in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints. The unit tests take a lock that every worktree of the user shares.
-- `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [review-merge-release](docs/handbook/review-merge-release.md#open-the-pr) lists the exit codes.
+- Pre-commit runs `pnpm verify:staged` on an isolated copy of the index. Commit-msg runs commitlint. Pre-push guards `main`, checks the branch name and checks whitespace in the pushed diff.
+- GitHub Actions runs the full suite by default. [Local diagnostics](docs/07-workflows.md#local-ci-diagnostics) include `pnpm verify:push` and `pnpm gates:runtime`.
+- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` and `typecheck` jobs in parallel (cap 4, `--concurrency <n>`) and then runs unit tests with coverage thresholds. The dead-code gate runs in `ci:full` and CI. The unit tests take a lock that every worktree of the user shares.
+- `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [Local CI diagnostics](docs/07-workflows.md#local-ci-diagnostics) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
 - `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/<YYYY-MM>.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.

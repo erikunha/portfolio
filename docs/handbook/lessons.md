@@ -20,7 +20,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73 |
 
 ## Rules
 
@@ -28,8 +28,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
    that is not reachable from this PR's head. Check: `git merge-base --is-ancestor <sha> HEAD`.
 2. A commit body cites only SHAs reachable from the branch it lands on. Describe off-branch facts
    in words. Check: the same `merge-base --is-ancestor` test for every SHA in the body.
-3. Run CI locally before pushing: `pnpm ci:full` runs the CI checks in sequence against a production build and lists the ones it does not run. A change to a WebKit spec
-   or to what one exercises also runs `pnpm ci:full --linux` (lesson 57). Scope page-wide assertions
+3. Run the affected specs locally and confirm the Linux WebKit result in GitHub Actions (lesson 57).
+   Scope page-wide assertions
    (`locator('canvas')`, counts over `document`) to the element they guard. Check: the specs pass on the production build.
 4. A layout, spacing, type or color change regenerates the darwin baselines of
    `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` in the same
@@ -40,7 +40,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
    `--update-snapshots=all -g <subject>`. Check: open the regenerated PNG and confirm the fix is in it.
 6. The decision log (`docs/decisions/<YYYY-MM>.md`): every entry is one bullet that starts with its date, goes at the top of its month file and names how to undo it.
    An entry that cites its landing PR cites the PR number. Check: read the entry as a stranger who must revert it.
-7. Format before finishing: `pnpm check:fix`, then `pnpm check` reports no errors. Never call a
+7. Format the changed files and confirm `pnpm check:staged` reports no errors. Never call a
    lint error pre-existing without showing it on the base branch.
 8. Tokens added to `app/css/theme.css` by two branches conflict; keep both sides.
 9. A test that guards a property names that property in its failure message.
@@ -67,8 +67,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     click outside lands on the dialog element itself (`event.target === event.currentTarget`).
     jsdom has no `showModal`, hit-testing or inertness (`tests/mocks/dialog-shim.ts` stands in):
     prove it with a real Playwright mouse click.
-20. A change to shared layout (hero, about, contact, footer, nav) runs the full functional e2e
-    suite and LHCI locally before the push, not a hand-picked spec list.
+20. For a shared layout change, find every affected page and run the relevant Playwright cases.
+    Check the affected routes with Lighthouse when rendering cost can change. Confirm the full result in GitHub Actions.
 21. A descendant that must follow its container's hidden state uses `visibility: inherit`, because
     `visibility: visible` on a child overrides an ancestor's `visibility: hidden`. Check: the
     computed visibility of the child under a hidden ancestor is `hidden`.
@@ -273,6 +273,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     paths with `git ls-files -z` and keep whitespace intact. Two names may differ by one space.
     Checks are in `scripts/__tests__/check-doc-drift.every-gate.test.ts` and
     `scripts/__tests__/check-comments.paths.test.ts`.
+
+73. Resolve the test selector inside the staged snapshot. An absolute path into the working
+    copy can hide an error in the staged selector. The divergent entry points in
+    `__tests__/meta/pre-commit-hook.test.ts` check which version runs.
 
 ## Pre-push judgement list
 

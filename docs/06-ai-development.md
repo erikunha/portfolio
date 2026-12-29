@@ -13,9 +13,9 @@ flowchart TB
         docs["STANDARDS.md, ARCHITECTURE.md, DECISIONS.md"]
     end
     subgraph checks["Repository checks"]
-        commit["pre-commit: Biome + staged gitleaks"]
+        commit["pre-commit: verify:staged"]
         msg["commit-msg: commitlint"]
-        push["pre-push: main guard + branch name + verify:push"]
+        push["pre-push: main guard + branch name + whitespace"]
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end
@@ -150,11 +150,13 @@ No project hook proves that a plan review, a pre-PR review or an API review took
 
 | Hook         | Runs                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `pre-commit` | `pnpm check:staged`, then `pnpm gitleaks:staged`                                                     |
+| `pre-commit` | `pnpm verify:staged` checks the index with Biome, Gitleaks and selected Vitest tests |
 | `commit-msg` | commitlint, including mandatory scope                                                                |
-| `pre-push`   | Rejects remote `refs/heads/main`; checks branch names and runs `pnpm verify:push` for non-deletion pushes |
+| `pre-push`   | Rejects remote `refs/heads/main`, checks the branch name and checks whitespace in the pushed diff |
 
-A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step. `verify:push` warns about uncommitted files.
+A deletion-only push skips the branch name and whitespace checks after the main-ref guard.
+Before committing, read the staged diff and preview the selection with `pnpm verify:staged --plan`.
+The agent chooses and records additional focused checks under [Done means verified](../AGENTS.md#done-means-verified).
 
 `scripts/gates/manifest.ts` lists the static gates that `pnpm verify` runs.
 `.github/workflows/ci.yml` adds coverage, the contact outbox test against Redis 7, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning.
@@ -184,7 +186,7 @@ The project instructions define this loop. The table separates conventions from 
 | Explore + plan     | brainstorming, planning                                      | `plan-review` PASS (convention)                                                              |
 | Anticipate failure | pre-mortem                                                   | convention + plan tasks                                                                      |
 | Implement          | test-first project rule                                      | convention                                                                                   |
-| Self-verify        | project verification rule                                    | convention + `pnpm verify`                                                                   |
+| Self-verify        | staged diff and focused checks                               | `pnpm verify:staged` and the agent's evidence in the PR                                      |
 | Review             | claude-review only on request                                | `REVIEW.md` (every matching skill applied)                                                 |
 | Resolve            | answer every finding, then resolve the thread        | the review's own finding list                                                               |
 | Record             | decision log entry or ADR                                    | PR template checklist (author confirmation)                                                  |
