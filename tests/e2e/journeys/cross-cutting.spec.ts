@@ -24,7 +24,7 @@ type LongTaskWindow = Window & {
 async function openHydratedShell(page: Page) {
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
   await gotoSettled(page, '/');
-  await page.waitForSelector(SHELL_INPUT, { state: 'visible' });
+  await scrollToCenter(page.locator(SHELL_INPUT));
   await waitForHydration(page, SHELL_INPUT);
 }
 
