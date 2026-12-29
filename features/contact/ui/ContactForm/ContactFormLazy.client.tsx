@@ -2,11 +2,11 @@
 
 import { lazy, type ReactElement } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 import type { TerminalChrome } from '@/content/shell-ui.schema';
 
 export type ContactFormProps = {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   chrome: TerminalChrome;
   loadingLabel: string;
   privacyNotice: ReactElement;

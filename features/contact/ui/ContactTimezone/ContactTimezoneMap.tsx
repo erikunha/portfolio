@@ -6,7 +6,7 @@ const PERCENT = 100;
 const VIEW_BOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
 const DOT_DASH = `${DOT_PX} ${DOT_GAP_PX}`;
 
-type MapLabel = { caption: string; time: string };
+type MapLabel = { who: string; joiner: string; city: string; time: string };
 export type LiveMap = {
   ariaLabel: string;
   layout: PinLayout;
@@ -25,7 +25,11 @@ const pinStyle = (point: MapPoint): CSSProperties => ({
 function Label({ id, tone, label }: { id: string; tone: string; label: MapLabel }) {
   return (
     <div className="ctz-label" data-tone={tone} data-testid={id}>
-      <span className="ctz-label-caption">{label.caption}</span>
+      <span className="ctz-label-caption ctz-line">
+        {label.who}
+        <span className="ctz-label-dot">{label.joiner}</span>
+        <span className="ctz-label-city">{label.city}</span>
+      </span>
       <span className="ctz-label-time">{label.time}</span>
     </div>
   );

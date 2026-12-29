@@ -236,6 +236,7 @@ app/api/vitals/route.ts              # field vitals sink
 app/api/psi-refresh/route.ts         # cron: refresh the PSI cache
 app/api/measured-revalidate/route.ts # POST, cron bearer: mark the Measured cache tags stale
 app/api/mcp/route.ts                 # MCP Streamable HTTP, POST bounded by lib/server/body-limit.ts
+app/cities/[locale]/route.ts         # prerendered city list of the time zone panel, one per language
 
 features/home/                         # the home page: one folder per section (hero, about, career, projects, takes, guitar, mixer, footer)
 features/contact/ui/ContactForm/     # contact form island
@@ -545,8 +546,9 @@ Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name
 
 The panel renders on the server as a dim land map with Erik's pin.
 Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page, not even when the file turns out to be gone. Once the server confirms that the file is gone and the page has to stay, the same button changes into one that loads the page again when the visitor chooses. Without script the rows stay hidden too.
-The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
+The lazy island adds clocks, the lit map, the visitor pin and route, a city search, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
+Places are cities, written by hand in `content/cities.ts`, with both languages, the zone, the coordinates and a size class. The server alone reads that file: `app/cities/[locale]/route.ts` turns it into one prerendered JSON file per language, at a fixed address that the browser revalidates. The island asks for it once, when the panel is on screen, and uses it for the search, the place names, the legacy zone ids and each city's pin. Until it arrives the panel reserves the room of the names, and a zone among the built-in pins is already on the map. A failed or unreadable answer shows one sentence and a retry button at the same height, and the panel tries again by itself when the browser comes back online. The location line shows the IANA zone, with the city and the country of a chosen city under it in the page language. A zone the browser reports is named by its UTC offset, never by a city. The search ignores accents, case, apostrophes, periods, hyphens and brackets, and takes the city, its other names, the region or the country in either language, with the country's official name beside the short one the label shows. With nothing typed it lists six suggestions, each at a different hour. The list opens in the page flow under the field, beside a pane with the previewed city's time, its gap to São Paulo and the shared working hours. The clocks, the map and the hour rows follow the preview; Enter, a click, the pane's button or Propose confirms it, and Esc or leaving the field undoes it and empties the field. The lines above the field keep a fixed height, so the field does not move: one line each, and two for the zone in a panel up to 22rem wide, where its name sits under the label. A client island receives only the copy it reads.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
 `tests/e2e/journeys/contact-timezone.spec.ts` holds the behaviour.
 
@@ -820,6 +822,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
 | `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/meta/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
 | `/shell-answers/[locale]`                                                      | Prerendered JSON with the terminal's local answers in one language, kept out of search |
+| `/cities/[locale]`                                                             | Prerendered JSON with the cities the time zone search offers, named in one language, kept out of search |
 | `/og.png`, `/og-pt.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`        | Static social images and the downloadable CV, English and Portuguese                                                              |
 | `/speculation-rules.json`, `/site.webmanifest`, `/b0fc20498b39f01ee4f87967b9bad487.txt` | Static prerender rule, web app manifest and IndexNow key                                                                         |
 

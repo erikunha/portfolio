@@ -7,22 +7,13 @@ export const FALLBACK_TIME_ZONE = 'UTC';
 const FORMAT_LOCALE = 'en-US';
 export const DEGREES_PER_HOUR = 15;
 const UTC_PREFIX = 'UTC';
-const ZONE_PATH_SEPARATOR = '/';
-const ZONE_WORD_SEPARATOR = '_';
-const ZONE_WORD_JOINER = ' ';
-const LABEL_JOINER = ', ';
 const UTC_OFFSET_MINUTE_JOINER = ':';
-
-type ZonePin = { code: string; lat: number; lon: number };
-export type ZonePlace = { name: string; pin: ZonePin | null };
-export type ZoneFilterResult = { zones: string[]; total: number };
-
-type Geo = (typeof KNOWN_ZONES)[string];
-type CuratedZone = { key: string; geo: Geo };
+const REPORTED_LEGACY_ZONES: Readonly<Record<string, string>> = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Asia/Calcutta': 'Asia/Kolkata',
+};
 
 const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
-const curatedResults = new Map<string, CuratedZone | null>();
-let curatedByCanonical: Map<string, CuratedZone> | undefined;
 
 function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
   const cached = wallClockFormatters.get(timeZone);
@@ -73,71 +64,11 @@ export function formatClock(timeZone: string, at: Date, withSeconds: boolean): s
   return utcClock(wallTime(timeZone, at), withSeconds);
 }
 
-function curatedLookup(): Map<string, CuratedZone> {
-  if (curatedByCanonical) return curatedByCanonical;
-  const lookup = new Map<string, CuratedZone>();
-  for (const [key, geo] of Object.entries(KNOWN_ZONES)) {
-    lookup.set(
-      new Intl.DateTimeFormat(FORMAT_LOCALE, { timeZone: key }).resolvedOptions().timeZone,
-      {
-        key,
-        geo,
-      },
-    );
-  }
-  curatedByCanonical = lookup;
-  return lookup;
-}
-
-function resolveCuratedZone(timeZone: string): CuratedZone | null {
-  const direct = Object.hasOwn(KNOWN_ZONES, timeZone) ? KNOWN_ZONES[timeZone] : undefined;
-  if (direct) return { key: timeZone, geo: direct };
-  try {
-    const canonical = new Intl.DateTimeFormat(FORMAT_LOCALE, { timeZone }).resolvedOptions()
-      .timeZone;
-    return curatedLookup().get(canonical) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function curatedZone(timeZone: string): CuratedZone | null {
-  const cached = curatedResults.get(timeZone);
-  if (cached !== undefined) return cached;
-  const resolved = resolveCuratedZone(timeZone);
-  curatedResults.set(timeZone, resolved);
-  return resolved;
-}
-
-export function zoneCity(timeZone: string): string {
-  const lastSegment = timeZone.split(ZONE_PATH_SEPARATOR).pop() ?? timeZone;
-  return lastSegment.replaceAll(ZONE_WORD_SEPARATOR, ZONE_WORD_JOINER);
-}
-
-export function zoneLabel(timeZone: string): string {
-  const curated = curatedZone(timeZone);
-  if (!curated) return zoneCity(timeZone);
-  return `${zoneCity(curated.key)}${LABEL_JOINER}${curated.geo.country}`;
-}
-
-export function zonePlace(timeZone: string): ZonePlace {
-  const curated = curatedZone(timeZone);
-  if (!curated) return { name: zoneCity(timeZone), pin: null };
-  const { country, code, lat, lon } = curated.geo;
-  return { name: country, pin: { code, lat, lon } };
-}
-
-function listBrowserZones(): string[] {
-  try {
-    return Intl.supportedValuesOf('timeZone');
-  } catch {
-    return [];
-  }
-}
-
-export function supportedZones(): readonly string[] {
-  const zones = listBrowserZones();
-  return zones.length > 0 ? zones : Object.keys(KNOWN_ZONES);
+export function zoneGeo(timeZone: string) {
+  const key = Object.hasOwn(REPORTED_LEGACY_ZONES, timeZone)
+    ? REPORTED_LEGACY_ZONES[timeZone]
+    : timeZone;
+  return key && Object.hasOwn(KNOWN_ZONES, key) ? (KNOWN_ZONES[key] ?? null) : null;
 }
 
 export function detectTimeZone(): string {
@@ -146,26 +77,4 @@ export function detectTimeZone(): string {
   } catch {
     return FALLBACK_TIME_ZONE;
   }
-}
-
-const normalizeSearch = (text: string) =>
-  text.trim().toLowerCase().replaceAll(ZONE_WORD_SEPARATOR, ZONE_WORD_JOINER);
-
-export function filterZones(
-  zones: readonly string[],
-  query: string,
-  limit: number,
-): ZoneFilterResult {
-  const needle = normalizeSearch(query);
-  const matching = zones.filter((zone) => {
-    if (needle === '') return true;
-    if (normalizeSearch(zone).includes(needle)) return true;
-    const curated = curatedZone(zone);
-    return curated?.geo.country.toLowerCase().includes(needle) === true;
-  });
-  const curatedFirst = [
-    ...matching.filter((zone) => curatedZone(zone) !== null),
-    ...matching.filter((zone) => curatedZone(zone) === null),
-  ];
-  return { zones: curatedFirst.slice(0, limit), total: matching.length };
 }

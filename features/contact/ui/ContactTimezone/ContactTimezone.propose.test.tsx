@@ -17,7 +17,7 @@ describe('ContactTimezone best slot and propose', () => {
   });
 
   const expectedLine =
-    'Would a call at 14:00 my time (Berlin), on a working day, work for you? That is 10:00 for you in São Paulo.';
+    'Would a call at 14:00 my time (UTC+1), on a working day, work for you? That is 10:00 for you in São Paulo.';
 
   it('asks for one time when the visitor shares the clock with Erik', async () => {
     const user = setupUser();

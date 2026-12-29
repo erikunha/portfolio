@@ -1,6 +1,8 @@
 import { fillCopy } from './contact-phrases';
 import type { ContactContent } from './contact-types';
 
+type ErrorCopy = Pick<ContactContent, 'errors'>;
+
 export const CONTACT_LIMITS = {
   nameMin: 1,
   nameMax: 120,
@@ -41,12 +43,12 @@ export const CONTACT_ERROR_CODE = {
   FORBIDDEN_ORIGIN: 'forbidden_origin',
 } as const;
 
-export function contactErrorSummary(copy: ContactContent, count: number): string {
+export function contactErrorSummary(copy: Pick<ContactContent, 'form'>, count: number): string {
   const { one, many } = copy.form.errorSummary;
   return count === 1 ? one : many.replace('{count}', String(count));
 }
 
-export function contactErrorMessage(copy: ContactContent, code: string | undefined): string {
+export function contactErrorMessage(copy: ErrorCopy, code: string | undefined): string {
   switch (code) {
     case CONTACT_ERROR_CODE.RATE_LIMITED:
       return copy.errors.rateLimited;
@@ -61,13 +63,13 @@ export function contactErrorMessage(copy: ContactContent, code: string | undefin
   }
 }
 
-function nameErrorText({ errors }: ContactContent, count: number): string {
+function nameErrorText({ errors }: ErrorCopy, count: number): string {
   return count < CONTACT_LIMITS.nameMin
     ? errors.name.required
     : fillCopy(errors.name.tooLong, { max: CONTACT_LIMITS.nameMax, count });
 }
 
-function emailErrorText({ errors }: ContactContent, trimmed: string): string {
+function emailErrorText({ errors }: ErrorCopy, trimmed: string): string {
   const example = { example: errors.email.example };
   const at = trimmed.indexOf(EMAIL_AT);
   if (trimmed.length === 0) return fillCopy(errors.email.empty, example);
@@ -78,7 +80,7 @@ function emailErrorText({ errors }: ContactContent, trimmed: string): string {
   return fillCopy(errors.email.invalid, example);
 }
 
-function messageErrorText({ errors }: ContactContent, count: number): string {
+function messageErrorText({ errors }: ErrorCopy, count: number): string {
   const limits = { min: CONTACT_LIMITS.messageMin, max: CONTACT_LIMITS.messageMax, count };
   return fillCopy(
     count < CONTACT_LIMITS.messageMin ? errors.message.tooShort : errors.message.tooLong,
@@ -86,16 +88,12 @@ function messageErrorText({ errors }: ContactContent, count: number): string {
   );
 }
 
-function fieldErrorText(copy: ContactContent, field: ContactField, trimmed: string): string {
+function fieldErrorText(copy: ErrorCopy, field: ContactField, trimmed: string): string {
   if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, cleanContactName(trimmed).length);
   if (field === CONTACT_FIELD.EMAIL) return emailErrorText(copy, trimmed);
   return messageErrorText(copy, trimmed.length);
 }
 
-export function contactFieldError(
-  copy: ContactContent,
-  field: ContactField,
-  value: string,
-): string {
+export function contactFieldError(copy: ErrorCopy, field: ContactField, value: string): string {
   return `${FIELD_ERROR_PREFIX}${fieldErrorText(copy, field, value.trim())}`;
 }

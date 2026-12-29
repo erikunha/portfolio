@@ -15,17 +15,24 @@ const OFF_HOURS = new Date('2026-11-07T15:00:00Z');
 const ONLINE = new Date('2026-11-02T15:00:00Z');
 const DOCKED_LABEL_WIDTHS = [
   WIDTH.PHONE_NARROW,
+  WIDTH.PHONE_ANDROID,
+  WIDTH.PHONE_COMPACT,
+  WIDTH.PHONE,
   WIDTH.PHONE_LANDSCAPE,
   WIDTH.TABLET,
   WIDTH.DESKTOP,
 ];
 const TALLEST_ZONE = 'America/Argentina/Buenos_Aires';
 const MAX_SPARE_PX = 48;
+const MIN_ARROW_GAP_PX = 8;
+const MIN_NAME_GAP_PX = 6;
+const MAX_ARROW_GAP_PX = 32;
 const LONG_NAME_ZONES = [
   TALLEST_ZONE,
   'America/Argentina/Rio_Gallegos',
   'America/North_Dakota/New_Salem',
   'Europe/London',
+  'Asia/Dubai',
 ];
 const LOCALES = [
   { name: 'en', path: '/', locale: 'en-US' },
@@ -37,6 +44,7 @@ const panel = (page: Page) => page.getByTestId('contact-timezone');
 async function openLivePanel(page: Page) {
   await scrollToClockPanel(page);
   await expect(panel(page)).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
+  await expect(page.getByTestId('ctz-place')).not.toBeEmpty();
 }
 
 async function atWidth(page: Page, width: number) {
@@ -119,7 +127,7 @@ for (const { name, path, locale } of LOCALES) {
   test.describe(`the map labels, ${name}`, () => {
     test.use({ locale, timezoneId: 'Europe/Berlin' });
 
-    test('sit under the map, one above the other, across the panel', {
+    test('share one row under the map, in two equal columns across the panel', {
       tag: '@cross-browser',
     }, async ({ page }) => {
       await freezeMotion(page);
@@ -130,22 +138,69 @@ for (const { name, path, locale } of LOCALES) {
       const misplaced: string[] = [];
       for (const width of DOCKED_LABEL_WIDTHS) {
         await atWidth(page, width);
-        const faults = await panel(page).evaluate((root) => {
-          const box = (selector: string) =>
-            root.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
-          const map = box('.ctz-map-frame');
-          const erik = box('[data-testid="ctz-label-erik"]');
-          const you = box('[data-testid="ctz-label-you"]');
-          const spans = (label: DOMRect) =>
-            label.height > 0 &&
-            Math.abs(label.left - map.left) < 1 &&
-            Math.abs(label.right - map.right) < 1;
-          return [
-            ...(erik.top >= map.bottom ? [] : ['the first label is on the map']),
-            ...(you.top >= erik.bottom ? [] : ['the second label is not under the first']),
-            ...(spans(erik) && spans(you) ? [] : ['a label does not span the panel']),
-          ];
-        });
+        const faults = await panel(page).evaluate(
+          (root, [maxGap = 0, oneLineFrom = 0, minArrowGap = 0, minNameGap = 0]) => {
+            const box = (selector: string) =>
+              root.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+            const map = box('.ctz-map-frame');
+            const erik = box('[data-testid="ctz-label-erik"]');
+            const you = box('[data-testid="ctz-label-you"]');
+            const clocks = [...root.querySelectorAll('.ctz-clock')].map((clock) =>
+              clock.getBoundingClientRect(),
+            );
+            const arrow = box('.ctz-clock-link');
+            const [left = new DOMRect(), right = new DOMRect()] = clocks;
+            const [leftTime = 0, rightTime = 0] = [...root.querySelectorAll('.ctz-clock-time')].map(
+              (time) => time.getBoundingClientRect().top,
+            );
+            const [erikClock, youClock] = [...root.querySelectorAll('.ctz-clock')];
+            const inkRight = Math.max(
+              ...[...(erikClock?.children ?? [])].map((part) => part.getBoundingClientRect().right),
+            );
+            const inkLeft = Math.min(
+              ...[...(youClock?.children ?? [])].map((part) => part.getBoundingClientRect().left),
+            );
+            return [
+              ...(erik.top >= map.bottom ? [] : ['the first label is on the map']),
+              ...(Math.abs(you.top - erik.top) < 1 && you.left > erik.right
+                ? []
+                : ['the labels are not side by side']),
+              ...(Math.abs(erik.left - map.left) < 1 &&
+              Math.abs(you.right - map.right) < 1 &&
+              Math.abs(erik.width - you.width) < 1
+                ? []
+                : ['the labels are not two equal columns across the panel']),
+              ...(left.right <= arrow.left && arrow.right <= right.left && left.top === right.top
+                ? []
+                : ['the clocks and the arrow do not share one row']),
+              ...(Math.abs(leftTime - rightTime) < 1 ? [] : ['one clock wraps and the other not']),
+              ...(root.ownerDocument.documentElement.clientWidth < oneLineFrom ||
+              [erikClock, youClock].every((clock) => {
+                const [name, time] = [...(clock?.children ?? [])].map((part) =>
+                  part.getBoundingClientRect(),
+                );
+                return (name?.bottom ?? 0) > (time?.top ?? 0);
+              })
+                ? []
+                : ['the name is not on the line of its time']),
+              ...(arrow.left - inkRight <= maxGap && inkLeft - arrow.right <= maxGap
+                ? []
+                : ['the clocks drift away from the arrow']),
+              ...(arrow.left - inkRight >= minArrowGap && inkLeft - arrow.right >= minArrowGap
+                ? []
+                : ['the clocks crowd the arrow']),
+              ...([erikClock, youClock].every((clock) => {
+                const [name = new DOMRect(), time = new DOMRect()] = [
+                  ...(clock?.children ?? []),
+                ].map((part) => part.getBoundingClientRect());
+                return name.bottom <= time.top || time.left - name.right >= minNameGap;
+              })
+                ? []
+                : ['a name crowds its time']),
+            ];
+          },
+          [MAX_ARROW_GAP_PX, WIDTH.PHONE, MIN_ARROW_GAP_PX, MIN_NAME_GAP_PX],
+        );
         misplaced.push(...faults.map((fault) => `${width}px: ${fault}`));
       }
 
