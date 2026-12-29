@@ -9,7 +9,7 @@ function renderButton() {
   return render(
     <CopyLinkButton
       url={PAGE_URL}
-      hostLabel="erikunha.dev/links"
+      host="erikunha.dev/links"
       idleLabel="copiar link"
       doneLabel="copied ✓"
       failedLabel="copy failed"

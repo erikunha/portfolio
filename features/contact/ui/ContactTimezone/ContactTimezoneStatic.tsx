@@ -1,4 +1,4 @@
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
 import { buildLandPaths } from '@/lib/timezone/land-paths';
 import { projectToMap } from '@/lib/timezone/overlap';
@@ -11,7 +11,7 @@ const DIM_PATHS = buildLandPaths(WORLD_MAP_LAND, WORLD_MAP_GRID, null);
 const ERIK_POINT = projectToMap(ERIK_PIN.lat, ERIK_PIN.lon);
 const UNKNOWN_CLOCK = '--:--:--';
 
-export function ContactTimezoneStatic({ copy }: { copy: ContactContent['timezone'] }) {
+export function ContactTimezoneStatic({ copy }: { copy: TimezonePanelCopy }) {
   return (
     <div className="ctz ctz-static" data-testid="contact-timezone-static">
       <div className="ctz-status">

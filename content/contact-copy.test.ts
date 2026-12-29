@@ -28,6 +28,7 @@ const OWNED_BY_ANOTHER_TEST = [
 ];
 
 const ADDRESSES_AND_CODES = [
+  'timezone.placeLocale',
   'success.receipt.dateLocale',
   'queued.linkHref',
   'section.email',
@@ -75,41 +76,58 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     pt: 'sincronizando relógios com seu fuso horário',
   },
   'timezone.status.online': {
-    en: 'ONLINE NOW · likely to reply today',
-    pt: 'ONLINE AGORA · deve responder hoje',
+    en: 'ONLINE NOW ·\u00a0likely to reply today',
+    pt: 'ONLINE AGORA ·\u00a0deve responder hoje',
   },
   'timezone.status.offHours': {
-    en: 'OFF HOURS · back in ~{hours}h, message anyway',
-    pt: 'FORA DO HORÁRIO · volta em ~{hours}h, envie mesmo assim',
+    en: 'OFF HOURS ·\u00a0back in ~{hours}h, message anyway',
+    pt: 'FORA DO HORÁRIO ·\u00a0volta em ~{hours}h, envie mesmo assim',
   },
   'timezone.clocks.erik': { en: 'erik', pt: 'erik' },
   'timezone.clocks.you': { en: 'you', pt: 'você' },
-  'timezone.clocks.link': { en: '↔', pt: '↔' },
+  'timezone.clocks.link': { en: '←', pt: '←' },
   'timezone.map.erikPlace': { en: 'São Paulo', pt: 'São Paulo' },
-  'timezone.map.erikLabel': { en: 'erik · {code}', pt: 'erik · {code}' },
-  'timezone.map.youLabel': { en: 'you · {code}', pt: 'você · {code}' },
+  'timezone.map.erikLabel': { en: 'erik ·\u00a0{city}', pt: 'erik ·\u00a0{city}' },
+  'timezone.map.youLabel': { en: 'you ·\u00a0{city}', pt: 'você ·\u00a0{city}' },
   'timezone.map.ariaLabel': {
-    en: 'World map. Erik in {erikPlace}, you in {place}, {overlap} of shared working time.',
-    pt: 'Mapa mundi. Erik em {erikPlace}, você em {place}, {overlap} de horário de trabalho compartilhado.',
+    en: 'World map. Erik in {erikPlace}, you: {place}, {overlap} of shared working time.',
+    pt: 'Mapa mundi. Erik em {erikPlace}, você: {place}, {overlap} de horário de trabalho compartilhado.',
   },
-  'timezone.location.youAre': { en: 'You are in', pt: 'Você está em' },
-  'timezone.location.detectedAuto': {
-    en: 'auto-detected · {zone}',
-    pt: 'detectado automaticamente · {zone}',
+  'timezone.location.auto': { en: 'Time zone: {place}', pt: 'Seu fuso: {place}' },
+  'timezone.location.failed': {
+    en: 'The city list did not load.',
+    pt: 'A lista de cidades não carregou.',
   },
-  'timezone.location.detectedManual': {
-    en: 'set by you · {zone}',
-    pt: 'definido por você · {zone}',
-  },
-  'timezone.search.label': {
-    en: 'Not right? Search your city or timezone',
-    pt: 'Não é esse? Busque sua cidade ou fuso horário',
-  },
-  'timezone.search.placeholder': { en: 'e.g. Lisbon', pt: 'ex.: Lisboa' },
-  'timezone.search.listLabel': { en: 'Timezones', pt: 'Fusos horários' },
+  'timezone.location.retry': { en: '[ RETRY ]', pt: '[ TENTAR DE NOVO ]' },
+  'timezone.location.detectedAuto': { en: 'auto-detected', pt: 'detectado automaticamente' },
+  'timezone.search.label': { en: 'Cities', pt: 'Cidades' },
+  'timezone.search.placeholder': { en: 'search a city', pt: 'buscar cidade' },
+  'timezone.search.listLabel': { en: 'Cities', pt: 'Cidades' },
+  'timezone.search.unit': { en: 'cities', pt: 'cidades' },
   'timezone.search.count': {
-    en: '{matches} of {total} timezones · from your browser, no download',
-    pt: '{matches} de {total} fusos · do seu navegador, sem download',
+    en: 'Cities in the list: {matches}',
+    pt: 'Cidades na lista: {matches}',
+  },
+  'timezone.search.countAll': { en: '{total} cities', pt: '{total} cidades' },
+  'timezone.search.position': { en: '{at} of {total}', pt: '{at} de {total}' },
+  'timezone.search.suggestions': { en: 'Suggestions', pt: 'Sugestões' },
+  'timezone.search.results': { en: 'Results', pt: 'Resultados' },
+  'timezone.search.back': { en: 'back to the detected zone', pt: 'voltar ao fuso detectado' },
+  'timezone.preview.title': { en: 'Preview', pt: 'Prévia' },
+  'timezone.preview.lead': { en: 'Preview: {place}', pt: 'Prévia: {place}' },
+  'timezone.preview.use': { en: 'use', pt: 'usar' },
+  'timezone.preview.useThis': { en: 'this', pt: 'esta' },
+  'timezone.preview.today': { en: 'today', pt: 'hoje' },
+  'timezone.preview.tomorrow': { en: 'tomorrow', pt: 'amanhã' },
+  'timezone.preview.yesterday': { en: 'yesterday', pt: 'ontem' },
+  'timezone.preview.ahead': { en: '{gap} ahead of São Paulo', pt: '{gap} à frente de São Paulo' },
+  'timezone.preview.behind': { en: '{gap} behind São Paulo', pt: '{gap} atrás de São Paulo' },
+  'timezone.preview.same': { en: 'same time as São Paulo', pt: 'mesma hora de São Paulo' },
+  'timezone.preview.shared': { en: 'in common', pt: 'em comum' },
+  'timezone.search.loading': { en: 'Loading cities…', pt: 'Carregando cidades…' },
+  'timezone.search.empty': {
+    en: 'No city found. Try the biggest city near you.',
+    pt: 'Nenhuma cidade. Tente a maior cidade perto de você.',
   },
   'timezone.erikHours': {
     en: 'erik works 10:00 to 18:00, São Paulo time',
@@ -122,6 +140,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     pt: 'O relógio ao vivo precisa que a página seja carregada de novo. O que foi digitado e as respostas na tela não serão mantidos.',
   },
   'timezone.reload': { en: '[ LOAD THE PAGE AGAIN ]', pt: '[ CARREGAR A PÁGINA DE NOVO ]' },
+  'timezone.panelLabel': { en: 'Time zones', pt: 'Fusos horários' },
   'timezone.loaded': { en: 'The live clock loaded.', pt: 'O relógio ao vivo carregou.' },
   'timezone.rows.erik': { en: 'erik', pt: 'erik' },
   'timezone.rows.you': { en: 'you', pt: 'você' },
@@ -138,7 +157,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     en: 'no live window, async only',
     pt: 'sem janela ao vivo, só assíncrono',
   },
-  'timezone.slot.separator': { en: ' · ', pt: ' · ' },
+  'timezone.slot.separator': { en: ' ·\u00a0', pt: ' ·\u00a0' },
   'timezone.propose.label': { en: 'PROPOSE_IN_MESSAGE ↙', pt: 'PROPOR_NA_MENSAGEM ↙' },
   'timezone.propose.added': { en: 'added to your message', pt: 'adicionado à sua mensagem' },
   'timezone.propose.focusLink': { en: 'edit message ↑', pt: 'editar mensagem ↑' },
@@ -159,7 +178,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
     en: 'async works, reply within 2 working days',
     pt: 'assíncrono funciona, resposta em até 2 dias úteis',
   },
-  'timezone.overlap.separator': { en: ' · ', pt: ' · ' },
+  'timezone.overlap.separator': { en: ' ·\u00a0', pt: ' ·\u00a0' },
   'timezone.hours.one': { en: '{count} hour', pt: '{count} hora' },
   'timezone.hours.other': { en: '{count} hours', pt: '{count} horas' },
   'timezone.facts.availabilityLabel': { en: 'logistics', pt: 'logística' },
@@ -177,7 +196,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
   'timezone.facts.replyValue': { en: 'within 2 working days', pt: 'em até 2 dias úteis' },
   'timezone.announce': {
     en: 'Time zone set to {place}. Erik local time {erik}. Your local time {you}.',
-    pt: 'Fuso definido para {place}. Horário local de Erik {erik}. Seu horário local {you}.',
+    pt: 'Fuso definido: {place}. Horário local de Erik {erik}. Seu horário local {you}.',
   },
   'form.nameLabel': { en: '$ name:', pt: '$ nome:' },
   'form.emailLabel': { en: '$ email:', pt: '$ email:' },
@@ -317,9 +336,9 @@ describe('timezone panel copy', () => {
   });
 
   it('reads ONLINE NOW and OFF HOURS as the spec words them', () => {
-    expect(timezone.status.online).toBe('ONLINE NOW · likely to reply today');
+    expect(timezone.status.online).toBe('ONLINE NOW ·\u00a0likely to reply today');
     expect(fillCopy(timezone.status.offHours, { hours: 4 })).toBe(
-      'OFF HOURS · back in ~4h, message anyway',
+      'OFF HOURS ·\u00a0back in ~4h, message anyway',
     );
   });
 
@@ -331,7 +350,7 @@ describe('timezone panel copy', () => {
       fillCopy(timezone.overlap.range, { start: '09:00', end: '18:00' }),
     ].join(timezone.overlap.separator);
 
-    expect(line).toBe('9 hours overlap · 09:00 to 18:00 your time');
+    expect(line).toBe('9 hours overlap ·\u00a009:00 to 18:00 your time');
   });
 
   it('confirms a proposed slot was added to the message', () => {
@@ -365,5 +384,30 @@ describe('timezone panel copy', () => {
         EN_DASH,
       );
     }
+  });
+});
+
+describe('email placeholder', () => {
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'shows the same example address as the %s errors',
+    (locale) => {
+      const { form, errors } = contactCopy[locale];
+
+      expect(form.emailPlaceholder).toBe(errors.email.example);
+    },
+  );
+});
+
+describe('timezone panel middle dots', () => {
+  const texts = (value: unknown): string[] => {
+    if (typeof value === 'string') return [value];
+    return value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [];
+  };
+
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])('stay with the words after them in %s', (locale) => {
+    const dotted = texts(contactCopy[locale].timezone).filter((text) => text.includes('·'));
+
+    expect(dotted.length).toBeGreaterThan(0);
+    expect(dotted.filter((text) => /·(?!\u00a0)/.test(text))).toEqual([]);
   });
 });

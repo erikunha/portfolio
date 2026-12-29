@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { linksUi } from '@/content/links-ui';
 import {
   COPY_STATUS,
@@ -44,10 +45,10 @@ const COPY_VIEW: Record<CopyStatus, CopyView> = {
 
 export type CopyLinkButtonProps = CopyLabels & {
   url: string;
-  hostLabel: string;
+  host: ReactNode;
 };
 
-export function CopyLinkButton({ url, hostLabel, ...labels }: CopyLinkButtonProps) {
+export function CopyLinkButton({ url, host, ...labels }: CopyLinkButtonProps) {
   const { status, copy } = useCopyFeedback({ resetOnFailure: true });
   const view = COPY_VIEW[status];
 
@@ -63,7 +64,7 @@ export function CopyLinkButton({ url, hostLabel, ...labels }: CopyLinkButtonProp
         <LineContent
           glyph={<IconCopy />}
           label={`${view.prompt}${labels[view.shown]}`}
-          host={hostLabel}
+          host={host}
           arrow={linksUi.copyGlyph}
         />
       </button>
