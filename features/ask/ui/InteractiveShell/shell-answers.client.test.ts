@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { shellAnswersPath } from '@/content/shell-answers-path';
 import { shellResponses } from '@/content/shell-commands';
-import { LOCAL_SHELL_COMMANDS, shellAnswersPath } from '@/content/shell-ui';
+import { LOCAL_SHELL_COMMANDS } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { loadShellAnswers } from './shell-answers.client';
 
