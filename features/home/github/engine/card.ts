@@ -13,7 +13,7 @@ const BOX = {
   edge: 16,
   clear: 4,
 };
-const DODGE = { step: 24, weight: 100_000, covers: 400 };
+const DODGE = { step: 24, weight: 100_000, covers: 10_000_000 };
 const ANCHOR_OVER_ROOF = 16;
 const LINE_LENGTH = 100;
 const LINE_CHECK_STEP = 6;
@@ -164,7 +164,7 @@ function clampSpot(spot: Spot, setup: CardSetup, boxWidth: number, boxHeight: nu
   const widest = room.right - boxWidth;
   const floor = setup.height - boxHeight - BOX.bottom;
   const lowest = Math.max(Math.min(floor, room.bottom - boxHeight), room.ceiling);
-  const highest = room.top;
+  const highest = Math.max(room.header, Math.min(room.top, lowest));
   const over = spot.y - boxHeight - BOX.above;
   const right = spot.x + BOX.beside;
   const left = spot.x - BOX.beside - boxWidth;

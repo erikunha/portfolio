@@ -105,11 +105,11 @@ function pointing({ canvas, input }: FrameSetup) {
 function teller({ city, showCard, input, play }: FrameSetup, shot: Shot) {
   return (after: number, who: Building | null, built: number) => {
     const pinned = city.all[play.step] ?? null;
-    const chosen = input.hot ?? pinned;
+    const chosen = pinned ?? input.hot;
     const touring = after > TOUR_DELAY_SECONDS ? who : null;
     const turn = Math.max(0, after - TOUR_DELAY_SECONDS) % TOUR_SECONDS;
     const fade = chosen || !play.on ? 1 : ease(turn * TOUR_FADE_RATE);
-    showCard(chosen ?? touring, fade, shot.cam, Boolean(pinned) && !input.hot);
+    showCard(chosen ?? touring, fade, shot.cam, Boolean(pinned));
     const started = Math.round(built);
     const latest = started
       ? (city.all[city.wip.length + city.merged.length - started] ?? null)
@@ -149,7 +149,8 @@ export function framePainter(setup: FrameSetup) {
     const resting = Boolean(input.hot) && !input.down;
     const step = seconds - play.previous;
     const pinned = city.all[play.step] ?? null;
-    if (!play.on || input.taken || resting || pinned) play.held += seconds - play.previous;
+    const held = seconds >= BUILD_SECONDS && Boolean(pilot?.holds?.());
+    if (!play.on || input.taken || resting || pinned || held) play.held += step;
     play.previous = seconds;
     const progress = Math.min(1, seconds / BUILD_SECONDS);
     shot.seconds = seconds;
@@ -158,7 +159,6 @@ export function framePainter(setup: FrameSetup) {
     input.hot = pick(input, cam, seconds);
     shot.hot = input.hot;
     point();
-    const held = progress >= 1 && Boolean(pilot?.holds?.());
     if (held || input.hot || pinned) paused += step;
     const after = seconds - BUILD_SECONDS - paused;
     const who = progress >= 1 && !held ? toured(after, seconds - play.held) : null;

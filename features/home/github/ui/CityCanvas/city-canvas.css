@@ -73,7 +73,8 @@
     left: 50%;
     translate: -50% 0;
     z-index: var(--z-local);
-    width: 12rem;
+    width: min(12rem, 100cqw - 3.25rem);
+    scroll-margin-bottom: min(45vh, 12rem);
     min-height: var(--spacing-target);
     appearance: none;
     background: transparent;
@@ -81,8 +82,13 @@
     pointer-events: none;
   }
 
+  .city-canvas:has(.city-canvas-step:focus-visible) .city-canvas-layer {
+    z-index: var(--z-content);
+  }
+
   .city-canvas-step:focus-visible {
     opacity: 1;
+    background: var(--color-surface);
     pointer-events: auto;
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

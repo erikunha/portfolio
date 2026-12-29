@@ -84,7 +84,6 @@ const nearestFirst = (spots: Spot[], { sinHeading, cosHeading }: Camera) =>
 
 export type TagSetup = {
   locale: SiteLocale;
-  unit: string;
   press: (tag: Tag) => void;
 };
 
@@ -92,14 +91,21 @@ type Named = Omit<Tag, 'element' | 'reseat'> & { name: string; count: number };
 
 const LEVEL_CLASS = { repo: 'city-tag-repo', month: 'city-tag-month' } as const;
 const RANK_CLASS = { first: 'city-tag-first', quiet: 'city-tag-quiet', month: '' } as const;
+const OFF = 'data-off';
 
-function made({ locale, unit, press }: TagSetup, { name, count, ...rest }: Named): Tag {
-  const counted = count.toLocaleString(githubCityCanvas[locale].dates);
+function made({ locale, press }: TagSetup, { name, count, ...rest }: Named): Tag {
+  const words = githubCityCanvas[locale];
+  const counted = count.toLocaleString(words.dates);
+  const unit = count === 1 ? words.single : words.unit;
   const element = button(`${name}: ${counted} ${unit}`, () => press(tag), {
     class: `city-tag ${LEVEL_CLASS[rest.level]} ${RANK_CLASS[rest.rank]}`,
     'aria-pressed': 'false',
+    [OFF]: true,
   });
-  element.append(el('span', {}, name), el('b', {}, counted));
+  element.append(
+    el('span', rest.level === 'repo' ? { translate: 'no', 'data-from-feed': true } : {}, name),
+    el('b', {}, counted),
+  );
   const tag: Tag = {
     ...rest,
     element,
@@ -312,7 +318,7 @@ export function placeTags(tags: readonly Tag[], scene: Flown, cam: Camera, space
   }
   for (const tag of tags) {
     const box = done.boxes.get(tag);
-    tag.element.toggleAttribute('data-off', !box);
+    tag.element.toggleAttribute(OFF, !box);
     if (box) tag.element.style.transform = `translate(${box.left}px,${box.top}px)`;
   }
   return done.placed;

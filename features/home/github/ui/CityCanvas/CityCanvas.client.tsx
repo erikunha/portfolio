@@ -133,7 +133,7 @@ export function CityCanvas({ locale, version, how }: CityCanvasProps) {
           <i className="city-canvas-line" />
           <div className="city-canvas-box">
             <div />
-            <div lang="en" />
+            <div lang="en" translate="no" data-from-feed="" />
             <div />
           </div>
         </div>

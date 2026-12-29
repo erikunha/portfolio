@@ -117,14 +117,6 @@ function groundAt({ scene, camera }: Helm, spot: { x: number; y: number }) {
   return reach > 0 ? { x: ray.eyeX + reach * ray.x, z: ray.eyeZ + reach * ray.z } : null;
 }
 
-function dive(helm: Helm, spot: { x: number; y: number }, building: Building | null): void {
-  const point = building ?? groundAt(helm, spot);
-  if (!point) return;
-  const near = building ? AT_BUILDING : AT_GROUND;
-  fly(helm, { x: point.x, z: point.z, zoom: near.zoom, pitch: near.pitch });
-  helm.heard.picked(building);
-}
-
 function standOff(stage: Stage, view: Camera, building: Building): number {
   const there = {
     ...view,
@@ -227,6 +219,10 @@ function pilotOf(helm: Helm): Pilot {
 
 function handsOf(helm: Helm, scene: Flown): Hands {
   const { input, heard } = helm;
+  const select: Hands['select'] = (building) => {
+    scene.play.step = building ? scene.city.all.indexOf(building) : NOBODY;
+    heard.picked(building);
+  };
   return {
     ...movesOf(helm),
     scene,
@@ -241,11 +237,14 @@ function handsOf(helm: Helm, scene: Flown): Hands {
         one.speed.tilt = down;
       }),
     interrupt: () => helm.flying && interrupt(helm.flying),
-    select: (building) => {
-      scene.play.step = building ? scene.city.all.indexOf(building) : NOBODY;
-      heard.picked(building);
+    select,
+    dive: (spot, building) => {
+      const point = building ?? groundAt(helm, spot);
+      if (!point) return;
+      const near = building ? AT_BUILDING : AT_GROUND;
+      fly(helm, { x: point.x, z: point.z, zoom: near.zoom, pitch: near.pitch });
+      select(building);
     },
-    dive: (spot, building) => dive(helm, spot, building),
   };
 }
 

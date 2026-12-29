@@ -676,30 +676,92 @@ test.describe('city tips', () => {
   }
 });
 
+async function restOnBuilding(page: Page, stage: Locator): Promise<void> {
+  const canvas = stage.locator('canvas');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('The canvas needs a visible box');
+  let pointed = false;
+  for (const row of TAP_ROWS) {
+    for (const column of TAP_COLUMNS) {
+      await page.mouse.move(box.x + box.width * column, box.y + box.height * row);
+      await settleFrames(page);
+      pointed = await canvas.evaluate((node) => node.style.cursor === 'pointer');
+      if (pointed) break;
+    }
+    if (pointed) break;
+  }
+  expect(pointed).toBe(true);
+}
+
 test.describe('city tour under a pointer', () => {
   test.slow();
+
+  test('a hover leaves the slider choice on the card until a click', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a touch device has no pointer to rest');
+    await page.context().route('https://github.com/**', (route) => route.fulfill({ body: '' }));
+    const [response, stage] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname.startsWith('/api/city/')),
+      openStill(page, VIEWPORTS.DESKTOP),
+    ]);
+    const [first, next] = layout(readCity(await response.json()).pulls, false).all;
+    if (!first || !next) throw new Error('The city needs two pull requests');
+    const card = stage.locator('.city-canvas-box');
+    await restOnBuilding(page, stage);
+    const pointed = await card.locator(':first-child').first().innerText();
+    const name = ({ repo, number }: CityPull) => `${repo} #${number} `;
+    const pull = pointed.startsWith(name(first.pull)) ? next.pull : first.pull;
+    const identity = name(pull);
+    expect(pointed).not.toContain(identity);
+    await page.mouse.move(0, 0);
+    const range = step(page);
+    await range.focus();
+    await page.keyboard.press(pull === next.pull ? 'ArrowLeft' : 'End');
+    await expect(card).toContainText(identity);
+    await restOnBuilding(page, stage);
+    await expect(range).toBeFocused();
+    await expect(card).toContainText(identity);
+    await expect(stage.getByRole('status')).toContainText(identity);
+    const opened = page.waitForEvent('popup');
+    await page.keyboard.press('Enter');
+    const popup = await opened;
+    const { repo, number } = pull;
+    const path = repo.includes('/') ? repo : `erikunha/${repo}`;
+    await expect(popup).toHaveURL(`https://github.com/${path}/pull/${number}`);
+    await popup.close();
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(range).not.toBeFocused();
+    await expect(button(page, WORDS.openPull)).toBeVisible();
+    await expect(card).toContainText(pointed);
+  });
+
+  test('losing WebGL mid-drag restores the heading and totals', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'this case holds a mouse button down');
+    const stage = await openStill(page, VIEWPORTS.DESKTOP);
+    const { x, y } = await freePoint(page);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + DRAG_PX, y, { steps: DRAG_STEPS });
+    const section = page.locator('#sec-github .github-city');
+    await expect(section).toHaveAttribute('data-moving', '');
+    await stage.locator('canvas').evaluate((node) => {
+      const gl = (node as HTMLCanvasElement).getContext('webgl2');
+      const extension = gl?.getExtension('WEBGL_lose_context');
+      if (!extension) throw new Error('WebGL context loss is unavailable');
+      extension.loseContext();
+    });
+    await expect(stage.locator('canvas')).toBeHidden({ timeout: DRAW_TIMEOUT_MS });
+    await page.mouse.up();
+    await expect(section.locator('[data-city-head]')).toHaveCSS('opacity', '1');
+    await expect(section.locator('[data-city-copy]')).toHaveCSS('opacity', '1');
+  });
 
   test('stops on the building the pointer rests on', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a touch device has no pointer to rest');
     const stage = await open(page);
     await waitForPicture(page, stage);
     await tipsHaveRun(page);
-    const canvas = stage.locator('canvas');
-    const box = await canvas.boundingBox();
-    let resting = false;
-    for (const row of TAP_ROWS) {
-      for (const column of TAP_COLUMNS) {
-        await page.mouse.move(
-          (box?.x ?? 0) + (box?.width ?? 0) * column,
-          (box?.y ?? 0) + (box?.height ?? 0) * row,
-        );
-        await settleFrames(page);
-        resting = await canvas.evaluate((node) => node.style.cursor === 'pointer');
-        if (resting) break;
-      }
-      if (resting) break;
-    }
-    expect(resting, 'the pointer reached a building').toBe(true);
+    await restOnBuilding(page, stage);
     const card = stage.locator('.city-canvas-box');
     await expect(card).toBeVisible();
     const held = await card.textContent();

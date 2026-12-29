@@ -82,8 +82,10 @@ function roomOf(section: HTMLElement, width: number, height: number): Room {
   if (!from) return room;
   for (const part of section.querySelectorAll('[data-city-head], [data-city-copy]')) {
     const box = part.getBoundingClientRect();
-    if (box.height > height * TALL_SHARE) room.left = Math.max(room.left, box.right - from.left);
-    else if (box.top - from.top + box.height / 2 < height / 2) {
+    const right = box.right - from.left;
+    if (box.height > height * TALL_SHARE && right + CARD.width <= width) {
+      room.left = Math.max(room.left, right);
+    } else if (box.top - from.top + box.height / 2 < height / 2) {
       room.top = Math.max(room.top, box.bottom - from.top);
     } else room.bottom = Math.min(room.bottom, box.top - from.top);
   }
@@ -187,7 +189,7 @@ function ready(stage: Stage, scene: Flown, { host, surface, locale, layer, group
   if (stage.held) stage.nav().light(null);
   stage.held = null;
   stage.lit = null;
-  stage.tags = tagsOf(scene, { locale, unit: words.unit, press: (tag) => press(stage, tag) });
+  stage.tags = tagsOf(scene, { locale, press: (tag) => press(stage, tag) });
   layer.replaceChildren(stage.guide.element, ...stage.tags.map((tag) => tag.element));
   host.replaceChildren(group, layer);
   const named = {
@@ -234,7 +236,8 @@ export function overlay({ host, surface, locale, still }: OverlaySetup): Overlay
       },
       ready: (scene) =>
         ready(stage, scene, { host, surface, locale, layer, group: controls.element }),
-      holds: () => guide.holds() || stage.held !== null,
+      holds: () =>
+        guide.holds() || stage.held !== null || stage.section.matches(':has(:focus-visible)'),
     },
     still,
   );

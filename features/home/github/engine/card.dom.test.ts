@@ -3,7 +3,7 @@ import { githubCityCanvas } from '@/content/github-city-canvas';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { pulls } from '@/tests/support/city-pulls';
 import { camera } from './camera';
-import { type CardParts, card } from './card';
+import { type CardParts, type Clash, card } from './card';
 import { type Building, layout } from './layout';
 
 const STAGE = { width: 800, height: 420 };
@@ -21,6 +21,8 @@ const [base] = layout(pulls(1), false).done;
 type Scene = {
   x: number;
   roofAt: number;
+  reservedTop?: number;
+  clash?: Clash;
   title?: null;
   width?: number;
   from?: { x: number; y: number };
@@ -70,6 +72,8 @@ function show({ announce = false, ...scene }: Scene & { announce?: boolean }) {
     width,
     height: STAGE.height,
     narrow: false,
+    from: { left: 0, top: scene.reservedTop ?? 0 },
+    clash: scene.clash,
   });
   paint(building, 1, camera(), announce);
   const [left = 0, top = 0] = (parts.box.style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
@@ -141,6 +145,28 @@ describe('city card against the window', () => {
 });
 
 describe('city card', () => {
+  it('keeps the roof clear when the heading leaves too little room above the dock', () => {
+    seen(390, 250);
+    const roofAt = 240;
+    const { top } = show({ x: 0, roofAt, width: 390, reservedTop: 165, clash: () => 0 });
+    expect(top + BOX.height).toBeLessThan(roofAt);
+    expect(top + BOX.height).toBeLessThanOrEqual(250 - 16);
+  });
+
+  it('prefers the roof to a nearby label when the card must overlap one', () => {
+    seen(800, 600);
+    const roofAt = 200;
+    const { left, top, anchorX } = show({
+      x: 0,
+      roofAt,
+      clash: (box) =>
+        Number(box.left > 400 || box.right < 400 || box.top > roofAt || box.bottom < roofAt),
+    });
+    expect(
+      left >= anchorX || left + BOX.width <= anchorX || top >= roofAt || top + BOX.height <= roofAt,
+    ).toBe(true);
+  });
+
   it('stands over the roof when there is room', () => {
     const { top } = show({ x: 0, roofAt: 300 });
     expect(top + BOX.height).toBeLessThan(300);

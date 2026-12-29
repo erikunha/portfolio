@@ -172,6 +172,7 @@ function run(parts: CityParts, options: CityOptions, ready: Ready): Run {
   });
   const loop = frameLoop(play, input, paint, { live: gpu.live, late: gpu.coarsen });
   const settle = () => {
+    scope?.removeAttribute('data-moving');
     showCard(null, 0, null, false);
     count(city.merged.length);
   };

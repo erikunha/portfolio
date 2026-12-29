@@ -44,7 +44,7 @@ function PullList({
   return (
     <div>
       <p id={id}>{title}</p>
-      <ul aria-labelledby={id} lang={titleLang}>
+      <ul aria-labelledby={id} lang={titleLang} translate="no" data-from-feed="">
         {pulls.map((entry) => (
           <li key={`${entry.repo}#${entry.number}`}>{`#${entry.number} ${entry.title ?? ''}`}</li>
         ))}

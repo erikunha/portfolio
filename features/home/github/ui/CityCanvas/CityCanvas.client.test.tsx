@@ -106,7 +106,9 @@ describe('city picture island', () => {
     expect(surface.getAttribute('tabindex')).toBe('0');
     expect(surface).toHaveAccessibleDescription(githubCity.pt.how);
     expect(surface.getAttribute('aria-describedby')).toBe(screen.getByText(githubCity.pt.how).id);
-    expect(screen.getByRole('button', { name: 'portfolio: 1 pull requests' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'portfolio: 1 pull request integrado' }),
+    ).toBeTruthy();
     unmount();
     expect(closer.isConnected).toBe(false);
   });

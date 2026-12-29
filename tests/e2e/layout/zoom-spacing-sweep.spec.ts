@@ -127,6 +127,12 @@ const REVEAL_IN_PROGRESS = `<style>
   @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   p { width: max-content; animation: reveal 600ms steps(4, end) both; }
 </style><main><p>a line that is still being typed</p></main>`;
+const VIEW_REVEAL = `<style>
+  @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  main { padding-block: 200vh; }
+  p { width: max-content; animation: reveal linear both; animation-timeline: view();
+      animation-range: entry 0% entry 80%; }
+</style><main><p><span>Whole line</span></p></main>`;
 const CUT_SKIP_LINK =
   '<a class="skip-to-content" href="#to" style="display: block; width: 40px; overflow: hidden; white-space: nowrap">Skip to the main content</a><main id="to"></main>';
 const WHOLE_TEXT = `<main>
@@ -451,6 +457,28 @@ test('the cut text check reads a reveal once it has finished', async ({ page }) 
   await openFixture(page, REVEAL_IN_PROGRESS);
 
   expect(await cutText(page)).toEqual([]);
+});
+
+test('the cut text check reads a view timeline in view and restores the scroll position', async ({
+  page,
+}) => {
+  await openFixture(page, VIEW_REVEAL);
+  const start = await page.evaluate(() => {
+    window.scrollTo({ top: window.innerHeight, behavior: 'instant' });
+    return window.scrollY;
+  });
+  await expect(page.getByRole('paragraph')).toHaveCSS('clip-path', /100%/);
+
+  expect(await cutText(page)).toEqual([]);
+  expect(await page.evaluate(() => window.scrollY)).toBe(start);
+});
+
+test('the cut text check reports a view timeline that still cuts the line in view', async ({
+  page,
+}) => {
+  await openFixture(page, VIEW_REVEAL.replace('inset(0)', 'inset(0 60% 0 0)'));
+
+  expect(await cutText(page)).toEqual(['span "Whole line"']);
 });
 
 test('the skip link check reports a skip link that is cut once it has the focus', async ({

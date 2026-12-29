@@ -3,6 +3,7 @@ import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 export const githubCityCanvas = {
   [SITE_LOCALE.en]: {
     dates: SITE_HTML_LANG[SITE_LOCALE.en],
+    single: 'pull request',
     unit: 'pull requests',
     step: 'Step through the pull requests, Enter opens one',
     open: 'open on',
@@ -43,7 +44,8 @@ export const githubCityCanvas = {
   },
   [SITE_LOCALE.pt]: {
     dates: SITE_HTML_LANG[SITE_LOCALE.pt],
-    unit: 'pull requests',
+    single: 'pull request integrado',
+    unit: 'pull requests integrados',
     step: 'Percorrer os pull requests, Enter abre um',
     open: 'aberto em',
     soFar: ' commits até aqui',

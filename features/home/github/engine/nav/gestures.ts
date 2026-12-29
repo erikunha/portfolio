@@ -145,6 +145,7 @@ function presser(hands: Hands, held: Held, [start, , calm]: Drag, [pinch]: Pinch
   return (event: PointerEvent) => {
     if (event.button > SECONDARY_BUTTON) return;
     const spot = spotOf(scene, event);
+    scene.canvas.parentElement?.focus({ preventScroll: true });
     hands.interrupt();
     held.set(event.pointerId, spot);
     scene.canvas.setPointerCapture?.(event.pointerId);

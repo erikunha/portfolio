@@ -290,7 +290,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 76. Switch input methods in the same browser session. After a tap, move the selection
     with the keyboard. Check that the card, live region and destination identify the same
     item. Resize the view and check that an action for a discarded selection disappears.
-    The two `touch then` cases in `features/home/github/ui/CityCanvas/CityCanvas.e2e.ts` cover both paths.
+    Also hover over another building while the slider has focus. The card and Enter must
+    agree until a click transfers control to the picture.
+    See `features/home/github/ui/CityCanvas/CityCanvas.e2e.ts`.
 
 77. A publisher that keeps the previous edition must apply current publication rules
     before copying it. Exercise both a new day and a repeat publication on the same day.
@@ -299,6 +301,22 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 78. Test a programmatic test runner from a plain Git environment. A parent test process can
     supply a test mode that hides a setup error. The mode fixture in
     `scripts/__tests__/staged-tests.test.ts` removes the inherited mode before starting the selector.
+
+79. Test the fallback during a drag. A lost graphics context stops the frame that would
+    normally restore the text. Check the opacity of the heading and totals after the
+    canvas disappears. See `features/home/github/ui/CityCanvas/CityCanvas.e2e.ts`.
+
+80. Check the card with long names at 200% text size. When the dock and the section
+    heading leave too little room, keep the selected roof visible. Exercise both
+    the narrow and wide layouts in `features/home/github/ui/GithubSection/GithubSection.e2e.ts`.
+
+81. Measure text revealed by scrolling with its animation in view. After measuring,
+    restore the scroll position. A line that stays clipped still fails the check.
+    See `tests/e2e/layout/zoom-spacing-sweep.spec.ts`.
+
+82. Walk the city with the tour running. The reader needs a steady focus target
+    and room for the slider even at double text size.
+    See `features/home/github/ui/CityCanvas/CityCanvas.focus.e2e.ts`.
 
 ## Pre-push judgement list
 

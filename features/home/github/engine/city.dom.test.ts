@@ -1,4 +1,6 @@
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { overlay } from '@/features/home/github/ui/CityCanvas/overlay/overlay';
 import { pulls } from '@/tests/support/city-pulls';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { installResizeObserver } from '@/tests/support/resize-observer';
@@ -9,7 +11,7 @@ import { navigator } from './nav/navigator';
 
 const ON_STAGE = { width: 800, height: 350 };
 
-function page(): CityParts {
+function page(): CityParts & { surface: HTMLDivElement } {
   const root = document.createElement('div');
   const surface = document.createElement('div');
   const make = (tag: string) => root.appendChild(document.createElement(tag));
@@ -21,6 +23,7 @@ function page(): CityParts {
   document.body.append(root);
   return {
     root,
+    surface,
     range,
     layer: make('div'),
     line: make('i'),
@@ -302,6 +305,35 @@ const lose = () => {
 };
 
 describe('mounted city that stops being able to draw', () => {
+  it('reveals the static totals and link when the context stays lost during a drag', async () => {
+    const { parts, scope } = figured();
+    const host = parts.root.appendChild(document.createElement('div'));
+    const layer = overlay({ host, surface: parts.surface, locale: 'en', still: () => false });
+    const stop = mountCity(parts, options({ drive: layer.drive }));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    try {
+      await settle();
+      show();
+      await settle();
+      const target = stageCanvas();
+      target.getBoundingClientRect = () => new DOMRect(0, 0, ON_STAGE.width, ON_STAGE.height);
+      const drag = user.pointer([
+        { target, keys: '[MouseLeft>]', coords: { clientX: 100, clientY: 100 } },
+        { target, coords: { clientX: 150, clientY: 100 } },
+      ]);
+      await settle();
+      await drag;
+      expect(scope).toHaveAttribute('data-moving');
+      lose();
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(parts.root).toHaveAttribute('data-city', 'none');
+      expect(scope).not.toHaveAttribute('data-moving');
+    } finally {
+      stop();
+      layer.destroy();
+    }
+  });
+
   it('asks for no frame while the context is lost', async () => {
     mountCity(page(), options());
     await settle();

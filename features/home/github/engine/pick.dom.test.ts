@@ -91,6 +91,17 @@ describe('city pointer', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('pins and zooms to the second building when a double tap crosses a boundary', async () => {
+    const { user, at, nav, picked, play } = setup();
+    await user.pointer({ ...at(199), keys: '[TouchA]' });
+    const before = nav.pose();
+    await user.pointer({ ...at(201), keys: '[TouchA]' });
+    expect(nav.pose()?.zoom).toBeLessThan(before?.zoom ?? 0);
+    expect(nav.pose()).toMatchObject({ x: other?.x, z: other?.z });
+    expect(picked).toHaveBeenLastCalledWith(other);
+    expect(city.all[play.step]).toBe(other);
+  });
+
   it('retires the tap and its open action when the slider takes over', async () => {
     const { user, at, input, picked, scene, pilot } = setup();
     await user.pointer({ ...at(), keys: '[TouchA]' });

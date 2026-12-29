@@ -21,13 +21,16 @@ const scene = () =>
 
 describe('names over the city', () => {
   it('names each repository and month with its count in the page language', () => {
-    const tags = tagsOf(scene(), { locale: 'pt', unit: 'pull requests', press: () => undefined });
+    const tags = tagsOf(scene(), { locale: 'pt', press: () => undefined });
     expect(tags.map((tag) => tag.element.getAttribute('aria-label')).sort()).toEqual([
-      'jun: 2 pull requests',
-      'mai: 1 pull requests',
-      'portfolio: 2 pull requests',
-      'solo: 1 pull requests',
+      'jun: 2 pull requests integrados',
+      'mai: 1 pull request integrado',
+      'portfolio: 2 pull requests integrados',
+      'solo: 1 pull request integrado',
     ]);
+    expect(tagsOf(scene(), { locale: 'en', press: vi.fn() }).at(-1)?.element.title).toBe(
+      'solo: 1 pull request',
+    );
     expect(tags.map((tag) => tag.rank)).toEqual(['first', 'month', 'month', 'quiet']);
   });
 
@@ -35,7 +38,6 @@ describe('names over the city', () => {
     const pressed: Tag[] = [];
     const [first] = tagsOf(scene(), {
       locale: 'pt',
-      unit: 'pull requests',
       press: (tag) => pressed.push(tag),
     });
     expect(first?.element.getAttribute('type')).toBe('button');
@@ -47,7 +49,7 @@ describe('names over the city', () => {
   });
 
   it('looks for a place in its first order again once it is told to', () => {
-    const [first] = tagsOf(scene(), { locale: 'en', unit: 'pull requests', press: vi.fn() });
+    const [first] = tagsOf(scene(), { locale: 'en', press: vi.fn() });
     const opening = [...(first as Tag).spots];
     expect(opening.length).toBeGreaterThan(1);
     first?.spots.reverse();
