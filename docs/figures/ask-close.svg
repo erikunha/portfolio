@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="862" viewBox="0 0 960 862" role="img" aria-labelledby="title desc">
+  <title id="title">A turn can be saved before close</title>
+  <desc id="desc">The shell parses chunks and draws at most once per frame. For a usable conversation turn the server waits up to 750 ms for persistence before closing. The shell publishes its outcome while the server settles usage and completes the audit and log.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="862" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 14</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">A turn can be saved before close</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="132" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">InteractiveShell</text>
+    <path d="M132 153 L132 722" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="128" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="415" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">/api/ask</text>
+    <path d="M415 153 L415 722" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="411" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="857" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Redis</text>
+    <path d="M857 153 L857 722" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="853" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <path d="M132 186 h24 v24 H132" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="168" y="179" width="187" height="24" fill="#060d0a" stroke="none"/>
+    <text x="172" y="198" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">parseStreamChunk</text>
+    <rect x="167" y="206" width="148" height="22" fill="#060d0a" stroke="none"/>
+    <text x="172" y="223" font-size="16" fill="#a6bdad" text-anchor="start">Once per chunk</text>
+    <path d="M132 267 h24 v24 H132" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="168" y="260" width="176" height="24" fill="#060d0a" stroke="none"/>
+    <text x="172" y="279" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">TypedAnswerLine</text>
+    <rect x="167" y="287" width="228" height="22" fill="#060d0a" stroke="none"/>
+    <text x="172" y="304" font-size="16" fill="#a6bdad" text-anchor="start">At most once per frame</text>
+    <path d="M415 186 h24 v24 H415" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="451" y="179" width="275" height="24" fill="#060d0a" stroke="none"/>
+    <text x="455" y="198" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Check the completed turn</text>
+    <rect x="450" y="206" width="396" height="22" fill="#060d0a" stroke="none"/>
+    <text x="455" y="223" font-size="16" fill="#a6bdad" text-anchor="start">Conversation ID, nonempty answer, clean</text>
+    <rect x="473" y="249" width="326" height="25" fill="#060d0a" stroke="none"/>
+    <text x="636" y="268" font-size="17" fill="#e6ffe6" text-anchor="middle">Write log and ask:turns:{id}</text>
+    <path d="M415 278 H857" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="484" y="300" width="304" height="25" fill="#060d0a" stroke="none"/>
+    <text x="636" y="319" font-size="17" fill="#e6ffe6" text-anchor="middle">Release the duplicate lock</text>
+    <path d="M415 329 H857" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="636" y="357" font-size="16" fill="#a6bdad" text-anchor="middle">Wait up to 750 ms for this work</text>
+    <rect x="198" y="385" width="150" height="25" fill="#060d0a" stroke="none"/>
+    <text x="273" y="404" font-size="17" fill="#a6bdad" text-anchor="middle">Close stream</text>
+    <path d="M415 414 H132" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <path d="M132 450 h24 v24 H132" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="168" y="443" width="154" height="24" fill="#060d0a" stroke="none"/>
+    <text x="172" y="462" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">publishTurn()</text>
+    <rect x="167" y="470" width="198" height="22" fill="#060d0a" stroke="none"/>
+    <text x="172" y="487" font-size="16" fill="#a6bdad" text-anchor="start">Write the answer or</text>
+    <text x="172" y="512" font-size="16" fill="#a6bdad" text-anchor="start">the reason it ended</text>
+    <path d="M415 450 h24 v24 H415" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="451" y="443" width="319" height="24" fill="#060d0a" stroke="none"/>
+    <text x="455" y="462" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">after() waits for stream end</text>
+    <rect x="450" y="470" width="357" height="22" fill="#060d0a" stroke="none"/>
+    <text x="455" y="487" font-size="16" fill="#a6bdad" text-anchor="start">Read usage (1 s), run Layer 2 audit</text>
+    <rect x="534" y="522" width="205" height="25" fill="#060d0a" stroke="none"/>
+    <text x="636" y="541" font-size="17" fill="#e6ffe6" text-anchor="middle">settleReservation</text>
+    <path d="M415 551 H857" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="636" y="579" font-size="16" fill="#a6bdad" text-anchor="middle">Refund any unused share</text>
+    <rect x="479" y="598" width="315" height="25" fill="#060d0a" stroke="none"/>
+    <text x="636" y="617" font-size="17" fill="#e6ffe6" text-anchor="middle">Finish logging and indexing</text>
+    <path d="M415 627 H857" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="636" y="653" font-size="16" fill="#a6bdad" text-anchor="middle">Await an earlier write or log now</text>
+    <text x="636" y="677" font-size="16" fill="#a6bdad" text-anchor="middle">Index by ask:conv:{id} when linked</text>
+    <rect x="517" y="693" width="238" height="25" fill="#060d0a" stroke="none"/>
+    <text x="636" y="712" font-size="17" fill="#e6ffe6" text-anchor="middle">Count guard findings</text>
+    <path d="M415 722 H857" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="751" width="896" height="38" fill="#102219" stroke="none"/>
+    <text x="42" y="776" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">If the reader cancels a live answer</text>
+    <text x="42" y="823" font-size="17" fill="#e6ffe6" text-anchor="start">Abort the model call. The server still settles usage and logs the aborted turn.</text>
+  </g>
+</svg>

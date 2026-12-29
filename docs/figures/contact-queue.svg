@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1038" viewBox="0 0 960 1038" role="img" aria-labelledby="title desc">
+  <title id="title">The queue needs a stored message</title>
+  <desc id="desc">defineHandler has three seconds for all Upstash Redis queue operations. Admission, renewal or a pending record found during cleanup returns 202. Other outcomes return 502. The error code depends on confirmation of the original write.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1038" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 17</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The queue needs a stored message</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="115" width="896" height="44" fill="#102219" stroke="none"/>
+    <text x="54" y="143" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ONE 3 s DEADLINE FOR ALL QUEUE STEPS</text>
+    <text x="32" y="200" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">defineHandler</text>
+    <text x="310" y="200" font-size="18" fill="#e6ffe6" text-anchor="start">Admit the message ID</text>
+    <text x="750" y="200" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Upstash Redis</text>
+    <path d="M32 219 H928" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="32" y="252" font-size="18" fill="#e6ffe6" text-anchor="start">Admission requires a stored record. Score by arrival time.</text>
+    <text x="32" y="279" font-size="18" fill="#e6ffe6" text-anchor="start">For an existing entry, advance the score by at least 1 ms.</text>
+    <text x="32" y="306" font-size="18" fill="#e6ffe6" text-anchor="start">Reset failed sends to zero on admission or renewal.</text>
+    <path d="M480 319 L480 336" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M43 336 L652 336" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M43 336 V360" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M652 336 V360" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="64" y="385" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ADMISSION THROWS, INCLUDING MISSING RECORD</text>
+    <text x="64" y="417" font-size="18" fill="#e6ffe6" text-anchor="start">Renew only if already pending.</text>
+    <path d="M43 360 L43 521" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M43 443 H60" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="78" y="450" font-size="18" fill="#e6ffe6" text-anchor="start">Renewed</text>
+    <path d="M293 443 H444" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="460" y="450" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">202</text>
+    <path d="M43 481 H60" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="78" y="488" font-size="18" fill="#e6ffe6" text-anchor="start">Renewal throws</text>
+    <path d="M293 481 H444" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="460" y="488" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">502</text>
+    <text x="675" y="385" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ADMISSION RETURNS</text>
+    <path d="M652 360 L652 521" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="675" y="417" font-size="18" fill="#e6ffe6" text-anchor="start">New or renewed</text>
+    <path d="M652 443 H823" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="841" y="450" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">202</text>
+    <text x="64" y="531" font-size="16" fill="#a6bdad" text-anchor="start">Renewal finds no pending record</text>
+    <text x="675" y="531" font-size="16" fill="#a6bdad" text-anchor="start">Outbox full</text>
+    <path d="M43 521 V555" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M652 521 V555" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="565" width="896" height="104" fill="#102219" stroke="none"/>
+    <text x="54" y="595" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">Upstash Redis / CLEANUP</text>
+    <text x="54" y="626" font-size="18" fill="#e6ffe6" text-anchor="start">Keep a pending record or one marked as given up.</text>
+    <text x="54" y="652" font-size="18" fill="#e6ffe6" text-anchor="start">Discard other records.</text>
+    <path d="M43 669 V695" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M652 669 V695" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="64" y="723" font-size="18" fill="#e6ffe6" text-anchor="start">ID now pending with record</text>
+    <text x="64" y="753" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">202</text>
+    <text x="675" y="723" font-size="18" fill="#e6ffe6" text-anchor="start">Otherwise or on error</text>
+    <text x="675" y="753" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">502</text>
+    <path d="M32 787 L928 787" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="821" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">defineHandler TO ContactForm</text>
+    <text x="32" y="855" font-size="18" fill="#e6ffe6" text-anchor="start">202 { ok: false, requestId: id, error: { code: queued, message } }</text>
+    <text x="32" y="883" font-size="18" fill="#e6ffe6" text-anchor="start">Show “saved, send not confirmed” and a LinkedIn link.</text>
+    <path d="M32 910 L928 910" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="945" font-size="18" fill="#e6ffe6" text-anchor="start">502 on failure or deadline expiry</text>
+    <text x="32" y="977" font-size="18" fill="#e6ffe6" text-anchor="start">Write confirmed</text>
+    <text x="32" y="1005" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">delivery_unavailable</text>
+    <text x="505" y="977" font-size="18" fill="#e6ffe6" text-anchor="start">Write unconfirmed</text>
+    <text x="505" y="1005" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">storage_unavailable</text>
+  </g>
+</svg>

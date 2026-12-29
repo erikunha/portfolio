@@ -6,23 +6,13 @@
 
 Planning, up to the first line of code:
 
-```mermaid
-flowchart LR
-    idea["Idea"] --> brainstorm["Brainstorm"] --> spec["Spec (local)"]
-    spec --> agate{"plan-review PASS?"}
-    agate -->|no| spec
-    agate -->|yes| plan["Plan"] --> branch["Feature branch"] --> tdd["TDD"]
-```
+![A blocked plan review returns the spec for revision. A passing plan leads to a branch and a failing test.](../figures/plan.svg)
 
 ## The full gate chain (commit -> production)
 
 Commit and push, the local hooks:
 
-```mermaid
-flowchart LR
-    c1["pre-commit: staged checks"] --> c2["commit-msg"] --> p1["pre-push: main guard"]
-    p1 --> p2["pre-push: branch name"] --> p3["pre-push: git diff --check"]
-```
+![Git checks the staged snapshot and commit message, then the push destination, branch name and diff.](../figures/hooks.svg)
 
 - `pre-commit` runs Biome, Gitleaks and the related unit tests on the staged snapshot. `commit-msg` runs commitlint, and the scope is mandatory.
 - The branch name must match `<type>/<description>`.
@@ -31,14 +21,7 @@ What must be true before the pull request opens and before it merges: [Done mean
 
 From the open PR to production:
 
-```mermaid
-flowchart LR
-    pr["Open PR"] --> ci["CI green, Argos approved"]
-    pr --> rev["Review against REVIEW.md"]
-    ci --> found["Findings answered"]
-    rev --> found
-    found --> merge["Squash-merge"] --> deploy["Vercel deploy"]
-```
+![The owner approves the Argos comparison alongside CI and code review. The owner merges and smoke tests verify the deployment.](../figures/merge.svg)
 
 - The review uses every matching skill and reads the rendered result.
 - The owner squash-merges in the browser. `smoke.yml` then checks healthz, the deployed commit, status freshness, headers, liveness and the 404 pages.
@@ -178,13 +161,7 @@ Run `pnpm decisions:index` in the same commit.
 
 ## Rollback
 
-```mermaid
-flowchart LR
-    incident["bad deploy"] --> back["1. vercel rollback #lt;previous-url#gt;"]
-    back --> revert["2. revert PR, CI, squash-merge"]
-    revert --> promote["3. vercel promote #lt;new-url#gt;"]
-    promote --> verify["healthz sha is the new commit"]
-```
+![Restore the previous deployment, merge a revert, promote that build and check the served commit.](../figures/rollback.svg)
 
 1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`, or **Instant Rollback** in the Vercel dashboard. The target is the production deployment right before the current one. It needs no code change and no build: expect the previous version within about 13 seconds.
 2. **Remove the bad commit from `main`.** Open a pull request with `git revert <sha>`, wait for CI and squash-merge it. A direct push does not work: the ruleset of `main` refuses it for everyone, administrators included, and `--no-verify` skips only the local hook.

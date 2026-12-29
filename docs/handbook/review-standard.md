@@ -15,7 +15,7 @@ Check: `pnpm check:doc-drift` (the ARCHITECTURE tree, and the paths and `pnpm` s
 Before writing: list every doc, ADR, diagram and skill file that mentions the symbol you are changing, and treat each one as part of the diff.
 Check: after the diff, grep the repo for the old symbol name and the old path and fix every hit. A renamed path left in one doc fails the review.
 
-**Rule 3. A diagram, mermaid graph and prose list inside the same doc must agree.**
+**Rule 3. Each diagram must agree with its alt text and the surrounding prose.**
 Before writing: after editing a node, read the prose sentence that summarises that graph.
 Check: read the doc top to bottom once. Diagrams and the sentence below them drift apart silently.
 

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="813" viewBox="0 0 960 813" role="img" aria-labelledby="title desc">
+  <title id="title">Navigation and global motion</title>
+  <desc id="desc">AppShell.client wraps the drawer, meter, chrome, OfflineNotice and page content in SectionNavigationProvider. RootShell mounts GlobalMotion and VitalsReporter alongside the page. GlobalMotion runs MatrixRainLazy and TypeReveal.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="813" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">COMPONENTS / 02</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Navigation and global motion</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="130" width="242" height="68" fill="#102219" stroke="none"/>
+    <text x="48" y="158" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">AppShell.client</text>
+    <text x="48" y="182" font-size="16" fill="#00ff41" text-anchor="start">Viewport chrome</text>
+    <path d="M274 164 H333" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="334" y="130" width="594" height="68" fill="#102219" stroke="none"/>
+    <text x="350" y="158" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">SectionNavigationProvider</text>
+    <text x="350" y="182" font-size="16" fill="#00ff41" text-anchor="start">Shared navigation context</text>
+    <path d="M370 198 L370 393" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M370 240 H412" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="428" y="246" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">SectionNavigation</text>
+    <text x="688" y="246" font-size="16" fill="#a6bdad" text-anchor="start">Section drawer</text>
+    <path d="M370 290 H412" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="428" y="296" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PositionMeter</text>
+    <text x="688" y="296" font-size="16" fill="#a6bdad" text-anchor="start">Scroll position</text>
+    <path d="M370 340 H412" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="428" y="346" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">OfflineNotice</text>
+    <text x="688" y="346" font-size="16" fill="#a6bdad" text-anchor="start">Connection status</text>
+    <path d="M370 390 H412" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="428" y="396" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Page content</text>
+    <text x="688" y="396" font-size="16" fill="#a6bdad" text-anchor="start">Children of SiteShell</text>
+    <path d="M370 393 V442 H412" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="428" y="448" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Chrome</text>
+    <text x="428" y="480" font-size="18" fill="#e6ffe6" text-anchor="start">CRTOverlay (6 layers)</text>
+    <text x="688" y="480" font-size="18" fill="#e6ffe6" text-anchor="start">DesktopTopbar</text>
+    <text x="428" y="508" font-size="18" fill="#e6ffe6" text-anchor="start">StatusBar</text>
+    <text x="688" y="508" font-size="18" fill="#e6ffe6" text-anchor="start">MobileTitleBar</text>
+    <text x="428" y="536" font-size="18" fill="#e6ffe6" text-anchor="start">Dock</text>
+    <text x="688" y="536" font-size="18" fill="#e6ffe6" text-anchor="start">ToTopButton</text>
+    <path d="M32 570 L928 570" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="610" width="242" height="68" fill="#102219" stroke="none"/>
+    <text x="48" y="638" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">RootShell</text>
+    <text x="48" y="662" font-size="16" fill="#00ff41" text-anchor="start">Both layouts / RSC</text>
+    <path d="M307 644 L307 747" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M274 644 L307 644" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M307 644 H333" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M307 747 H333" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="334" y="610" width="254" height="68" fill="#102219" stroke="none"/>
+    <text x="350" y="638" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">GlobalMotion</text>
+    <text x="350" y="662" font-size="16" fill="#00ff41" text-anchor="start">Client component</text>
+    <rect x="334" y="713" width="254" height="68" fill="#102219" stroke="none"/>
+    <text x="350" y="741" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">VitalsReporter</text>
+    <text x="350" y="765" font-size="16" fill="#00ff41" text-anchor="start">Renders nothing</text>
+    <path d="M588 644 H627 V622 H667" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M627 644 V680 H667" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="684" y="628" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">MatrixRainLazy</text>
+    <text x="684" y="650" font-size="16" fill="#a6bdad" text-anchor="start">Client only</text>
+    <text x="684" y="686" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">TypeReveal</text>
+  </g>
+</svg>

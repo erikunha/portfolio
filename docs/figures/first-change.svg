@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="774" viewBox="0 0 960 774" role="img" aria-labelledby="title desc">
+  <title id="title">Your first change, from test to deploy</title>
+  <desc id="desc">Write a failing behavior test, implement the change and check the staged diff. Commit with a scope and any decision record. Push, finish the checklist and open a pull request. After review and approval, the owner squash-merges to main and production deploys.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="774" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ONBOARDING / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Your first change, from test to deploy</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="80" y="150" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Write a failing behavior test</text>
+    <text x="80" y="176" font-size="16" fill="#a6bdad" text-anchor="start">Run it and confirm it fails for the expected reason.</text>
+    <path d="M47 155 V199" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="225" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Implement the change</text>
+    <text x="80" y="251" font-size="16" fill="#a6bdad" text-anchor="start">Read the staged diff and test plan. Run any missing checks.</text>
+    <path d="M47 230 V274" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="300" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Commit with a scope</text>
+    <text x="80" y="326" font-size="16" fill="#a6bdad" text-anchor="start">Include any decision record in the same commit.</text>
+    <path d="M47 305 V349" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="375" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Push the branch</text>
+    <text x="80" y="401" font-size="16" fill="#a6bdad" text-anchor="start">Pass the pre-push checks.</text>
+    <path d="M47 380 V424" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="450" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Open the pull request</text>
+    <text x="80" y="476" font-size="16" fill="#a6bdad" text-anchor="start">Complete the checklist before opening the PR.</text>
+    <path d="M47 455 V499" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="525" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Review the pull request</text>
+    <text x="80" y="551" font-size="16" fill="#a6bdad" text-anchor="start">Answer every finding in its thread.</text>
+    <path d="M47 530 V574" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="585" width="896" height="99" fill="#102219" stroke="none"/>
+    <text x="80" y="617" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">BEFORE MERGE</text>
+    <text x="80" y="650" font-size="18" fill="#e6ffe6" text-anchor="start">Base branch included, CI green, findings answered and Argos approved</text>
+    <path d="M47 668 V711" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="80" y="732" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Owner squash-merges to main</text>
+    <path d="M420 725 H526" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="550" y="732" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Deploy to production</text>
+  </g>
+</svg>

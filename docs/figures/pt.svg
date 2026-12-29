@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-labelledby="title desc">
+  <title id="title">Portuguese routes share the pt-BR layout</title>
+  <desc id="desc">The Portuguese layout serves /pt, its three reading pages and /links. Its error boundary handles route failures. Unmatched /pt paths use the Portuguese 404 page.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="570" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 08</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Portuguese routes share the pt-BR layout</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="124" width="896" height="60" fill="#102219" stroke="none"/>
+    <text x="52" y="161" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">app/(pt)/layout.tsx</text>
+    <text x="635" y="161" font-size="18" fill="#e6ffe6" text-anchor="start">html lang=&quot;pt-BR&quot;</text>
+    <path d="M52 184 L52 497" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M52 226 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="232" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/pt</text>
+    <text x="362" y="232" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/pt/page.tsx renders SiteHome</text>
+    <path d="M52 277 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="283" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/pt/cv</text>
+    <text x="362" y="283" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/pt/cv/page.tsx</text>
+    <path d="M52 315 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="321" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/pt/summary</text>
+    <text x="362" y="321" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/pt/summary/page.tsx</text>
+    <path d="M52 353 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="359" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/pt/privacy</text>
+    <text x="362" y="359" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/pt/privacy/page.tsx</text>
+    <path d="M52 395 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="401" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/links</text>
+    <text x="362" y="401" font-size="18" fill="#e6ffe6" text-anchor="start">Localized RSC with a cached YouTube feed</text>
+    <path d="M52 443 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="449" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Route error</text>
+    <text x="362" y="449" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/error.tsx handles recovery</text>
+    <path d="M52 497 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="503" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Unmatched /pt path</text>
+    <text x="362" y="503" font-size="18" fill="#e6ffe6" text-anchor="start">app/(pt)/pt/[...missing]/page.tsx</text>
+    <text x="362" y="529" font-size="16" fill="#a6bdad" text-anchor="start">MissingRoute shows the 404. See also not-found.tsx.</text>
+    <text x="102" y="532" font-size="16" fill="#a6bdad" text-anchor="start">404</text>
+  </g>
+</svg>

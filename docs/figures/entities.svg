@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1330" viewBox="0 0 960 1330" role="img" aria-labelledby="title desc">
+  <title id="title">How content relates to one person</title>
+  <desc id="desc">PERSON links to social details, career views, projects, GitHub snapshots, receipts, opinions, responsibilities, credentials, guitar, mixer and learning. Career views group commits, credentials and community tags. Projects carry stats. Each city pull belongs to one repository. Evaluation items ground their facts in PERSON.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1330" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DOMAIN / 02</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">How content relates to one person</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="120" width="896" height="56" fill="#102219" stroke="none"/>
+    <text x="50" y="155" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Cardinality</text>
+    <text x="213" y="154" font-size="16" fill="#a6bdad" text-anchor="start">1  exactly one</text>
+    <text x="420" y="154" font-size="16" fill="#a6bdad" text-anchor="start">0..*  zero or more</text>
+    <text x="697" y="154" font-size="16" fill="#a6bdad" text-anchor="start">1..*  one or more</text>
+    <text x="32" y="218" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PERSON</text>
+    <path d="M252 212 L252 612" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="268" y="218" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="218" font-size="16" fill="#a6bdad" text-anchor="start">has</text>
+    <text x="624" y="218" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 212 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="218" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">SOCIAL</text>
+    <text x="268" y="258" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="258" font-size="16" fill="#a6bdad" text-anchor="start">viewed as</text>
+    <text x="624" y="258" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 252 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="258" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CAREER_VIEW</text>
+    <text x="268" y="298" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="298" font-size="16" fill="#a6bdad" text-anchor="start">holds</text>
+    <text x="624" y="298" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 292 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="298" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CREDENTIAL</text>
+    <text x="268" y="338" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="338" font-size="16" fill="#a6bdad" text-anchor="start">authored</text>
+    <text x="624" y="338" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 332 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="338" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PROJECT</text>
+    <text x="268" y="378" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="378" font-size="16" fill="#a6bdad" text-anchor="start">public GitHub activity</text>
+    <text x="624" y="378" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 372 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="378" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CITY_SNAPSHOT</text>
+    <text x="268" y="418" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="418" font-size="16" fill="#a6bdad" text-anchor="start">claims</text>
+    <text x="624" y="418" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 412 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="418" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PERF_RECEIPT</text>
+    <text x="268" y="458" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="458" font-size="16" fill="#a6bdad" text-anchor="start">holds</text>
+    <text x="624" y="458" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 452 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="458" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">HOTTEST_TAKE</text>
+    <text x="268" y="498" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="498" font-size="16" fill="#a6bdad" text-anchor="start">owns</text>
+    <text x="624" y="498" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 492 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="498" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">RESPONSIBILITY</text>
+    <text x="268" y="538" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="538" font-size="16" fill="#a6bdad" text-anchor="start">plays</text>
+    <text x="624" y="538" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 532 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="538" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GUITAR_RIG</text>
+    <text x="268" y="578" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="578" font-size="16" fill="#a6bdad" text-anchor="start">mixes</text>
+    <text x="624" y="578" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 572 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="578" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">DAW_MIXER</text>
+    <text x="268" y="618" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="618" font-size="16" fill="#a6bdad" text-anchor="start">is learning</text>
+    <text x="624" y="618" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 612 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="618" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">UNKNOWNS</text>
+    <path d="M32 638 L928 638" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="670" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">ASK_EVAL_ITEM</text>
+    <text x="268" y="670" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <text x="326" y="670" font-size="16" fill="#a6bdad" text-anchor="start">grounds truth in</text>
+    <text x="624" y="670" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 664 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="670" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PERSON</text>
+    <path d="M32 690 L928 690" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="722" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CAREER_VIEW</text>
+    <path d="M252 716 L252 796" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="268" y="722" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="722" font-size="16" fill="#a6bdad" text-anchor="start">git-log view</text>
+    <text x="624" y="722" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 716 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="722" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GIT_COMMIT</text>
+    <text x="268" y="762" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="750" font-size="16" fill="#a6bdad" text-anchor="start">certification and</text>
+    <text x="326" y="772" font-size="16" fill="#a6bdad" text-anchor="start">education tags</text>
+    <text x="624" y="762" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 756 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="762" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CREDENTIAL</text>
+    <text x="268" y="802" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="802" font-size="16" fill="#a6bdad" text-anchor="start">community tags</text>
+    <text x="624" y="802" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 796 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="802" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">COMMUNITY_EVENT</text>
+    <path d="M32 822 L928 822" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="854" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">PROJECT</text>
+    <text x="268" y="854" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="854" font-size="16" fill="#a6bdad" text-anchor="start">has metrics</text>
+    <text x="624" y="854" font-size="18" fill="#00ff41" text-anchor="start">1..*</text>
+    <path d="M675 848 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="854" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">STAT</text>
+    <path d="M32 874 L928 874" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="906" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CITY_SNAPSHOT</text>
+    <text x="268" y="906" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="906" font-size="16" fill="#a6bdad" text-anchor="start">includes</text>
+    <text x="624" y="906" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <path d="M675 900 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="906" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CITY_PULL</text>
+    <path d="M32 926 L928 926" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="958" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CITY_PULL</text>
+    <text x="268" y="958" font-size="18" fill="#00ff41" text-anchor="start">0..*</text>
+    <text x="326" y="958" font-size="16" fill="#a6bdad" text-anchor="start">belongs to</text>
+    <text x="624" y="958" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 952 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="958" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">REPOSITORY</text>
+    <path d="M32 978 L928 978" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="1010" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GUITAR_RIG</text>
+    <text x="268" y="1010" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="1010" font-size="16" fill="#a6bdad" text-anchor="start">projects content</text>
+    <text x="624" y="1010" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 1004 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="1010" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GUITAR_PRESENTATION</text>
+    <path d="M32 1030 L928 1030" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="1062" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GUITAR_PRESENTATION</text>
+    <path d="M252 1056 L252 1096" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="268" y="1062" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="1062" font-size="15" fill="#a6bdad" text-anchor="start">bands, axis and groove</text>
+    <text x="624" y="1062" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 1056 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="1062" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">EQ_SPECTRUM</text>
+    <text x="268" y="1102" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="1102" font-size="16" fill="#a6bdad" text-anchor="start">three-node tuple</text>
+    <text x="624" y="1102" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <path d="M675 1096 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="1102" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">SIGNAL_CHAIN</text>
+    <path d="M32 1122 L928 1122" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="1154" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">DAW_MIXER</text>
+    <text x="268" y="1154" font-size="18" fill="#00ff41" text-anchor="start">1</text>
+    <text x="326" y="1154" font-size="16" fill="#a6bdad" text-anchor="start">three, MASTER last</text>
+    <text x="624" y="1154" font-size="18" fill="#00ff41" text-anchor="start">3</text>
+    <path d="M675 1148 H699" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="710" y="1154" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">CHANNEL</text>
+    <path d="M32 1174 L928 1174" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="1214" font-size="16" fill="#a6bdad" text-anchor="start">Project schema</text>
+    <text x="242" y="1214" font-size="18" fill="#e6ffe6" text-anchor="start">At least one stat per project</text>
+    <text x="32" y="1254" font-size="16" fill="#a6bdad" text-anchor="start">Signal chain</text>
+    <text x="242" y="1254" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">INPUT</text>
+    <path d="M314 1248 H360" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="377" y="1254" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">AMP</text>
+    <path d="M425 1248 H471" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="488" y="1254" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">OUT</text>
+    <text x="32" y="1294" font-size="16" fill="#a6bdad" text-anchor="start">Mixer schema</text>
+    <text x="242" y="1294" font-size="18" fill="#e6ffe6" text-anchor="start">Exactly three channels with MASTER last</text>
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="557" viewBox="0 0 960 557" role="img" aria-labelledby="title desc">
+  <title id="title">How SiteHome composes the page</title>
+  <desc id="desc">SiteHome passes PageMain and Footer to SiteShell. The client AppShell renders both children. Feature sections use content and design-system primitives and host client islands.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="557" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 02</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">How SiteHome composes the page</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="122" width="896" height="178" fill="#102219" stroke="none"/>
+    <text x="56" y="155" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">SiteHome</text>
+    <text x="56" y="182" font-size="16" fill="#a6bdad" text-anchor="start">Server component</text>
+    <path d="M230 166 H316" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="426" y="155" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">SiteShell</text>
+    <text x="426" y="182" font-size="16" fill="#a6bdad" text-anchor="middle">Server component</text>
+    <path d="M535 166 H604" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="760" y="155" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">AppShell.client</text>
+    <text x="760" y="182" font-size="16" fill="#a6bdad" text-anchor="middle">Client component</text>
+    <path d="M56 205 L904 205" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="56" y="246" font-size="16" fill="#a6bdad" text-anchor="start">Children from SiteHome</text>
+    <path d="M760 196 V222 H486 V238" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M760 222 V238" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="486" y="260" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">PageMain</text>
+    <text x="760" y="260" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Footer</text>
+    <text x="486" y="285" font-size="16" fill="#a6bdad" text-anchor="middle">Server component</text>
+    <text x="760" y="285" font-size="16" fill="#a6bdad" text-anchor="middle">Server component</text>
+    <path d="M486 300 V342" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="316" y="343" width="340" height="72" fill="#102219" stroke="#00ff41"/>
+    <text x="486" y="375" font-size="19" fill="#00ff41" text-anchor="middle" font-weight="bold">Feature sections</text>
+    <text x="486" y="400" font-size="16" fill="#a6bdad" text-anchor="middle">Server components</text>
+    <path d="M486 415 V445 H169 V485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M486 415 V485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M486 445 H793 V485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="215" y="474" font-size="16" fill="#a6bdad" text-anchor="middle">reads</text>
+    <text x="531" y="474" font-size="16" fill="#a6bdad" text-anchor="middle">uses</text>
+    <text x="840" y="474" font-size="16" fill="#a6bdad" text-anchor="middle">hosts</text>
+    <text x="169" y="516" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">content/*</text>
+    <text x="486" y="516" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">design-system/*</text>
+    <text x="793" y="516" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Client islands</text>
+  </g>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="786" viewBox="0 0 960 786" role="img" aria-labelledby="title desc">
+  <title id="title">Each section has its own error boundary</title>
+  <desc id="desc">ErrorBoundary wraps each home section separately. Terminal sections use Module, can include design-system primitives and may host client islands. Career uses GitLogSection. About hosts RoleTyper.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="786" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">COMPONENTS / 03</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Each section has its own error boundary</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="130" width="270" height="68" fill="#102219" stroke="none"/>
+    <text x="48" y="158" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">ErrorBoundary</text>
+    <text x="48" y="182" font-size="16" fill="#00ff41" text-anchor="start">One per section</text>
+    <path d="M66 198 L66 502" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M66 254 H113" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="128" y="260" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Terminal section</text>
+    <text x="128" y="285" font-size="16" fill="#a6bdad" text-anchor="start">RSC</text>
+    <path d="M66 432 H113" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="128" y="438" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Career</text>
+    <text x="128" y="463" font-size="16" fill="#a6bdad" text-anchor="start">GitLogSection</text>
+    <path d="M66 502 H113" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="128" y="508" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">About</text>
+    <text x="128" y="533" font-size="16" fill="#a6bdad" text-anchor="start">RSC</text>
+    <path d="M336 254 L379 254" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M379 237 L379 360" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M379 237 H428" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="444" y="243" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Module (RSC)</text>
+    <text x="444" y="267" font-size="16" fill="#a6bdad" text-anchor="start">Section wrapper with a CSS typing header</text>
+    <path d="M379 299 H428" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="444" y="305" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Design-system primitives</text>
+    <text x="444" y="329" font-size="16" fill="#a6bdad" text-anchor="start">Example: Field inside ContactForm</text>
+    <path d="M379 360 H428" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="444" y="366" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Client islands</text>
+    <text x="444" y="390" font-size="16" fill="#a6bdad" text-anchor="start">Only in some sections</text>
+    <path d="M252 432 H428" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="444" y="438" font-size="18" fill="#e6ffe6" text-anchor="start">Own section and header</text>
+    <path d="M252 502 H428" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="444" y="508" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">RoleTyper</text>
+    <text x="444" y="532" font-size="16" fill="#a6bdad" text-anchor="start">Client island inside About</text>
+    <path d="M32 566 L928 566" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="606" font-size="16" fill="#a6bdad" text-anchor="start" font-weight="bold">EXAMPLES OF CLIENT ISLANDS</text>
+    <text x="32" y="648" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Shell</text>
+    <text x="210" y="648" font-size="18" fill="#e6ffe6" text-anchor="start">InteractiveShell</text>
+    <text x="32" y="682" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Contact</text>
+    <text x="210" y="682" font-size="18" fill="#e6ffe6" text-anchor="start">ContactForm and ContactTimezone</text>
+    <text x="32" y="716" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Guitar</text>
+    <text x="210" y="716" font-size="18" fill="#e6ffe6" text-anchor="start">DawMixer controls for faders, knobs, VU and RMS</text>
+    <text x="32" y="750" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Hero</text>
+    <text x="210" y="750" font-size="18" fill="#e6ffe6" text-anchor="start">HeroBootAnimation</text>
+  </g>
+</svg>

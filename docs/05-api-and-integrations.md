@@ -59,11 +59,16 @@ It is the response `requestId`, the `X-Request-Id` header, the record key, the R
 The same message sent again is the same message: it has one stored record, and Resend sends it once within its 24 hour window.
 Refusals made before that id exists (403, 415, 413, 400, 429) carry a random request id.
 
-When the store fails or misses its 2 second deadline, `/api/contact` still sends the message and answers `200` if Resend accepts it.
-Each server instance makes at most 20 such sends in 24 hours.
-If the send fails, the queue steps run anyway and answer `202 queued` when the write had landed late, else `502 storage_unavailable`.
-The queue steps after a failed send share a 3 second deadline; past it the answer is `502 delivery_unavailable`.
-The request has one budget of 18 seconds from arrival: the send gets 10 seconds or what is left after reserving 3 for the queue, whichever is less, and is skipped when nothing is left.
+The route allows 18 seconds from arrival. It reserves three seconds for the queue and gives the send up to ten seconds of the remaining time.
+If no time remains for delivery, the route goes straight to the queue.
+When the initial write fails or misses its two-second deadline, each instance can still attempt 20 such sends in 24 hours.
+An exhausted allowance returns `502 storage_unavailable`. Resend acceptance returns 200.
+
+After a failed send, the queue can still accept a message whose initial write finished late.
+The outbox holds 200 pending messages. If it is full or the ID is absent, cleanup keeps pending and given-up records and discards the rest.
+A pending record found during cleanup also confirms queueing.
+If the queue state is unknown or its three seconds expire, the route returns 502.
+A confirmed initial write gives `delivery_unavailable`. An unconfirmed write gives `storage_unavailable`.
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
 The message is saved under `contact:msg:<messageId>` for retry, but Resend has not accepted delivery.
@@ -81,7 +86,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 | Route                | Method     | Built on                        | What it does                                                                        | Auth/secret                  | Failure mode                                                                                                                                                                                                             |
 | -------------------- | ---------- | ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | 429 past 8 an hour or 20 per UTC day per client; the redacted exchange is kept 90 days in `ask:log:*`; dedup fail-open; rate limit falls back to a per-instance count on outage (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/12s/1s timeouts; budget fail-closed                                                                           |
-| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 past 3 per 10 minutes or 10 per day per client; body not in after 5s → 400 `invalid_body`; filled `hp_check` honeypot → 400 `rejected`; KV failure or 2s deadline → sent without a copy (200), or 502 `storage_unavailable` when that send fails or 20 were made in 24h by the instance; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox or queue steps past 3s → message kept and 502 `delivery_unavailable` |
+| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 after 3 requests in 10 minutes or 10 in 24 hours. A five-second body timeout or a filled honeypot returns 400. Delivery returns 200 and confirmed queueing returns 202. On failure, 502 reports `delivery_unavailable` for a confirmed write and `storage_unavailable` otherwise. See the delivery and queue limits above. |
 | `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; every queued message is sent at least once; after a failed send, up to 3 failures while under 24 hours old; each drop is logged with its reason; a give-up (past 24 hours or out of attempts) shows in `/api/status`; a finished run is recorded; if time permits, the run checks [city freshness](07-workflows.md#refresh-the-pull-request-snapshot-now)                                                                                    |
 | `/api/healthz`       | GET        | bespoke                         | liveness probe: SHA; function up and Redis reachable | none                         | 200 ok, **503 degraded** when Redis does not answer a ping; 429 past 120 a minute per client (fail-open, `Retry-After: 60`; see [Edge limit](#edge-limit)); `no-store` |
 | `/api/status`        | GET        | bespoke                         | freshness: SHA, PSI age, `stale` flag, scheduled jobs, contact give-ups | none                         | 200, or 429 past the 120 a minute limit it shares with `/api/healthz` (see [Edge limit](#edge-limit)); `stale` true when `meta:psi-last-run` is missing, invalid or older than 25h, when `lh:scores:desktop` or `lh:scores:mobile` is missing, malformed or older than 25h, or when Redis fails; `psiScores` has one boolean per strategy; `jobs` and `contactGiveUps` as described below the table; `no-store` |
@@ -248,31 +253,7 @@ Past the limit the edge answers 429 with a plain text body and no function runs,
 
 ## Integrations
 
-```mermaid
-flowchart LR
-    routes["app/api/** handlers"] --> defh["defineHandler / lib"]
-    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · ask:conv:* · ask:turns:* · ask:conv-of:* · ask:forgotten:* · ask:dedup:* · ask:guard:* · ask:refused:* · errcap:* · errcapsrv:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · csp:report:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest · city:snapshot")]
-    ask["/api/ask pipeline (features/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
-    ask --> redis
-    mcp["/api/mcp (mcp-handler)"] -->|"ask_erik: askOnce, in process"| ask
-    linkpages["/links · /links/en"] --> links["features/links/server/feed.ts: cached feed"]
-    links --> youtube["YouTube uploads playlist paging via Data API; RSS fallback"]
-    contact["/api/contact"] --> resend["Resend (contact + cron alerts)"]
-    contact --> redis
-    retry["/api/contact-retry"] --> redis
-    retry --> resend
-    publish["GitHub City Refresh"] -->|publish| redis
-    version["GET /api/city/[version]"] --> editions["Cached city editions"]
-    editions --> redis
-    editions --> fallback["public/city.json"]
-    hook["instrumentation.ts onRequestError"] --> redis
-    digest["/api/error-digest"] --> redis
-    digest --> resend
-    psicron["/api/psi-refresh"] --> psi["Google PageSpeed Insights"]
-    psicron --> redis
-    psicron --> resend
-    layout["app/_composition/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Web Analytics"]
-```
+![The API uses Redis for shared state, the AI Gateway for answers and Resend for mail.](./figures/integrations.svg)
 
 | Service                                          | Env vars                                                                                             | Role                                                                                                                                                                                        | Failure mode                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

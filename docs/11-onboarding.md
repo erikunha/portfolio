@@ -58,14 +58,7 @@ Two good first PRs:
 Stage the change and run `pnpm verify:staged --plan`. Read the diff and run any focused checks the plan misses.
 Commit with a conventional scope (`feat(content): ...`). Follow [Done means verified](../AGENTS.md#done-means-verified) when you open the PR.
 
-```mermaid
-flowchart LR
-    tdd["write a failing behavior test"] --> edit["implement"] --> commit["commit with a scope and any decision record"]
-    commit --> push["push (passes pre-push)"]
-    push --> pr["finish list; open PR"]
-    pr --> conv["review the pull request"] --> ready["findings answered + Argos approved"] --> merge["squash-merge by the owner"]
-    merge --> deploy["deploy"]
-```
+![A first change moves from a failing test through a scoped commit, review, squash merge and deployment.](./figures/first-change.svg)
 
 Runtime checks depend on the affected surface.
 

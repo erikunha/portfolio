@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="649" viewBox="0 0 960 649" role="img" aria-labelledby="title desc">
+  <title id="title">The edge sets headers for pages and APIs</title>
+  <desc id="desc">Static headers apply to every response. The CDN serves prerendered pages. API routes use defineHandler or a custom handler, with separate rules for rate limits, ask budget errors and request IDs.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="649" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 18</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The edge sets headers for pages and APIs</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="155" font-size="21" fill="#00ff41" text-anchor="start" font-weight="bold">Edge</text>
+    <path d="M106 149 H156" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="174" y="122" width="754" height="94" fill="#102219" stroke="none"/>
+    <text x="194" y="158" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">next.config.ts sets static headers</text>
+    <text x="194" y="190" font-size="17" fill="#a6bdad" text-anchor="start">CSP, Reporting-Endpoints, COOP, XFO, HSTS and nosniff</text>
+    <path d="M551 216 L551 245" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M222 245 L688 245" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M222 245 V275" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="222" y="309" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">Page</text>
+    <path d="M688 245 V275" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="688" y="309" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">API</text>
+    <text x="222" y="347" font-size="18" fill="#e6ffe6" text-anchor="middle">The CDN serves the</text>
+    <text x="222" y="375" font-size="18" fill="#e6ffe6" text-anchor="middle">prerendered document.</text>
+    <text x="688" y="347" font-size="18" fill="#e6ffe6" text-anchor="middle">defineHandler or the</text>
+    <text x="688" y="375" font-size="18" fill="#e6ffe6" text-anchor="middle">route’s own handler</text>
+    <path d="M688 393 V427" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 437 L928 437" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="477" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Shared limiter fails</text>
+    <text x="362" y="477" font-size="18" fill="#e6ffe6" text-anchor="start">Most rate limits fail open.</text>
+    <text x="362" y="504" font-size="18" fill="#e6ffe6" text-anchor="start">Ask and contact fall back to per-instance limits</text>
+    <text x="362" y="531" font-size="18" fill="#e6ffe6" text-anchor="start">when the shared limiter throws or times out.</text>
+    <text x="32" y="557" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Ask budget reservation</text>
+    <text x="362" y="557" font-size="18" fill="#e6ffe6" text-anchor="start">If the reservation fails, the request stops.</text>
+    <text x="32" y="613" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">defineHandler</text>
+    <text x="362" y="613" font-size="18" fill="#e6ffe6" text-anchor="start">Responses carry X-Request-Id.</text>
+  </g>
+</svg>

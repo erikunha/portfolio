@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="976" viewBox="0 0 960 976" role="img" aria-labelledby="title desc">
+  <title id="title">Two layouts share one root shell</title>
+  <desc id="desc">English and Portuguese layouts render RootShell and share SiteHome. The English layout also serves reading pages, links and route errors. The sitemap and global error page sit outside the locale groups.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="976" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 06</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Two layouts share one root shell</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="122" width="896" height="82" fill="#102219" stroke="none"/>
+    <text x="480" y="154" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">app/_composition/RootShell.tsx (RSC)</text>
+    <text x="480" y="183" font-size="16" fill="#e6ffe6" text-anchor="middle">Fonts, JSON-LD, motion startup and analytics after activation on Vercel</text>
+    <path d="M480 204 L480 228" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M251 228 L709 228" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M251 228 V252" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="251" y="281" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/(en)/layout.tsx</text>
+    <text x="251" y="307" font-size="16" fill="#a6bdad" text-anchor="middle">html lang=&quot;en-US&quot;</text>
+    <path d="M251 321 V348" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="251" y="377" font-size="21" fill="#00ff41" text-anchor="middle" font-weight="bold">/</text>
+    <path d="M251 389 L251 408" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M709 228 V252" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="709" y="281" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/(pt)/layout.tsx</text>
+    <text x="709" y="307" font-size="16" fill="#a6bdad" text-anchor="middle">html lang=&quot;pt-BR&quot;</text>
+    <path d="M709 321 V348" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="709" y="377" font-size="21" fill="#00ff41" text-anchor="middle" font-weight="bold">/pt</text>
+    <path d="M709 389 L709 408" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M251 408 L709 408" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M480 408 V432" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="440" width="896" height="54" fill="#102219" stroke="none"/>
+    <text x="480" y="474" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/_composition/SiteHome.tsx (RSC, SSG + PPR)</text>
+    <text x="32" y="541" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">English layout</text>
+    <path d="M32 557 L928 557" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M52 557 L52 791" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M52 586 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="592" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/cv</text>
+    <text x="362" y="592" font-size="18" fill="#e6ffe6" text-anchor="start">app/(en)/cv/page.tsx</text>
+    <path d="M52 626 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="632" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/summary</text>
+    <text x="362" y="632" font-size="18" fill="#e6ffe6" text-anchor="start">app/(en)/summary/page.tsx</text>
+    <path d="M52 666 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="672" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/privacy</text>
+    <text x="362" y="672" font-size="18" fill="#e6ffe6" text-anchor="start">app/(en)/privacy/page.tsx</text>
+    <path d="M52 706 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="712" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">/links/en</text>
+    <text x="362" y="712" font-size="18" fill="#e6ffe6" text-anchor="start">Localized RSC with a cached YouTube feed</text>
+    <path d="M52 746 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="752" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Route error</text>
+    <text x="362" y="752" font-size="18" fill="#e6ffe6" text-anchor="start">app/(en)/error.tsx handles recovery</text>
+    <path d="M52 791 H86" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="102" y="797" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Unmatched path (404)</text>
+    <text x="362" y="797" font-size="18" fill="#e6ffe6" text-anchor="start">app/(en)/[...missing]/page.tsx</text>
+    <text x="362" y="823" font-size="16" fill="#a6bdad" text-anchor="start">MissingRoute shows the 404. See also not-found.tsx.</text>
+    <path d="M32 855 L928 855" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="895" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">app/sitemap.ts</text>
+    <path d="M302 889 H337" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="362" y="895" font-size="18" fill="#00ff41" text-anchor="start">/sitemap.xml</text>
+    <text x="32" y="942" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">app/global-error.tsx</text>
+    <path d="M302 936 H337" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="362" y="942" font-size="18" fill="#e6ffe6" text-anchor="start">Replaces the root layout if it fails</text>
+  </g>
+</svg>

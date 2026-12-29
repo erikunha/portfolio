@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="630" viewBox="0 0 960 630" role="img" aria-labelledby="title desc">
+  <title id="title">Four routes share one auth check</title>
+  <desc id="desc">All four routes call requireCron. After recording retries, contact-retry checks city freshness if time allows. A stale or invalid snapshot can trigger mail. The page speed and digest jobs also use sendMail.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="630" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 05</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Four routes share one auth check</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="124" width="896" height="64" fill="#102219" stroke="none"/>
+    <text x="480" y="153" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">requireCron</text>
+    <text x="480" y="176" font-size="16" fill="#a6bdad" text-anchor="middle">lib/server/cron-auth</text>
+    <text x="32" y="231" font-size="16" fill="#a6bdad" text-anchor="start">app/api</text>
+    <path d="M128 226 L810 226" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M480 226 V188" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M128 226 L128 253" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <text x="128" y="281" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">contact-retry</text>
+    <text x="128" y="305" font-size="16" fill="#a6bdad" text-anchor="middle">Scheduled</text>
+    <path d="M357 226 L357 253" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <text x="357" y="281" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">psi-refresh</text>
+    <text x="357" y="305" font-size="16" fill="#a6bdad" text-anchor="middle">Scheduled</text>
+    <path d="M570 226 L570 253" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <text x="570" y="281" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">error-digest</text>
+    <text x="570" y="305" font-size="16" fill="#a6bdad" text-anchor="middle">Scheduled</text>
+    <path d="M810 226 L810 253" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <text x="810" y="281" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">measured-revalidate</text>
+    <text x="810" y="305" font-size="16" fill="#a6bdad" text-anchor="middle">On demand</text>
+    <path d="M128 320 V392" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="242" y="347" font-size="16" fill="#a6bdad" text-anchor="middle">After retry log</text>
+    <text x="242" y="370" font-size="16" fill="#a6bdad" text-anchor="middle">If time allows</text>
+    <rect x="32" y="393" width="252" height="72" fill="#102219" stroke="#40674e"/>
+    <text x="158" y="425" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">reportStaleCity</text>
+    <text x="158" y="450" font-size="16" fill="#a6bdad" text-anchor="middle">city-freshness.ts</text>
+    <path d="M158 465 V533" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="158" y="561" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Redis</text>
+    <text x="158" y="586" font-size="16" fill="#a6bdad" text-anchor="middle">city:snapshot</text>
+    <path d="M284 429 H328 V558 H422" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="376" y="479" font-size="16" fill="#a6bdad" text-anchor="middle">Stale or</text>
+    <text x="376" y="501" font-size="16" fill="#a6bdad" text-anchor="middle">invalid</text>
+    <path d="M357 320 V384 H466 V520" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="495" y="360" font-size="16" fill="#a6bdad" text-anchor="middle">Alert</text>
+    <path d="M570 320 V520" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="637" y="360" font-size="16" fill="#a6bdad" text-anchor="middle">Digest</text>
+    <rect x="423" y="521" width="210" height="72" fill="#102219" stroke="#00ff41"/>
+    <text x="528" y="553" font-size="19" fill="#00ff41" text-anchor="middle" font-weight="bold">sendMail</text>
+    <text x="528" y="578" font-size="16" fill="#a6bdad" text-anchor="middle">lib/mail</text>
+    <path d="M634 557 H714" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="822" y="563" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Email provider</text>
+  </g>
+</svg>

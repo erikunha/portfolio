@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="582" viewBox="0 0 960 582" role="img" aria-labelledby="title desc">
+  <title id="title">Page frames share the site shell</title>
+  <desc id="desc">A page frame uses SiteShell, which renders AppShell.client. On the home page, PageMain contains Hero and the other sections. Footer follows PageMain. Hero and Footer each have an ErrorBoundary.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="582" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">COMPONENTS / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Page frames share the site shell</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="134" width="210" height="68" fill="#102219" stroke="none"/>
+    <text x="48" y="162" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Page frame</text>
+    <text x="48" y="186" font-size="16" fill="#00ff41" text-anchor="start">e.g. SiteHome</text>
+    <path d="M242 168 H309" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="310" y="134" width="220" height="68" fill="#102219" stroke="none"/>
+    <text x="326" y="162" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">SiteShell</text>
+    <text x="326" y="186" font-size="16" fill="#00ff41" text-anchor="start">RSC</text>
+    <path d="M530 168 H597" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="598" y="134" width="330" height="68" fill="#102219" stroke="none"/>
+    <text x="614" y="162" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">AppShell.client</text>
+    <text x="614" y="186" font-size="16" fill="#00ff41" text-anchor="start">Client component</text>
+    <text x="32" y="257" font-size="16" fill="#a6bdad" text-anchor="start" font-weight="bold">HOME PAGE</text>
+    <text x="32" y="289" font-size="18" fill="#e6ffe6" text-anchor="start">SiteHome passes</text>
+    <text x="32" y="315" font-size="18" fill="#e6ffe6" text-anchor="start">both branches to</text>
+    <text x="32" y="341" font-size="18" fill="#e6ffe6" text-anchor="start">SiteShell.</text>
+    <path d="M763 202 L763 236" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M763 236 H423 V269" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M763 236 V269" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="278" y="270" width="290" height="68" fill="#102219" stroke="none"/>
+    <text x="294" y="298" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">PageMain</text>
+    <text x="294" y="322" font-size="16" fill="#00ff41" text-anchor="start">RSC / main#main-content</text>
+    <rect x="598" y="270" width="330" height="68" fill="#102219" stroke="none"/>
+    <text x="614" y="298" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">ErrorBoundary</text>
+    <text x="614" y="322" font-size="16" fill="#00ff41" text-anchor="start">After PageMain</text>
+    <path d="M423 338 V375" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M763 338 V375" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="278" y="376" width="290" height="68" fill="#102219" stroke="none"/>
+    <text x="294" y="404" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">ErrorBoundary</text>
+    <text x="294" y="428" font-size="16" fill="#00ff41" text-anchor="start">One per section</text>
+    <rect x="598" y="376" width="330" height="68" fill="#102219" stroke="none"/>
+    <text x="614" y="404" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Footer</text>
+    <text x="614" y="428" font-size="16" fill="#00ff41" text-anchor="start">RSC</text>
+    <path d="M423 444 V481" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="278" y="482" width="290" height="68" fill="#102219" stroke="none"/>
+    <text x="294" y="510" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Hero</text>
+    <text x="294" y="534" font-size="16" fill="#00ff41" text-anchor="start">First section / RSC</text>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="789" viewBox="0 0 960 789" role="img" aria-labelledby="title desc">
+  <title id="title">How the MOTION switches reach the page</title>
+  <desc id="desc">DesktopTopbar and the section drawer call toggleMotion. applyMotion sets body[data-motion], saves erik.motion in localStorage when available and dispatches motionchange on window. Subscribers receive the new choice. The typed shell answer checks motion on each frame.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="789" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">COMPONENTS / 04</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">How the MOTION switches reach the page</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="140" font-size="16" fill="#a6bdad" text-anchor="start" font-weight="bold">MOTION SWITCHES</text>
+    <text x="32" y="181" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">DesktopTopbar</text>
+    <text x="32" y="205" font-size="16" fill="#a6bdad" text-anchor="start">xl and up</text>
+    <text x="32" y="258" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">SectionNavigation</text>
+    <text x="32" y="282" font-size="16" fill="#a6bdad" text-anchor="start">Drawer at every width</text>
+    <path d="M269 175 L269 252" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M214 175 L269 175" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M237 252 L269 252" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M269 213 H312" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="313" y="179" width="218" height="68" fill="#102219" stroke="none"/>
+    <text x="329" y="207" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">toggleMotion</text>
+    <text x="329" y="231" font-size="16" fill="#00ff41" text-anchor="start">Updates the store</text>
+    <path d="M531 213 H574" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="575" y="179" width="353" height="68" fill="#102219" stroke="none"/>
+    <text x="591" y="207" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">applyMotion</text>
+    <text x="591" y="231" font-size="16" fill="#00ff41" text-anchor="start">lib/motion/motion.ts</text>
+    <path d="M611 247 L611 436" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M611 304 H647" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="662" y="310" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">body[data-motion]</text>
+    <text x="662" y="334" font-size="16" fill="#a6bdad" text-anchor="start">full or reduce</text>
+    <path d="M611 370 H647" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="662" y="376" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">localStorage</text>
+    <text x="662" y="400" font-size="16" fill="#a6bdad" text-anchor="start">erik.motion, when available</text>
+    <path d="M611 436 H647" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="662" y="442" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">window</text>
+    <text x="662" y="466" font-size="16" fill="#a6bdad" text-anchor="start">motionchange CustomEvent</text>
+    <path d="M777 476 V532" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="533" width="896" height="174" fill="#102219" stroke="none"/>
+    <text x="50" y="568" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">Motion subscribers</text>
+    <text x="458" y="568" font-size="16" fill="#a6bdad" text-anchor="start">lib/motion/motion-change.ts</text>
+    <text x="50" y="611" font-size="18" fill="#e6ffe6" text-anchor="start">MatrixRain</text>
+    <text x="50" y="642" font-size="18" fill="#e6ffe6" text-anchor="start">CRT frame governor</text>
+    <text x="50" y="673" font-size="18" fill="#e6ffe6" text-anchor="start">TypeReveal</text>
+    <text x="342" y="611" font-size="18" fill="#e6ffe6" text-anchor="start">RoleTyper</text>
+    <text x="342" y="642" font-size="18" fill="#e6ffe6" text-anchor="start">HeroBootAnimation</text>
+    <text x="342" y="673" font-size="18" fill="#e6ffe6" text-anchor="start">TaglineTyper</text>
+    <text x="624" y="611" font-size="18" fill="#e6ffe6" text-anchor="start">AnimatedPlaceholder</text>
+    <text x="624" y="642" font-size="18" fill="#e6ffe6" text-anchor="start">CityCanvas</text>
+    <text x="624" y="673" font-size="18" fill="#e6ffe6" text-anchor="start">WaterCanvasLazy</text>
+    <text x="32" y="753" font-size="18" fill="#e6ffe6" text-anchor="start">The typed shell answer checks motion on every animation frame.</text>
+  </g>
+</svg>

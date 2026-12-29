@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="910" viewBox="0 0 960 910" role="img" aria-labelledby="title desc">
+  <title id="title">The handler tries to save before sending</title>
+  <desc id="desc">defineHandler writes the message to Upstash Redis before attempting mail delivery. The send window reserves three seconds for the queue. A failed write needs a local allowance. Resend acceptance returns 200. A failed send or exhausted window leads to the queue.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="910" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 16</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The handler tries to save before sending</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="137" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">defineHandler</text>
+    <text x="735" y="137" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">Upstash Redis</text>
+    <text x="246" y="137" font-size="18" fill="#e6ffe6" text-anchor="start">Write contact:msg:id</text>
+    <path d="M32 153 H928" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="246" y="182" font-size="18" fill="#e6ffe6" text-anchor="start">2 s deadline. Same ID overwrites the record.</text>
+    <rect x="32" y="209" width="896" height="80" fill="#102219" stroke="none"/>
+    <text x="54" y="240" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">18 s FROM REQUEST ARRIVAL</text>
+    <text x="54" y="270" font-size="18" fill="#e6ffe6" text-anchor="start">Reserve 3 s for the queue. Allow up to 10 s to send.</text>
+    <path d="M43 289 V452" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="38" y="325" width="10" height="10" fill="#00ff41" stroke="none"/>
+    <text x="64" y="336" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">No time left to send</text>
+    <path d="M390 330 H588" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="606" y="336" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">QUEUE MESSAGE</text>
+    <text x="606" y="363" font-size="18" fill="#e6ffe6" text-anchor="start">See the outbox flow.</text>
+    <rect x="38" y="392" width="10" height="10" fill="#00ff41" stroke="none"/>
+    <text x="64" y="403" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Write unconfirmed and allowance spent</text>
+    <text x="64" y="430" font-size="18" fill="#e6ffe6" text-anchor="start">20 attempts per instance in 24 h</text>
+    <path d="M512 397 H588" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="606" y="403" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ContactForm</text>
+    <text x="606" y="430" font-size="18" fill="#e6ffe6" text-anchor="start">502 storage_unavailable</text>
+    <rect x="32" y="466" width="896" height="126" fill="#102219" stroke="none"/>
+    <text x="54" y="497" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">WRITE CONFIRMED OR AN UNSTORED SEND ALLOWED</text>
+    <text x="54" y="537" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">defineHandler</text>
+    <text x="307" y="537" font-size="18" fill="#e6ffe6" text-anchor="start">Idempotency-Key contact:id</text>
+    <text x="808" y="537" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Resend</text>
+    <path d="M54 557 H906" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M480 592 L480 616" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M43 616 L516 616" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M43 616 V644" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M516 616 V644" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="32" y="677" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">RESEND ACCEPTS</text>
+    <text x="505" y="677" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ERROR, TIMEOUT OR MISSING KEY</text>
+    <text x="32" y="713" font-size="18" fill="#e6ffe6" text-anchor="start">defineHandler asks Upstash Redis</text>
+    <text x="32" y="740" font-size="18" fill="#e6ffe6" text-anchor="start">to clear the pending entry and</text>
+    <text x="32" y="767" font-size="18" fill="#e6ffe6" text-anchor="start">give-up mark. Best effort, up to</text>
+    <text x="32" y="794" font-size="18" fill="#e6ffe6" text-anchor="start">1 s within the remaining budget.</text>
+    <text x="505" y="713" font-size="18" fill="#e6ffe6" text-anchor="start">defineHandler queues the message.</text>
+    <text x="505" y="740" font-size="18" fill="#e6ffe6" text-anchor="start">See the outbox flow.</text>
+    <path d="M480 662 L480 880" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M32 817 L450 817" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="848" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ContactForm</text>
+    <text x="32" y="877" font-size="18" fill="#e6ffe6" text-anchor="start">200 { ok: true, requestId: id }</text>
+  </g>
+</svg>

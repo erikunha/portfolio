@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="448" viewBox="0 0 960 448" role="img" aria-labelledby="title desc">
+  <title id="title">From an idea to a failing test</title>
+  <desc id="desc">A blocked plan review sends the spec back for revision. Once it passes, split the work into tasks, create a branch and test the first failure mode.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="448" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DELIVERY / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">From an idea to a failing test</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="140" width="238" height="80" fill="#102219" stroke="#40674e"/>
+    <text x="151.0" y="172" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Brainstorm</text>
+    <text x="151.0" y="199" font-size="16" fill="#a6bdad" text-anchor="middle">Agree on the goal</text>
+    <rect x="360" y="140" width="240" height="80" fill="#102219" stroke="#40674e"/>
+    <text x="480.0" y="172" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Local spec</text>
+    <text x="480.0" y="199" font-size="16" fill="#a6bdad" text-anchor="middle">Set acceptance criteria</text>
+    <rect x="690" y="140" width="238" height="80" fill="#102219" stroke="#00ff41"/>
+    <text x="809.0" y="172" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">plan-review</text>
+    <text x="809.0" y="199" font-size="16" fill="#a6bdad" text-anchor="middle">Check constraints</text>
+    <path d="M270 180 H359" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M600 180 H689" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M750 220 V271 H480 V222" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="615" y="261" font-size="15" fill="#a6bdad" text-anchor="middle" font-weight="bold">BLOCK · revise</text>
+    <path d="M850 220 V335" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="865" y="284" font-size="15" fill="#00ff41" text-anchor="start" font-weight="bold">PASS</text>
+    <rect x="690" y="336" width="238" height="80" fill="#102219" stroke="#40674e"/>
+    <text x="809.0" y="368" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Plan</text>
+    <text x="809.0" y="395" font-size="16" fill="#a6bdad" text-anchor="middle">Split into tasks</text>
+    <rect x="360" y="336" width="240" height="80" fill="#102219" stroke="#40674e"/>
+    <text x="480.0" y="368" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Branch</text>
+    <text x="480.0" y="395" font-size="16" fill="#a6bdad" text-anchor="middle">&lt;type&gt;/&lt;description&gt;</text>
+    <rect x="32" y="336" width="238" height="80" fill="#102219" stroke="#00ff41"/>
+    <text x="151.0" y="368" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">Test first</text>
+    <text x="151.0" y="395" font-size="16" fill="#a6bdad" text-anchor="middle">Observe the failure</text>
+    <path d="M690 376 H601" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M360 376 H271" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+  </g>
+</svg>

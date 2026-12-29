@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-labelledby="title desc">
+  <title id="title">When the agent reads each source</title>
+  <desc id="desc">A coding agent reads project instructions every session, loads matching rules and skills on demand, and consults the decision log for rationale. Global instructions and memory depend on the runtime.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="566" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DEVELOPMENT / 04</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">When the agent reads each source</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="144" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">EVERY SESSION</text>
+    <text x="32" y="175" font-size="18" fill="#e6ffe6" text-anchor="start">AGENTS.md via the @AGENTS.md import in CLAUDE.md</text>
+    <text x="32" y="203" font-size="18" fill="#e6ffe6" text-anchor="start">Global instructions, when the runtime supplies them</text>
+    <path d="M32 214 L706 214" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M709 176 H772" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="32" y="268" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">ON DEMAND</text>
+    <text x="32" y="299" font-size="18" fill="#e6ffe6" text-anchor="start">.claude/rules/*.md when a file matches a rule’s paths list</text>
+    <text x="32" y="327" font-size="18" fill="#e6ffe6" text-anchor="start">.agents/skills/* for matching tasks and CI reviews</text>
+    <text x="32" y="355" font-size="18" fill="#e6ffe6" text-anchor="start">Relevant STANDARDS.md chapters and docs/ references</text>
+    <path d="M32 366 L706 366" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M709 300 H772" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="32" y="422" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">AT RUNTIME</text>
+    <text x="32" y="453" font-size="18" fill="#e6ffe6" text-anchor="start">Global memory, when the runtime supplies it</text>
+    <text x="32" y="481" font-size="18" fill="#e6ffe6" text-anchor="start">DECISIONS.md links to reasons in docs/decisions/</text>
+    <text x="32" y="509" font-size="18" fill="#e6ffe6" text-anchor="start">and standing decisions in docs/adr/.</text>
+    <path d="M32 520 L706 520" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M709 454 H772" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="774" y="120" width="154" height="414" fill="#102219" stroke="none"/>
+    <path d="M787 176 L787 454" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M774 176 L787 176" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M774 300 L787 300" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M774 454 L787 454" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M787 315 H807" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="865" y="307" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Coding</text>
+    <text x="865" y="335" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">agent</text>
+  </g>
+</svg>

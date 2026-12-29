@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="865" viewBox="0 0 960 865" role="img" aria-labelledby="title desc">
+  <title id="title">Submission and retry share delivery</title>
+  <desc id="desc">ContactForm posts to app/api/contact. The scheduled contact-retry route reads pending messages. Both paths use the Redis outbox and the delivery module, which calls sendMail.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="865" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 04</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Submission and retry share delivery</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="124" width="896" height="90" fill="#102219" stroke="none"/>
+    <text x="235" y="157" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">ContactForm</text>
+    <text x="725" y="157" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Scheduled job</text>
+    <text x="235" y="186" font-size="16" fill="#a6bdad" text-anchor="middle">HTTP POST</text>
+    <text x="725" y="186" font-size="16" fill="#a6bdad" text-anchor="middle">Retry pending messages</text>
+    <path d="M235 214 V261" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="235" y="289" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/api/contact</text>
+    <path d="M235 306 V348" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="235" y="375" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">submitContact</text>
+    <text x="235" y="399" font-size="16" fill="#a6bdad" text-anchor="middle">submit.ts</text>
+    <path d="M725 214 V261" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="725" y="289" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/api/contact-retry</text>
+    <path d="M725 306 V348" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="725" y="375" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">retryPendingContacts</text>
+    <text x="725" y="399" font-size="16" fill="#a6bdad" text-anchor="middle">retry.ts</text>
+    <path d="M235 416 L235 452" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M725 416 L725 452" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M235 452 L725 452" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M331 452 V492" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M629 452 V492" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="493" width="896" height="150" fill="#102219" stroke="none"/>
+    <text x="56" y="525" font-size="16" fill="#a6bdad" text-anchor="start">features/contact/server</text>
+    <text x="331" y="566" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">outbox.ts</text>
+    <text x="629" y="566" font-size="20" fill="#00ff41" text-anchor="middle" font-weight="bold">delivery.ts</text>
+    <text x="331" y="597" font-size="16" fill="#a6bdad" text-anchor="middle">Save and queue on failure</text>
+    <text x="331" y="621" font-size="16" fill="#a6bdad" text-anchor="middle">Read pending messages</text>
+    <text x="629" y="597" font-size="16" fill="#a6bdad" text-anchor="middle">sendContactMessage</text>
+    <path d="M331 643 V694" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M629 643 V694" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="331" y="724" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Redis</text>
+    <text x="629" y="724" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">sendMail</text>
+    <text x="629" y="748" font-size="16" fill="#a6bdad" text-anchor="middle">lib/mail</text>
+    <path d="M629 762 V797" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="629" y="824" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Email provider</text>
+  </g>
+</svg>
