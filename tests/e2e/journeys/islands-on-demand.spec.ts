@@ -1,5 +1,6 @@
 import type { ElementHandle, Locator, Page, Request } from '@playwright/test';
 import { errorsClientContent } from '@/content/errors-client';
+import { localizedSectionLabel, SECTION_ID } from '@/content/section-registry';
 import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
@@ -19,13 +20,15 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL = {
   name: 'the terminal',
-  section: '#sec-shell',
+  section: `#${SECTION_ID.shell}`,
+  menuLabel: localizedSectionLabel(SITE_LOCALE.en, SECTION_ID.shell),
   server: '[data-testid="shell-form"]',
   marker: 'shell-stop-pill',
 } as const;
 const FORM = {
   name: 'the contact form',
-  section: '#sec-contact',
+  section: `#${SECTION_ID.contact}`,
+  menuLabel: localizedSectionLabel(SITE_LOCALE.en, SECTION_ID.contact),
   server: '[data-testid="contact-form"]',
   marker: 'contact-honeypot',
 } as const;
@@ -41,7 +44,7 @@ const COUNTER = '.contact-count';
 const PROMPT_LINE = '.shell-line-prompt';
 const PLACEHOLDER = '.shell-placeholder-text';
 const SHELL_CURSOR = '.shell-input-wrap .shell-cursor';
-const DRAWER = '#section-drawer';
+const SECTION_NAV = '#section-nav';
 const OTHER_PAGE = '/privacy';
 
 const VISITOR = {
@@ -656,12 +659,7 @@ test.describe('the terminal and the contact form load on demand', { tag: '@cross
       page,
     }) => {
       await openUnscrolled(page);
-      await openSectionMenu(page);
-
-      await page.locator(`${DRAWER} a[href$="${island.section}"]`).first().click();
-
-      await expect(page.locator(island.section)).toBeFocused();
-      await waitForHydration(page, island.server);
+      await jumpFromMenu(page, island);
     });
   }
 
@@ -717,7 +715,7 @@ test.describe('the terminal and the contact form load on demand', { tag: '@cross
       const form = await holdIsland(page, FORM);
       await openUnscrolled(page, OTHER_PAGE);
       await openSectionMenu(page);
-      await page.locator(`${DRAWER} a[href="/${FORM.section}"]`).click();
+      await page.locator(`${SECTION_NAV} a[href="/${FORM.section}"]`).click();
       await page.waitForURL(`**/${FORM.section}`);
       await waitForHydration(page, '.skip-to-content');
       await page.locator(NAME_FIELD).click();
@@ -1139,7 +1137,10 @@ test.describe('the terminal and the contact form load on demand', { tag: '@cross
 
   async function jumpFromMenu(page: Page, island: Island): Promise<void> {
     await openSectionMenu(page);
-    await page.locator(`${DRAWER} a[href$="${island.section}"]`).click();
+    await page
+      .locator(SECTION_NAV)
+      .getByRole('link', { name: island.menuLabel, exact: true })
+      .click();
     await expect(page.locator(island.section)).toBeFocused();
     await waitForHydration(page, island.server);
   }

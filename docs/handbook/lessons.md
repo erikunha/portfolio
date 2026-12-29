@@ -18,7 +18,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
@@ -355,6 +355,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     Check the reading order with a late slot and the retry action with no slot
     in `components/LazyIsland/IslandStatus.test.tsx`. Check both sections' edges
     in `tests/e2e/journeys/islands-on-demand.spec.ts`.
+
+88. The section names and their previews share destinations. A preview can
+    appear first in the drawer as its pictures load. Choose the link in
+    `#section-nav` when testing a section name. Check that focus reaches the
+    section in `tests/e2e/journeys/islands-on-demand.spec.ts`.
 
 ## Pre-push judgement list
 
