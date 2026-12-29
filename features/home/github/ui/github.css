@@ -84,13 +84,6 @@
     .github-city-head {
       padding-right: max(var(--spacing-3), 14vw - var(--spacing-3));
     }
-
-    .github-city .city-overlay .city-nav {
-      --spacing-target: max(1.375rem, 14vw);
-      top: var(--spacing-3);
-      right: calc(-1 * var(--spacing-4));
-      flex-direction: column;
-    }
   }
 
   .github-city p {

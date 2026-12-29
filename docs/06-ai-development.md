@@ -158,9 +158,12 @@ The hook finds changed Vitest files and their consumers through imports. The age
 
 | Change | Look beyond imports | Example of a focused check |
 | --- | --- | --- |
-| Agent instructions | Text readers, file budgets, linked guides | `pnpm exec vitest run __tests__/meta/ai-config.test.ts` and `pnpm check:doc-drift` |
+| Agent instructions or the lesson index | Text readers, file budgets, linked guides | `pnpm exec vitest run __tests__/meta/ai-config.test.ts` and `pnpm check:doc-drift` |
 | Commands in the capture guide | Tests that execute its shell snippets | `pnpm exec vitest run __tests__/meta/capture-publication-branch.test.ts` |
 | A test starts a child process | Policies that scan test sources | `pnpm exec vitest run __tests__/meta/subprocess-test-timeout.test.ts __tests__/meta/subprocess-test-timeout.child-timeout.test.ts` |
+| Browser specs or helpers | Scans for viewport literals, animation waits and deadlines | `pnpm exec vitest run __tests__/meta/e2e-viewport-widths.test.ts __tests__/meta/e2e-waits.test.ts __tests__/meta/e2e-stability.test.ts` |
+| Container queries | Base layout in the same stylesheet and shared tokens | `pnpm exec vitest run __tests__/css/container-fallback.test.ts` and `pnpm lint:css-tokens` |
+| Localized content | Dynamic imports and text shown after interaction | `pnpm exec vitest run content/pt-copy.test.ts` and the relevant cases in `one-language-per-page.spec.ts` |
 | Shared CSS or interaction | Pages, locales, input modes, accessibility and captures | For the Portuguese hero, run `pnpm test:e2e tests/e2e/layout/pt-hero-boot.spec.ts --project=chromium` and inspect the affected view |
 | API or stored data | Producers, readers, old records, retries and errors | Run the matching contract or integration test with isolated data |
 | Shared types, browser dependencies or rendering | Type consumers and affected routes | Use `pnpm typecheck` for types. Build and measure the affected budget when runtime cost can change. |

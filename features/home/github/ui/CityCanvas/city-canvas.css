@@ -198,6 +198,15 @@
     flex-direction: row;
   }
 
+  @container (width < 12rem) {
+    .github-city .city-overlay .city-nav {
+      --spacing-target: max(1.375rem, 14vw);
+      top: var(--spacing-3);
+      right: calc(-1 * var(--spacing-4));
+      flex-direction: column;
+    }
+  }
+
   .city-pad {
     position: absolute;
     top: calc(100% + 0.5rem);

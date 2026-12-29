@@ -17,10 +17,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
 ## Rules
 
@@ -314,9 +314,14 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     restore the scroll position. A line that stays clipped still fails the check.
     See `tests/e2e/layout/zoom-spacing-sweep.spec.ts`.
 
-82. Walk the city with the tour running. The reader needs a steady focus target
-    and room for the slider even at double text size.
+82. Center the city after capturing its canvas. A tall screenshot can scroll it
+    out of view on a phone and pause the tour. Confirm the stage is in view before
+    testing keyboard focus. Check the slider at double text size too.
     See `features/home/github/ui/CityCanvas/CityCanvas.focus.e2e.ts`.
+
+83. Check which tests read changed files from disk. A source scan can cover a file
+    without importing it. Use the [extra checks](../06-ai-development.md#choosing-extra-tests)
+    for browser helpers, stylesheets and the lesson index.
 
 ## Pre-push judgement list
 

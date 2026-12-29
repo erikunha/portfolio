@@ -59,9 +59,14 @@ export async function waitForPicture(page: Page, stage: Locator): Promise<void> 
   const canvas = stage.locator('canvas');
   await expect(canvas).toBeAttached({ timeout: DRAW_TIMEOUT_MS });
   await expect
-    .poll(async () => litPixels(page, await canvas.screenshot({ style: CANVAS_ALONE })), {
-      timeout: DRAW_TIMEOUT_MS,
-    })
+    .poll(
+      async () => {
+        const picture = await canvas.screenshot({ style: CANVAS_ALONE });
+        await scrollToCenter(stage);
+        return litPixels(page, picture);
+      },
+      { timeout: DRAW_TIMEOUT_MS },
+    )
     .toBeGreaterThan(LEAST_LIT_PIXELS);
 }
 
@@ -170,6 +175,12 @@ export async function expectBackAt(
     .toEqual([]);
 }
 
+export async function dismissTips(page: Page): Promise<void> {
+  await expect(page.locator(TIPS)).toBeVisible({ timeout: DRAW_TIMEOUT_MS });
+  await page.keyboard.press('Escape');
+  await expect(page.locator(TIPS)).toBeHidden();
+}
+
 export async function openStill(
   page: Page,
   size: { width: number; height: number },
@@ -178,9 +189,7 @@ export async function openStill(
   const stage = await open(page, size);
   await waitForPicture(page, stage);
   await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
-  await expect(page.locator(TIPS)).toBeVisible({ timeout: DRAW_TIMEOUT_MS });
-  await page.keyboard.press('Escape');
-  await expect(page.locator(TIPS)).toBeHidden();
+  await dismissTips(page);
   return stage;
 }
 

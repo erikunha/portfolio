@@ -1,15 +1,22 @@
-import { DRAW_TIMEOUT_MS, open, step, waitForPicture } from '@/tests/e2e/_helpers/city-view';
+import {
+  DRAW_TIMEOUT_MS,
+  dismissTips,
+  open,
+  step,
+  waitForPicture,
+} from '@/tests/e2e/_helpers/city-view';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { DOUBLE_TEXT, setTextSize } from '@/tests/e2e/_helpers/large-text';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
-const ZOOMED = { width: 720, height: 450 };
 const READ_MS = 1000;
 
 test('pauses the city tour while the reader tabs through the model', async ({ page }) => {
   test.slow();
-  const stage = await open(page, ZOOMED);
+  const stage = await open(page, VIEWPORTS.ZOOM_200);
   await waitForPicture(page, stage);
+  await expect(stage).toBeInViewport();
+  await dismissTips(page);
   const card = stage.locator('.city-canvas-box');
   await expect(card).toBeVisible({ timeout: DRAW_TIMEOUT_MS });
   const surface = stage.getByRole('application');

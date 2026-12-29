@@ -1,3 +1,4 @@
+import { settleFrames } from '@/tests/e2e/_helpers/geometry';
 import type { Page } from '@/tests/e2e/_helpers/test';
 
 export const REPORTED_TEXT_CHARS = 40;
@@ -41,8 +42,8 @@ export async function waitForFiniteAnimations(page: Page): Promise<void> {
 
 export async function cutText(page: Page): Promise<string[]> {
   await waitForFiniteAnimations(page);
-  return page.evaluate(
-    async ([allowed, tolerance, textChars]) => {
+  const scan = await page.evaluateHandle(
+    ([allowed, tolerance, textChars]) => {
       type Span = { start: number; end: number };
       const clips = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
       const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
@@ -207,24 +208,24 @@ export async function cutText(page: Page): Promise<string[]> {
           return [...range.getClientRects()].some((rect) => isCut(owner, rect));
         });
       }
-      for (const { subject, report, cut } of rechecks) {
-        const positions = [];
-        for (let box = subject.parentElement; box; box = box.parentElement) {
-          positions.push({ box, top: box.scrollTop, left: box.scrollLeft });
-        }
-        try {
-          subject.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-          await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          });
-          if (cut()) found.add(report);
-        } finally {
-          for (const { box, top, left } of positions) {
-            box.scrollTo({ top, left, behavior: 'instant' });
+      return (function* remeasure() {
+        for (const { subject, report, cut } of rechecks) {
+          const positions = [];
+          for (let box = subject.parentElement; box; box = box.parentElement) {
+            positions.push({ box, top: box.scrollTop, left: box.scrollLeft });
+          }
+          try {
+            subject.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            yield;
+            if (cut()) found.add(report);
+          } finally {
+            for (const { box, top, left } of positions) {
+              box.scrollTo({ top, left, behavior: 'instant' });
+            }
           }
         }
-      }
-      return [...found];
+        return [...found];
+      })();
     },
     [
       CUT_ON_PURPOSE.map(({ selector }) => selector),
@@ -232,4 +233,17 @@ export async function cutText(page: Page): Promise<string[]> {
       REPORTED_TEXT_CHARS,
     ] as const,
   );
+  try {
+    for (;;) {
+      const result = await scan.evaluate((iterator) => iterator.next());
+      if (result.done) return result.value;
+      await settleFrames(page);
+    }
+  } finally {
+    try {
+      await scan.evaluate((iterator) => iterator.return([]));
+    } finally {
+      await scan.dispose();
+    }
+  }
 }
