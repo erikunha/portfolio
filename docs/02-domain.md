@@ -85,6 +85,7 @@ GitHub (`sec-github`) sits between Projects and Career.
 The largest repository surrounds the crane plaza. Other repositories form villages, with a shared village for those with up to three pull requests. Each pull request has a building.
 A month label counts the merged pull requests in the named repository. The chart counts all repositories.
 Click a building or its card to open the pull request on GitHub. On touch screens, tap the building to read the card, then tap the card to open it. The slider opens its selection with Enter.
+The wheel scrolls the page. Hold Ctrl or Command to zoom over buildings, labels and cards.
 With motion on, the camera returns to the opening view after one minute of inactivity and resumes the tour. It waits for a drag to end and preserves keyboard focus on the slider, Open and Back controls.
 
 Career (`sec-git-log`) contains the `cert/*`, `edu/*`, and `community/*` tag groups.

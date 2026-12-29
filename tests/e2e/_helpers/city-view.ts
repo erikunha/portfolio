@@ -1,6 +1,7 @@
+import type { ElementHandle } from '@playwright/test';
 import { githubCityCanvas } from '@/content/github-city-canvas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { VIEWPORTS, visibleGreenPixels } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
@@ -10,6 +11,7 @@ import { expect, type Locator, type Page } from '@/tests/e2e/_helpers/test';
 export const STAGE = '#sec-github .github-city-stage';
 export const DRAW_TIMEOUT_MS = 15_000;
 const LIT_GREEN = 60;
+const FADED_EDGE_SHARE = 0.08;
 const LEAST_LIT_PIXELS = 200;
 const CANVAS_ALONE = `body * { visibility: hidden !important; transition: none !important }
   #sec-github .city-canvas-surface, #sec-github .city-canvas canvas { visibility: visible !important }
@@ -55,11 +57,18 @@ async function litPixels(page: Page, picture: Buffer): Promise<number> {
   );
 }
 
-export async function waitForPicture(
+type FrameCheck = { least?: number; replacing?: ElementHandle | undefined };
+
+export async function waitForCityFrame(
   page: Page,
-  stage: Locator,
-  least = LEAST_LIT_PIXELS,
+  { least = LEAST_LIT_PIXELS, replacing }: FrameCheck = {},
 ): Promise<void> {
+  const count = () =>
+    visibleGreenPixels(page, `${STAGE} canvas`, LIT_GREEN, FADED_EDGE_SHARE, replacing);
+  await expect.poll(count, { timeout: DRAW_TIMEOUT_MS }).toBeGreaterThan(least);
+}
+
+export async function waitForPicture(page: Page, stage: Locator): Promise<void> {
   const canvas = stage.locator('canvas');
   await expect(canvas).toBeAttached({ timeout: DRAW_TIMEOUT_MS });
   await expect
@@ -71,7 +80,7 @@ export async function waitForPicture(
       },
       { timeout: DRAW_TIMEOUT_MS },
     )
-    .toBeGreaterThan(least);
+    .toBeGreaterThan(LEAST_LIT_PIXELS);
 }
 
 export const step = (page: Page) => page.getByRole('slider', { name: WORDS.step });

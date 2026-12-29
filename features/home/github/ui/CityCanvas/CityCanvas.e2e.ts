@@ -1,3 +1,4 @@
+import type { ElementHandle } from '@playwright/test';
 import { layout } from '@/features/home/github/engine/layout';
 import { type CityPull, readCity } from '@/features/home/github/model/city-record';
 import {
@@ -17,6 +18,7 @@ import {
   step,
   TIPS,
   WORDS,
+  waitForCityFrame,
   waitForPicture,
 } from '@/tests/e2e/_helpers/city-view';
 import { settleFrames, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
@@ -196,7 +198,7 @@ test.describe('city construction', () => {
     const { x, y } = await freePoint(page);
     await page.mouse.move(x, y);
     await expect(counting).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
-    await expectBuildings(page, stage);
+    await expectBuildings(page);
   });
 
   test('runs once, also after the city leaves the screen and changes size', async ({ page }) => {
@@ -205,24 +207,23 @@ test.describe('city construction', () => {
     await waitForHydration(page, '#sec-github');
     const stage = page.locator(STAGE);
     await scrollToCenter(stage);
-    await waitForPicture(page, stage);
+    await waitForCityFrame(page);
     await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
 
-    await page.evaluate(() => {
-      const section = document.querySelector('#sec-github') as HTMLElement;
+    const original = await page.evaluateHandle((selector) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(selector);
+      if (!canvas) throw new Error('Missing city canvas');
+      const section = canvas.closest<HTMLElement>('#sec-github');
+      if (!section) throw new Error('The city must be in the GitHub section');
       new MutationObserver(() => {
         if (section.querySelector('[data-tally]')) section.dataset['restarted'] = '';
       }).observe(section, { childList: true, subtree: true });
-    });
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return canvas;
+    }, `${STAGE} canvas`);
     await page.setViewportSize({ ...VIEWPORTS.DESKTOP, width: VIEWPORTS.DESKTOP.width - 100 });
     await scrollToCenter(stage);
-    await waitForSameReading(
-      () => stage.locator('canvas').evaluate((canvas) => (canvas as HTMLCanvasElement).width),
-      STILL_WINDOW_MS,
-      DRAW_TIMEOUT_MS,
-    );
-    await waitForPicture(page, stage);
+    await waitForCityFrame(page, { replacing: original });
     await expect(page.locator('#sec-github')).not.toHaveAttribute('data-restarted');
   });
 });
@@ -248,15 +249,20 @@ const hasBegunToCount = () => {
   return document.documentElement.dataset['counted'] !== undefined && first?.textContent !== '0';
 };
 
-async function expectBuildings(page: Page, stage: Locator): Promise<void> {
-  await waitForPicture(page, stage, LEAST_BUILT_PIXELS);
+async function expectBuildings(page: Page, replacing?: ElementHandle): Promise<void> {
+  await waitForCityFrame(page, { least: LEAST_BUILT_PIXELS, replacing });
 }
 
-async function expectTheCityBuilt(page: Page, stage: Locator): Promise<void> {
+async function expectTheCityBuilt(
+  page: Page,
+  stage: Locator,
+  replacing?: ElementHandle,
+): Promise<void> {
   await expect.poll(() => page.evaluate(hasBegunToCount), { timeout: DRAW_TIMEOUT_MS }).toBe(true);
   await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
   await scrollToCenter(stage);
-  await expectBuildings(page, stage);
+  await expectBuildings(page, replacing);
+  if (replacing) await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
 }
 
 const fifthOf = async (stage: Locator) => ((await stage.boundingBox())?.height ?? 0) * SHOWN_ENOUGH;
@@ -287,8 +293,9 @@ test.describe('city construction with a fifth of the picture on screen', () => {
       await expect(page.locator('html')).toHaveAttribute('data-counted', '', {
         timeout: DRAW_TIMEOUT_MS,
       });
+      const original = await stage.locator('canvas').elementHandle();
       await page.setViewportSize({ ...size, width: size.width - 100 });
-      await expectTheCityBuilt(page, stage);
+      await expectTheCityBuilt(page, stage, original);
     });
   }
 
@@ -298,7 +305,7 @@ test.describe('city construction with a fifth of the picture on screen', () => {
     const stage = page.locator(STAGE);
     await expect(stage.locator('canvas')).toBeAttached({ timeout: DRAW_TIMEOUT_MS });
     await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
-    await expectBuildings(page, stage);
+    await expectBuildings(page);
   });
 });
 

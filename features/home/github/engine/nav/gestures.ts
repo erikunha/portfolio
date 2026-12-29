@@ -8,6 +8,7 @@ const CLICK_SLOP = 6;
 const HOLD_MS = 320;
 const DOUBLE_MS = 340;
 const DOUBLE_REACH = 28;
+const CITY_ROOT = '.city-canvas';
 const WHEEL_APPROACH = 0.0022;
 const PINCH_WHEEL_GAIN = 4;
 const SMALL_WHEEL_STEP = 30;
@@ -287,6 +288,6 @@ export function gestures(hands: Hands): void {
     false,
   );
   on('contextmenu', (event) => event.preventDefault(), false);
-  zooming(hands, host, held);
+  zooming(hands, canvas.parentElement?.closest<HTMLElement>(CITY_ROOT) ?? host, held);
   signal.addEventListener('abort', release);
 }
