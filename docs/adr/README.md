@@ -38,3 +38,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0031](./0031-browser-router.md) | Only the browser build uses the smaller Next.js router | Accepted |
 | [0032](./0032-staged-checks.md) | Check the staged change locally and the full pull request in CI | Accepted |
 | [0033](./0033-github-city-snapshots.md) | The GitHub totals and the canvas share one public snapshot | Accepted |
+| [0034](./0034-on-demand-islands.md) | Load the shell and contact form when a visitor approaches or uses them | Accepted |

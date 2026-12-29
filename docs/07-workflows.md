@@ -357,7 +357,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
   Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/contracts/goto-settled-stall.spec.ts`).
-  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/contracts/streamed-settle.spec.ts`).
+  Use `gotoHydrated` for controls that hydrate on page load (`tests/e2e/_helpers/hydration.ts`).
+  For [deferred islands](../ARCHITECTURE.md#client-islands) such as the terminal and contact form, scroll to the section before waiting for hydration.
+  See `openShell` in `tests/e2e/_helpers/shell.ts` and [lesson 34](handbook/lessons.md#rules) for the call to `waitForHydration`.
   `tests/e2e/contracts/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/contracts/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
   Each template lists landmarks and heading levels with `children: contain` and regex names, so copy changes and growing lists do not break it, while a missing, extra-level or reordered landmark or section heading does.
   Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file.

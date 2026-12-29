@@ -144,6 +144,7 @@ test('follows a link clicked while the answer about a removed script is pending'
   });
 
   await page.goto(HOME_PATH);
+  await scrollToCenter(page.locator(LAST_SECTION));
   await asked.promise;
   await page.locator(`a[href="${LINKED_PATH}"]`).filter({ visible: true }).first().click();
   await page.waitForURL(`**${LINKED_PATH}`);

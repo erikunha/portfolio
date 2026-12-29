@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
+import { SECTION_ID } from '@/content/section-registry';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
@@ -38,7 +39,13 @@ afterEach(() => {
 
 describe('a crashed island keeps the box its loading state reserved', () => {
   it('keeps the contact form height', async () => {
-    render(<ContactFormLazy {...contactFormProps(SITE_LOCALE.en)} loadingLabel="loading" />);
+    render(
+      <ContactFormLazy
+        hostId={SECTION_ID.contact}
+        {...contactFormProps(SITE_LOCALE.en)}
+        loadingLabel="loading"
+      />,
+    );
     const alert = await screen.findByRole('alert');
     expect(alert.style.getPropertyValue(MIN_HEIGHT_VAR)).toBe(CONTACT_FORM_MIN_HEIGHT);
   });
@@ -46,6 +53,7 @@ describe('a crashed island keeps the box its loading state reserved', () => {
   it('keeps the interactive shell height', async () => {
     render(
       <InteractiveShellLazy
+        hostId={SECTION_ID.shell}
         locale={SITE_LOCALE.en}
         ui={shellUi[SITE_LOCALE.en]}
         chrome={shellChrome[SITE_LOCALE.en]}

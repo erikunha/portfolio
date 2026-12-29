@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { SECTION_ID } from '@/content/section-registry';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
@@ -10,6 +11,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 function markup(locale: (typeof SITE_LOCALE)[keyof typeof SITE_LOCALE]) {
   return renderToStaticMarkup(
     <InteractiveShellLazy
+      hostId={SECTION_ID.shell}
       locale={locale}
       ui={shellUi[locale]}
       chrome={shellChrome[locale]}

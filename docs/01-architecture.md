@@ -176,13 +176,13 @@ Every page renders through `SiteShell` (composed in `app/_composition` and wrapp
 
 `cacheComponents: true` turns on Partial Prerendering. In this codebase the pages prerender whole:
 
-![The server builds the page, the CDN serves HTML and the browser hydrates interactive components.](./figures/render.svg)
+![The server renders the page and the CDN serves it. The browser loads the terminal and contact form independently.](./figures/render.svg)
 
 1. `next.config.ts` `headers()` puts the CSP, the report-only probe and `Reporting-Endpoints` on every response as static headers.
 2. The prerendered shell holds the `AppShell` chrome, the Hero (outside Suspense) and the above-the-fold sections.
 3. The rest of the home is prerendered too: the ask and PageSpeed reads are `use cache` components filled while the page renders, so the CDN serves one finished document and no part of it waits on a request-time read.
 4. The browser hydrates the chrome and the client islands:
-   - the contact form and the shell load through `React.lazy` inside `LazyIsland`, already server-rendered;
+   - `OnDemandIsland` defers hydration of the server-rendered shell and contact form independently. See [client islands](../ARCHITECTURE.md#client-islands) for the triggers and replay rules.
    - the timezone panel loads through `React.lazy` near the viewport;
    - `CityCanvasLazy` loads `CityCanvas` near the viewport and passes it the version rendered by the server;
    - Matrix Rain is a `React.lazy` chunk that mounts after hydration;
@@ -210,7 +210,7 @@ home render: cityEditions -> SiteHome -> GithubSection (summary and version)
 city view:   CityCanvasLazy -> CityCanvas -> GET /api/city/[version]
 psi cron:    /api/psi-refresh stores scores -> revalidateTag(measured:psi-scores, 'max')
 on demand:   POST /api/measured-revalidate?target=ask|psi|all -> revalidateTag per tag, no Redis (ask-eval.yml, measured-refresh.yml)
-request:     static headers -> cached static document -> client hydrates islands
+request:     static headers -> cached static document -> client hydrates chrome and starts the island loaders
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.

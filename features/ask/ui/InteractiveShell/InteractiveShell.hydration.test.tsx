@@ -42,6 +42,28 @@ describe('InteractiveShell hydrating over a command the visitor already typed', 
     ).toBeNull();
   });
 
+  it('stops the idle typing under a caret that was there before hydration', async () => {
+    mounted = await hydrateClient(
+      createElement(InteractiveShell, {
+        locale: SITE_LOCALE.en,
+        ui: shellUi[SITE_LOCALE.en],
+        chrome: shellChrome[SITE_LOCALE.en],
+      }),
+      (container) => {
+        within(container)
+          .getByRole<HTMLInputElement>('textbox', { name: shellUi.en.inputLabel })
+          .focus();
+      },
+    );
+
+    const view = within(mounted.container);
+    expect(view.getByRole('textbox', { name: shellUi.en.inputLabel })).toHaveFocus();
+    expect(
+      view.getByText(shellUi.en.placeholder).nextSibling,
+      'a typing cursor runs beside the hint while the input holds focus',
+    ).toBeNull();
+  });
+
   it('runs an Enter pressed before hydration once, from the submit React queued', async () => {
     const queue: unknown[] = [];
     const ask = vi.fn(() => new Promise<Response>(() => undefined));

@@ -1,9 +1,11 @@
 import { ExternalLink } from '@/components/ExternalLink';
 import type { ContactFormCopy } from '@/content/contact';
+import { focusUnlessElsewhere } from '@/lib/dom/focus-unless-elsewhere';
 import { ContactReceipt } from './ContactReceipt';
 import { CONTACT_STATUS } from './useContactSubmit';
 
-const focusResult = (node: HTMLDivElement | null) => node?.focus();
+const focusResult = (node: HTMLDivElement | null) =>
+  focusUnlessElsewhere(node, node?.parentElement);
 
 export function ContactResult({
   copy,

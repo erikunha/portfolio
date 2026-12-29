@@ -1,3 +1,5 @@
+export const PRELOAD_MARGIN_PX = 400;
+
 export const WHEN_UNSUPPORTED = { Ignore: 'ignore', Intersecting: 'intersecting' } as const;
 
 type InViewEntry = Pick<IntersectionObserverEntry, 'target' | 'isIntersecting'>;

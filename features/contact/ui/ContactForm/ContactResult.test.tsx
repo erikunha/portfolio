@@ -66,6 +66,21 @@ describe('ContactResult', () => {
     expect(within(container).queryByText(copy.success.title)).not.toBeInTheDocument();
   });
 
+  it.each([CONTACT_STATUS.SUCCESS, CONTACT_STATUS.QUEUED])(
+    'leaves a reader who is typing elsewhere where they are (%s)',
+    async (status) => {
+      const elsewhere = document.createElement('input');
+      document.body.append(elsewhere);
+      elsewhere.focus();
+
+      const container = await show({ status });
+
+      expect(within(container).getByRole('status')).toBeVisible();
+      expect(elsewhere).toHaveFocus();
+      elsewhere.remove();
+    },
+  );
+
   it('renders no request id line in the queued state', async () => {
     const container = await show({ status: CONTACT_STATUS.QUEUED });
     const { title, message, fasterLabel, linkLabel, linkGlyph } = copy.queued;

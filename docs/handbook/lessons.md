@@ -116,10 +116,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     topbar locale switch navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`). Read a box
     with `boxOf` (`tests/e2e/_helpers/geometry.ts`), never `boundingBox()?.x ?? 0`. `gotoSettled`
     waits for `domcontentloaded` and the self-hosted font faces, not `load`; a spec that needs
-    decoded images passes `{ waitUntil: 'load' }` or waits on the image. A spec that clicks, types,
-    presses a key, hovers or focuses a client island navigates with `gotoHydrated`
-    (`tests/e2e/_helpers/hydration.ts`), with one selector per client component it touches.
-    Check: `tests/e2e/contracts/streamed-settle.spec.ts`.
+    decoded images passes `{ waitUntil: 'load' }` or waits on the image.
+    For controls that hydrate on page load, pass one selector per component to `gotoHydrated`
+    (`tests/e2e/_helpers/hydration.ts`). For [deferred islands](../../ARCHITECTURE.md#client-islands),
+    scroll to the section first, then call `waitForHydration` on the control before interacting.
+    `openShell` in `tests/e2e/_helpers/shell.ts` shows the sequence.
+    Check: `tests/e2e/contracts/streamed-settle.spec.ts` and `tests/e2e/journeys/islands-on-demand.spec.ts`.
 35. A `PerformanceObserver` for `longtask` is installed after the page is idle and without
     `buffered: true`, because buffered entries include page-load hydration. Check:
     `cross-cutting.spec.ts` test 4b.

@@ -42,7 +42,9 @@ There is no authentication, no accounts and no multi-tenancy. The user is anonym
 
 The browser's localStorage keeps the motion preference (`erik.motion`) and a flag set by the `/links` subscribe button.
 sessionStorage keeps this tab's request ids, which back the `privacy` shell command and the footer receipt.
-It also keeps the ask conversation and the time of the last chunk-load reload. A conversation is what one screen shows: after `clear`, a forget or a new page the next question starts another, and the server answers it with the earlier turns of that one only.
+It also keeps the ask conversation and the time of the last automatic chunk-load reload.
+For that reload, `chunk-recovery-place` holds the pathname and vertical scroll offset until the next load. See [error capture](../ARCHITECTURE.md#error-capture).
+A conversation is what one screen shows: after `clear`, a forget or a new page the next question starts another, and the server answers it with the earlier turns of that one only.
 
 ## Content is the domain model
 

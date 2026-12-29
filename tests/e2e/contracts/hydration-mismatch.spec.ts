@@ -3,12 +3,16 @@ import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForCommit, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { collectHydrationMismatches } from '@/tests/e2e/_helpers/hydration-health';
 import { trackPendingRequests } from '@/tests/e2e/_helpers/pending-requests';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const HOME_ROUTES = ['/', '/pt'] as const;
 const LAST_SERVER_RENDERED_LANDMARK = 'footer';
-const LAZY_ISLANDS = ['[data-testid="shell-form"]', '[data-testid="contact-form"]'] as const;
+const LAZY_ISLANDS = [
+  { section: '#sec-shell', form: '[data-testid="shell-form"]' },
+  { section: '#sec-contact', form: '[data-testid="contact-form"]' },
+] as const;
 const STALE_RENDER_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const REPORTED_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
@@ -20,7 +24,10 @@ async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
   const requests = trackPendingRequests(page);
   await page.goto(route);
   await waitForHydration(page, LAST_SERVER_RENDERED_LANDMARK);
-  for (const island of LAZY_ISLANDS) await waitForCommit(page, island);
+  for (const { section, form } of LAZY_ISLANDS) {
+    await scrollToCenter(page.locator(section));
+    await waitForCommit(page, form);
+  }
   await mountDeferredIslands(page);
   await requests.answered();
   await settleFrames(page, 1, 'the frame after every script of the hydrated page arrived');

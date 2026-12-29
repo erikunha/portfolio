@@ -127,7 +127,23 @@ Rules for islands:
 
 - Heavy islands (`InteractiveShell`, `ContactForm`, `ContactTimezone`) load through `React.lazy` inside `LazyIsland` (an `ErrorBoundary` around `Suspense`).
   The server renders the shell and the form into the HTML; the timezone panel renders static and loads its island near the viewport.
-  Each chunk splits out of the route bundle, and a chunk that fails to load leaves a placeholder that reserves the final height.
+  Each chunk splits out of the route bundle.
+- `OnDemandIsland` starts loading the shell or the form when its section enters the viewport or receives focus, pointer input, a key, text, a click or a submit event.
+  The first `scroll`, `wheel` or `touchstart` also starts watching for sections within `PRELOAD_MARGIN_PX` of the viewport. A page that opens with a positive scroll offset watches that margin from the start.
+  Both islands load when motion is off at mount or the reader turns it off. A browser without `IntersectionObserver` loads both at once.
+  A client render without server markup also loads at once.
+- A same-page link that changes the fragment fires `hashchange` after the address changes. That event opens both gates, even for a link to another section.
+  Loading can still be in progress when the reader goes back. The browser test waits for both islands to hydrate before exercising Back and Forward (`tests/e2e/journeys/islands-on-demand.spec.ts`).
+  The section menu calls `jumpToSection`, which scrolls to the target, focuses it and updates the address with `history.replaceState`. That call emits no `hashchange`.
+- While an island waits, a change in an ancestor's context can make React discard its server nodes. The navigation provider keeps its context value stable so the fields retain typed text, autofill and focus.
+  React handles early form submissions. For a `button[type="button"]`, the gate holds clicks and key presses that never bubble back to the window.
+  After hydration, it replays them in order if the draft still matches. It compares the first nonempty text field's value at the event and at replay (`lib/dom/typed-text.ts`).
+  A changed draft cancels replay. Pointer clicks keep their original target. Keyboard replay starts on the original button. Moving focus to another button before replay cancels the pending key. During replay, an arrow can move focus and change which command Enter selects.
+  A late action preserves focus if the reader has moved to another part of the page. Retry brings the first filled field into view if it needs focus. A keyboard command survives this automatic focus change. Moving focus again cancels that restoration.
+- Offline, a polite notice appears once the reader uses the section. Loading resumes when the network returns.
+  In the contact form, the notice takes the place of the idle status to keep the pending action visible above the phone dock.
+  If automatic chunk recovery leaves the document in place, a failed import keeps the server markup and offers a retry. A manual retry cancels pending automatic reloads. If the retry fails, the error box offers a reload and explains what the reader will lose.
+  After a notice, the status region announces when the code arrives. Without server markup, the error boundary supplies the fallback.
 - With JavaScript off, a `<noscript>` note replaces each hidden placeholder and names the email address. Streamed boundaries swap in only with a script, so `/links` puts a `<noscript>` subscribe card in its feed fallback.
 - Text that is typed or revealed stays in the HTML, so screen readers, search and layout see it whole. Hiding applies only after a ready class is set, so without JS or with MOTION off everything shows at once. The h1 and the first hero viewport are never revealed by type.
 - Hero identity is static server-rendered text. The boot loop mutates `textContent` through refs, never per-keystroke `useState` (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx` holds it).
@@ -191,6 +207,7 @@ Vercel Analytics (no pageview for a page nobody opened), the hero boot, the type
 - `pnpm route-js-check` fails a route above **141.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **108.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
 - `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page does not ship in exactly one chunk.
 - `instrumentation-client.ts` imports the global error page. Every route already downloads it, and the import puts it in the startup code that every later chunk reuses. Without it, the separate root that Next builds for `global-error.tsx`, and the lazy chunks, each carry their own copy of its modules.
+- The same entry imports `use-copy-feedback.client` so the terminal, contact form, links and error pages share one copy. Check the first-load cost on routes without a copy button as well as the total client bytes.
 - `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.
 - `pnpm gates:critical-bytes` gates per-route document and render-blocking CSS bytes.
 
@@ -252,7 +269,7 @@ app/cities/[locale]/route.ts         # prerendered city list of the time zone pa
 
 features/home/                         # the home page: one folder per section (hero, about, career, projects, takes, guitar, mixer, footer)
 features/contact/ui/ContactForm/     # contact form island
-components/LazyIsland/                # ErrorBoundary around Suspense for every React.lazy island
+components/LazyIsland/                # ErrorBoundary around Suspense for every React.lazy island, and the wait until one is needed
 features/chrome/ui/                     # app chrome: AppShell slots, SectionNavigation, topbar, status bar, dock
 components/Module/                     # terminal module wrapper shared by every section
 features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model
@@ -285,6 +302,9 @@ lib/redis/redis.ts                   # the one Upstash client
 lib/mail/mail.ts                     # sendMail, the one Resend sender
 lib/log/log.ts                       # pino wrapper (text in dev, JSON in prod)
 lib/http/stream-protocol.ts          # NUL-byte error sentinel and parseStreamChunk
+lib/dom/island-gate.ts               # holds an island's code until its section is near or used
+lib/dom/typed-text.ts                # the first field of a subtree that holds typed text
+lib/dom/focus-unless-elsewhere.ts    # moves focus only if the reader is not working somewhere else
 lib/dom/prerender.client.ts          # afterActivation: defers load-time effects until a prerendered page is activated
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
@@ -629,6 +649,8 @@ A change fails to merge if it regresses past a budget.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
   A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.
   It never reloads while the page holds something the reader would lose (a text field with a value, a command or question in the shell transcript, the contact result on screen, or a time zone the visitor picked), never for a load that the visitor asked for, and not for a check that was still waiting when the visitor pressed retry.
+  Before an automatic reload, the helper saves the pathname and vertical scroll offset in `sessionStorage` under `chunk-recovery-place`.
+  The next load consumes the entry. It restores a nonzero offset only on the same pathname, once the document is ready.
   The logic lives in one chunk, loaded by `instrumentation-client.ts`; every caller reaches it through `lib/errors/request-chunk-recovery.client.ts`.
   Any other answer, a request that fails (offline, or aborted because the visitor is leaving) and a message without an address keep the document and the fallback.
   The message must start with the loader's own text, the request gives up after 5 s, and no reload follows a navigation to another document that already started (Navigation API, where the browser has it).
@@ -718,7 +740,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails on any violation.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [Local CI diagnostics](docs/07-workflows.md#local-ci-diagnostics) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
 - `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/<YYYY-MM>.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
-- End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
+- End-to-end specs wait for React to commit the control. For deferred islands, scroll first, then call `waitForHydration` (see [lesson 34](docs/handbook/lessons.md#rules)).
 
 ### CI jobs (GitHub Actions)
 

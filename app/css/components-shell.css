@@ -3,6 +3,40 @@
     --island-min-height: calc(5 * var(--spacing-target));
   }
 
+  .lazy-island {
+    min-width: 0;
+  }
+
+  .island-slot {
+    display: contents;
+  }
+
+  .interactive-shell .island-slot > :not(:empty) {
+    margin: var(--spacing-2) var(--spacing-4);
+  }
+
+  .island-line {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .island-line:empty {
+    position: absolute;
+  }
+
+  .island-line:not(:empty) {
+    padding: var(--spacing-2) var(--spacing-3);
+    border: var(--border-width) solid var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .shell-input:not(:placeholder-shown) ~ * {
+    display: none;
+  }
+
   .interactive-shell,
   .shell-loading {
     margin: calc(-1 * (var(--spacing-3) + var(--spacing-1) / 2));

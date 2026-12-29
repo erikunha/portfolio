@@ -43,5 +43,12 @@ export const ErrorsClientContentSchema = ErrorsContentSchema.pick({
   componentUnavailable: true,
   componentExplanation: true,
   reloadLabel: true,
+}).extend({
+  retryLabel: z.string().min(1),
+  readyAnnouncement: z.string().min(1),
+  waitingForNetwork: z.string().min(1),
+  stillLoading: z.object({ terminal: z.string().min(1), form: z.string().min(1) }),
+  typedKept: z.string().min(1),
+  notLoaded: z.object({ terminal: z.string().min(1), form: z.string().min(1) }),
 });
 export type ErrorsClientContent = z.infer<typeof ErrorsClientContentSchema>;

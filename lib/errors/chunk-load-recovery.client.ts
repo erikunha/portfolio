@@ -1,3 +1,4 @@
+import { typedField } from '@/lib/dom/typed-text';
 import { attempt } from '@/lib/errors/read-thrown';
 import type {
   ChunkRecovery,
@@ -7,6 +8,7 @@ import { MS_PER_MINUTE } from '@/lib/time/time';
 
 export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
 export const CHUNK_RECOVERY_WINDOW_MS = 10 * MS_PER_MINUTE;
+const PLACE_STORAGE_KEY = 'chunk-recovery-place';
 
 const FAILED_CHUNK_PATTERN =
   /^(?:Uncaught ChunkLoadError: )?Failed to load chunk (\/_next\/static\/(?!\S*(?:\.\.|%2))\S+)/;
@@ -36,12 +38,37 @@ function claimRecovery(now: number): boolean {
   }
 }
 
+function keepPlace(): void {
+  attempt(() =>
+    window.sessionStorage.setItem(
+      PLACE_STORAGE_KEY,
+      JSON.stringify([window.location.pathname, window.scrollY]),
+    ),
+  );
+}
+
+function takePlace(): number | undefined {
+  return attempt(() => {
+    const saved = window.sessionStorage.getItem(PLACE_STORAGE_KEY);
+    if (!saved) return undefined;
+    window.sessionStorage.removeItem(PLACE_STORAGE_KEY);
+    const [path, top] = JSON.parse(saved) as [string, number];
+    return path === window.location.pathname ? top : undefined;
+  });
+}
+
+export function returnToPlace(): void {
+  const top = takePlace();
+  if (!top) return;
+  const scroll = () => window.scrollTo({ top, behavior: 'instant' });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scroll, { once: true });
+  } else scroll();
+}
+
 function holdsReaderWork(): boolean {
   if (window.document.querySelectorAll(WORK_ON_SCREEN).length > 0) return true;
-  const fields = window.document.querySelectorAll<HTMLInputElement>(
-    'input:not([type=hidden],[type=checkbox],[type=radio]),textarea',
-  );
-  return Array.from(fields).some((field) => field.value !== '');
+  return typedField(window.document) !== undefined;
 }
 
 async function reloadIfGone(address: string, onStays?: () => void, asked?: boolean): Promise<void> {
@@ -54,8 +81,12 @@ async function reloadIfGone(address: string, onStays?: () => void, asked?: boole
   const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
   if (!gone || leaving) return;
   const mayReload = !asked && asks === asksBefore && !holdsReaderWork();
-  if (mayReload && claimRecovery(Date.now())) window.location.reload();
-  else onStays?.();
+  if (!mayReload || !claimRecovery(Date.now())) {
+    onStays?.();
+    return;
+  }
+  keepPlace();
+  window.location.reload();
 }
 
 export const recoverFromChunkLoadError: ChunkRecovery = (error, onStays, asked) => {
@@ -68,3 +99,4 @@ export const recoverFromChunkLoadError: ChunkRecovery = (error, onStays, asked) 
 };
 
 (globalThis as ChunkRecoveryHolder).recoverChunk = recoverFromChunkLoadError;
+returnToPlace();

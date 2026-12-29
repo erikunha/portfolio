@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="469" viewBox="0 0 960 469" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="585" viewBox="0 0 960 585" role="img" aria-labelledby="title desc">
   <title id="title">The CDN serves a complete document</title>
-  <desc id="desc">During build or revalidation, the server prerenders the shell and runs cached reads. The CDN serves the finished HTML document. The browser hydrates the chrome and client islands.</desc>
+  <desc id="desc">During build or revalidation, the server prerenders the shell and runs cached reads. The CDN serves the finished HTML document. The browser hydrates the navigation. OnDemandIsland loads the terminal and contact form independently as the visitor approaches or uses them.</desc>
   <defs>
     <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
     </marker>
   </defs>
-  <rect width="960" height="469" fill="#060d0a"/>
+  <rect width="960" height="585" fill="#060d0a"/>
   <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
     <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 10</text>
     <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The CDN serves a complete document</text>
@@ -23,7 +23,12 @@
     <path d="M60 321 V356" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
     <rect x="32" y="357" width="896" height="80" fill="#102219" stroke="none"/>
     <text x="100" y="383" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">Browser</text>
-    <text x="100" y="414" font-size="18" fill="#e6ffe6" text-anchor="start">The browser hydrates the chrome and client islands.</text>
+    <text x="100" y="414" font-size="18" fill="#e6ffe6" text-anchor="start">The browser hydrates the navigation and watches both sections.</text>
     <path d="M60 357 L60 437" stroke="#00ff41" stroke-width="3" fill="none"/>
+    <path d="M60 437 V472" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="32" y="473" width="896" height="80" fill="#102219" stroke="none"/>
+    <text x="100" y="499" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">Terminal and contact form</text>
+    <text x="100" y="530" font-size="18" fill="#e6ffe6" text-anchor="start">OnDemandIsland loads each section as the reader approaches or uses it.</text>
+    <path d="M60 473 L60 553" stroke="#00ff41" stroke-width="3" fill="none"/>
   </g>
 </svg>

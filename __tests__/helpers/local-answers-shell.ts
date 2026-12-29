@@ -1,6 +1,7 @@
 import { within } from '@testing-library/react';
 import { act, createElement } from 'react';
 import { flushMicrotasks, mountClient } from '@/__tests__/helpers/render';
+import { SECTION_ID } from '@/content/section-registry';
 import { shellResponses } from '@/content/shell-commands';
 import { ShellCommand, shellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
@@ -12,6 +13,7 @@ export async function mountShell(locale: SiteLocale) {
   installMatchMedia(() => false);
   const mounted = await mountClient(
     createElement(InteractiveShellLazy, {
+      hostId: SECTION_ID.shell,
       locale,
       ui: shellUi[locale],
       chrome: shellChrome[locale],
