@@ -1,3 +1,4 @@
+export const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 export const SYSFAIL_START = 'sysfail:start';
 export const SYSFAIL_END = 'sysfail:end';
 export const SHELL_COMMAND_EVENT = 'shell-cmd-run';

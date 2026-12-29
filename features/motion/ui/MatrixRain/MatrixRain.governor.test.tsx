@@ -7,6 +7,10 @@ import {
   RAIN_TEST_HEAD,
   RAIN_TEST_TAIL,
 } from '@/features/motion/testing/rain-theme';
+import { SCROLL_LOCK_ATTRIBUTE } from '@/lib/dom/events';
+import { applyMotion } from '@/lib/motion/motion';
+import { installWorker } from '@/tests/support/worker';
+import type { RainWorkerMessage } from './rain-draw';
 
 const CANVAS_RECT = {
   width: 400,
@@ -50,7 +54,7 @@ function makeRecordingCtx() {
 }
 
 describe('MatrixRain follows the frame governor', () => {
-  let mounted: MountedClient;
+  let mounted: MountedClient | undefined;
   let rafCallbacks: FrameRequestCallback[];
   let multiplier: number;
   let clock: number;
@@ -80,6 +84,11 @@ describe('MatrixRain follows the frame governor', () => {
   afterEach(() => {
     clearRainTheme();
     mounted?.unmount();
+    mounted = undefined;
+    document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    delete document.body.dataset.motion;
+    localStorage.clear();
+    Reflect.deleteProperty(HTMLCanvasElement.prototype, 'transferControlToOffscreen');
     vi.doUnmock('@/lib/motion/frame-governor-rate');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -110,6 +119,63 @@ describe('MatrixRain follows the frame governor', () => {
   function ticks(recorder: ReturnType<typeof makeRecordingCtx>): number {
     return recorder.ctx.fillText.mock.calls.length / (COLUMNS * 2);
   }
+
+  it('draws only while the page is uncovered, including at startup', async () => {
+    const root = document.documentElement;
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    const recorder = makeRecordingCtx();
+    await mountRain(recorder);
+    expect(rafCallbacks, 'no frame starts behind the open menu').toHaveLength(0);
+    root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    await Promise.resolve();
+    pump(1);
+    expect(ticks(recorder), 'closing the menu starts drawing').toBe(1);
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    await Promise.resolve();
+    pump(1);
+    expect(ticks(recorder), 'reopening the menu stops drawing').toBe(1);
+    expect(rafCallbacks, 'the paused loop schedules no further frame').toHaveLength(0);
+  });
+
+  it('pauses the worker behind the menu and respects motion off when it closes', async () => {
+    const Worker = installWorker<RainWorkerMessage>();
+    vi.stubGlobal('OffscreenCanvasRenderingContext2D', class {});
+    Object.defineProperty(HTMLCanvasElement.prototype, 'transferControlToOffscreen', {
+      configurable: true,
+      value: () => ({ width: 400, height: 300 }),
+    });
+    await mountRain(makeRecordingCtx());
+    const [worker] = Worker.instances;
+    const runs = () => worker?.messages.filter((message) => message.type === 'run');
+    const root = document.documentElement;
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    await Promise.resolve();
+    const paused = [
+      { type: 'run', open: true },
+      { type: 'run', open: false },
+    ];
+    expect(runs(), 'the menu pauses the worker once').toEqual(paused);
+    applyMotion(false);
+    root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    await Promise.resolve();
+    expect(runs(), 'closing with motion off leaves the worker paused').toEqual(paused);
+    applyMotion(true);
+    expect(runs(), 'motion on resumes the uncovered worker').toEqual([
+      ...paused,
+      { type: 'run', open: true },
+    ]);
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    await Promise.resolve();
+    mounted?.unmount();
+    mounted = undefined;
+    root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    await Promise.resolve();
+    expect(worker?.terminated, 'unmount terminates the worker').toBe(true);
+    expect(runs()?.at(-1), 'closing after unmount cannot restart the worker').toEqual({
+      type: 'run',
+      open: false,
+    });
+  });
 
   it('draws on every frame that clears the base interval at multiplier 1', async () => {
     const recorder = makeRecordingCtx();

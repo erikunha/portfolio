@@ -26,6 +26,9 @@
     }
 
     @variant motion-on {
+      --wm-scan-animation: wm-scan 0.26s steps(13, end);
+      --wm-head-animation: wm-head 9s var(--wm-ease) 0.5s infinite alternate;
+      --wm-line-transition: transform 0.2s steps(8, end);
       transition:
         background-color 0.1s linear,
         opacity 0.14s linear;
@@ -288,9 +291,7 @@
     inset: 0;
     border-top: var(--spacing-hair) solid var(--color-text);
     opacity: 0;
-    @variant motion-on {
-      animation: wm-scan 0.26s steps(13, end);
-    }
+    animation: var(--wm-scan-animation, none);
   }
 
   .wm-state {
@@ -626,13 +627,7 @@
 
     .wm-item[data-on]::after {
       transform: scaleX(1);
-      @variant motion-on {
-        transition: transform 0.2s steps(8, end);
-      }
-
-      @variant motion-off {
-        transition: none;
-      }
+      transition: var(--wm-line-transition, none);
     }
 
     .wm-view {
@@ -801,9 +796,7 @@
         linear-gradient(to top left, transparent 50%, var(--color-text) 0) 0.375rem 0 / 0.375rem
         0.4375rem no-repeat,
         linear-gradient(var(--color-text) 0 0) 0.3125rem 0 / var(--spacing-hair) 100% no-repeat;
-      @variant motion-on {
-        animation: wm-head 9s var(--wm-ease) 0.5s infinite alternate;
-      }
+      animation: var(--wm-head-animation, none);
     }
 
     .wm > .menu-extra {

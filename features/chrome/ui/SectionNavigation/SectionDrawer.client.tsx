@@ -17,6 +17,7 @@ import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';
 import type { Follower } from '@/features/chrome/ui/SectionMenu/follow';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
+import { SCROLL_LOCK_ATTRIBUTE } from '@/lib/dom/events';
 import { LanguageSwitch } from './LanguageSwitch.client';
 import { CURRENT_STOP_SELECTOR, DRAWER_ID, RELOAD_MARK } from './navigationIds';
 import {
@@ -28,7 +29,6 @@ import {
 } from './SectionNavigationProvider.client';
 
 const TRAPPED_CONTROLS = 'a[href]:not([tabindex="-1"]), button';
-const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 const EXITING_ATTRIBUTE = 'data-exiting';
 const SECTION_LINK = 'a[data-sec]';
 const PAGE_LINKS = '.wm-links a';

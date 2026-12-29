@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCROLL_LOCK_ATTRIBUTE } from '@/lib/dom/events';
 import { applyMotion } from '@/lib/motion/motion';
 import {
   FRAME_GOVERNOR_CONFIG as CONFIG,
@@ -285,6 +286,8 @@ describe('frame governor runtime', () => {
 
   afterEach(() => {
     for (const el of effects) el.remove();
+    document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    delete document.body.dataset.motion;
     setHidden(false);
     document.documentElement.removeAttribute('data-crt-level');
     localStorage.clear();
@@ -299,6 +302,54 @@ describe('frame governor runtime', () => {
     release();
     expect(pending, 'release must cancel the pending frame').toHaveLength(0);
     expect(cancelled).toHaveLength(1);
+  });
+
+  it('waits for an initially open menu to close and stops sampling when it reopens', async () => {
+    const { acquireFrameGovernor } = await import('./frame-governor');
+    const root = document.documentElement;
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    const release = acquireFrameGovernor();
+    try {
+      expect(pending, 'no frame at acquisition behind the menu').toHaveLength(0);
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      await Promise.resolve();
+      expect(pending, 'one frame after uncovering the page').toHaveLength(1);
+      root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+      await Promise.resolve();
+      expect(pending, 'opening the menu cancels the pending frame').toHaveLength(0);
+    } finally {
+      release();
+    }
+    root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+    await Promise.resolve();
+    expect(pending, 'release prevents a restart when the menu closes').toHaveLength(0);
+  });
+
+  it('resumes only after the menu, tab and motion gates all permit sampling', async () => {
+    const { acquireFrameGovernor } = await import('./frame-governor');
+    const root = document.documentElement;
+    const release = acquireFrameGovernor();
+    try {
+      root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+      await Promise.resolve();
+      expect(pending, 'the covered page stops sampling').toHaveLength(0);
+      setHidden(true);
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      await Promise.resolve();
+      expect(pending, 'closing in a hidden tab keeps sampling paused').toHaveLength(0);
+      setHidden(false);
+      expect(pending, 'returning to the uncovered tab resumes sampling').toHaveLength(1);
+      root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+      await Promise.resolve();
+      applyMotion(false);
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      await Promise.resolve();
+      expect(pending, 'closing with motion off keeps sampling paused').toHaveLength(0);
+      applyMotion(true);
+      expect(pending, 'enabling motion resumes sampling once').toHaveLength(1);
+    } finally {
+      release();
+    }
   });
 
   it('publishes the level as data-crt-level', async () => {

@@ -2,6 +2,7 @@ import {
   getFrameGovernorTickMultiplier,
   setFrameGovernorLevel,
 } from '@/features/motion/model/frame-governor-rate';
+import { watchPageVisibility } from '@/features/motion/model/page-visibility';
 import { createRunGates } from '@/features/motion/model/run-gates';
 import {
   CRT_BASE_TICK_MS,
@@ -232,7 +233,7 @@ function start(sysfail: SysfailEvents) {
     raf = requestAnimationFrame(tick);
   }
   const gates = createRunGates<FrameGate>(
-    { motion: readMotion(), visible: !document.hidden, calm: true },
+    { motion: readMotion(), visible: false, calm: true },
     (open) => {
       sampling = open;
       machine.pause();
@@ -243,19 +244,17 @@ function start(sysfail: SysfailEvents) {
   );
 
   const unsubscribeMotion = subscribeMotion((on) => gates.set('motion', on));
-  const onVisibility = () => gates.set('visible', !document.hidden);
+  const stopWatching = watchPageVisibility((visible) => gates.set('visible', visible));
   const onSysfailStart = () => gates.set('calm', false);
   const onSysfailEnd = () => gates.set('calm', true);
-  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener(sysfail.start, onSysfailStart);
   window.addEventListener(sysfail.end, onSysfailEnd);
-  gates.sync();
 
   detach = () => {
     sampling = false;
     cancelAnimationFrame(raf);
     unsubscribeMotion();
-    document.removeEventListener('visibilitychange', onVisibility);
+    stopWatching();
     window.removeEventListener(sysfail.start, onSysfailStart);
     window.removeEventListener(sysfail.end, onSysfailEnd);
   };
