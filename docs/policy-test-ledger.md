@@ -93,7 +93,7 @@ scripts/__tests__/verify-static-first.test.ts
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 262 |
+| total | 263 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
