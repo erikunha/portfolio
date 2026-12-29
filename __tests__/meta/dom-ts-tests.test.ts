@@ -55,7 +55,7 @@ function importsGuardedModule(testFile: string): boolean {
 const DOM_TS_FILE = /\.dom\.test\.ts$/;
 const POLICY_PATH = /^(?:__tests__\/(?:meta|ci)\/|scripts\/__tests__\/)/;
 const USES_DOM =
-  /\b(?:document|window|navigator|localStorage|sessionStorage|HTMLElement|Element|DOMParser|requestAnimationFrame|querySelector|firstElementChild|mountClient)\b/;
+  /\b(?:document|window|navigator|localStorage|sessionStorage|HTMLElement|Element|DOMParser|requestAnimationFrame|querySelector|firstElementChild|mountClient)\b|\.toHaveAccessibleName\s*\(/;
 
 const tsTests = listFiles(repoRoot, {
   include: (name) => TS_TEST_FILE.test(name),

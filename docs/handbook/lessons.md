@@ -19,7 +19,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84 |
-| a unit or policy test | 9, 47, 48, 55, 66, 72 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
 ## Rules
@@ -330,6 +330,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     Check a second click after a secondary
     button and a resize while the camera returns home. See the city pointer tests,
     `CityCanvas.e2e.ts` and `overlay/idle.dom.test.ts`.
+
+85. When a test relies on a DOM matcher, run `__tests__/meta/dom-ts-tests.test.ts`
+    alongside it. The matcher can be the only direct use of the DOM in the test.
+    Check that a plain assertion still fails the naming rule.
 
 ## Pre-push judgement list
 
