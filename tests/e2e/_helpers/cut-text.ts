@@ -78,6 +78,19 @@ export async function cutText(page: Page): Promise<string[]> {
       };
       const paddingBox = (box: Element) => {
         const bounds = box.getBoundingClientRect();
+        if (box instanceof HTMLInputElement) {
+          const style = getComputedStyle(box);
+          return {
+            x: {
+              start: bounds.left + parseFloat(style.borderLeftWidth),
+              end: bounds.right - parseFloat(style.borderRightWidth),
+            },
+            y: {
+              start: bounds.top + parseFloat(style.borderTopWidth),
+              end: bounds.bottom - parseFloat(style.borderBottomWidth),
+            },
+          };
+        }
         const left = bounds.left + box.clientLeft;
         const top = bounds.top + box.clientTop;
         return {
@@ -117,10 +130,11 @@ export async function cutText(page: Page): Promise<string[]> {
 
       const cutPlaceholder = (field: HTMLInputElement | HTMLTextAreaElement) => {
         const style = getComputedStyle(field);
-        const width =
-          field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const height =
-          field.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const { x, y } = paddingBox(field);
+        const left = x.start + parseFloat(style.paddingLeft);
+        const top = y.start + parseFloat(style.paddingTop);
+        const width = x.end - parseFloat(style.paddingRight) - left;
+        const height = y.end - parseFloat(style.paddingBottom) - top;
         const wraps = field instanceof HTMLTextAreaElement;
         const probe = document.createElement('div');
         Object.assign(probe.style, {
@@ -146,9 +160,6 @@ export async function cutText(page: Page): Promise<string[]> {
         probe.remove();
         if (wraps ? drawn.height > height + tolerance : drawn.width > width + tolerance)
           return true;
-        const bounds = field.getBoundingClientRect();
-        const left = bounds.left + field.clientLeft + parseFloat(style.paddingLeft);
-        const top = bounds.top + field.clientTop + parseFloat(style.paddingTop);
         const line = Math.min(drawn.height, height);
         const start = wraps ? top : top + (height - line) / 2;
         return isCut(field, new DOMRect(left, start, Math.min(drawn.width, width), line));

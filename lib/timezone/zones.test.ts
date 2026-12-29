@@ -1,17 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KNOWN_ZONES } from '@/content/world-map';
 import {
   detectTimeZone,
   ERIK_TIME_ZONE,
   FALLBACK_TIME_ZONE,
-  filterZones,
   formatClock,
   formatUtcOffset,
-  supportedZones,
   wallTime,
-  zoneLabel,
+  zoneGeo,
   zoneOffsetMinutes,
-  zonePlace,
 } from './zones';
 
 const JANUARY = new Date('2026-01-15T12:00:00Z');
@@ -113,91 +109,17 @@ describe('wallTime and formatClock', () => {
   });
 });
 
-describe('zoneLabel', () => {
-  it('labels curated zones as City, Country', () => {
-    expect(zoneLabel('America/Sao_Paulo')).toBe('Sao Paulo, Brazil');
-    expect(zoneLabel('America/Argentina/Buenos_Aires')).toBe('Buenos Aires, Argentina');
-    expect(zoneLabel('Asia/Kolkata')).toBe('Kolkata, India');
-  });
-
-  it('labels other zones by city only', () => {
-    expect(zoneLabel('Asia/Kathmandu')).toBe('Kathmandu');
-    expect(zoneLabel('America/Argentina/Cordoba')).toBe('Cordoba');
-    expect(zoneLabel('UTC')).toBe('UTC');
-  });
-});
-
-describe('legacy zone names', () => {
-  it('treats a legacy alias as its curated zone: V8 lists Asia/Calcutta, not Asia/Kolkata', () => {
-    expect(
-      zoneLabel('Asia/Calcutta'),
-      'browsers report and list legacy IANA aliases, so a curated lookup keyed only by the modern name loses the country for visitors in India',
-    ).toBe('Kolkata, India');
-    expect(zoneLabel('America/Buenos_Aires')).toBe('Buenos Aires, Argentina');
-    expect(zonePlace('Asia/Calcutta')).toMatchObject({ name: 'India', pin: { code: 'BOM' } });
-  });
-
-  it('finds the curated zone by country through the legacy alias', () => {
-    expect(filterZones(['Africa/Abidjan', 'Asia/Calcutta'], 'india', 10).zones).toEqual([
-      'Asia/Calcutta',
-    ]);
-    expect(filterZones(['Africa/Abidjan', 'Asia/Calcutta'], '', 10).zones[0]).toBe('Asia/Calcutta');
-  });
-});
-
-describe('zonePlace', () => {
-  it('returns the curated country and the coordinates of its pin', () => {
-    expect(zonePlace('Europe/Berlin')).toEqual({
-      name: 'Germany',
-      pin: { code: 'BER', lat: 52.5, lon: 13.4 },
-    });
-  });
-
+describe('zoneGeo', () => {
   it.each([
-    ['Pacific/Auckland', 'New Zealand'],
-    ['Pacific/Honolulu', 'United States'],
-    ['Australia/Sydney', 'Australia'],
-    ['Africa/Johannesburg', 'South Africa'],
-    ['America/Argentina/Buenos_Aires', 'Argentina'],
-    ['America/Buenos_Aires', 'Argentina'],
-    ['Africa/Lagos', 'Nigeria'],
-    ['Africa/Nairobi', 'Kenya'],
-    ['Asia/Kolkata', 'India'],
-    ['Asia/Calcutta', 'India'],
-    ['Asia/Singapore', 'Singapore'],
-    ['Asia/Seoul', 'South Korea'],
-    ['Asia/Shanghai', 'China'],
-    ['Asia/Dubai', 'UAE'],
-  ])('pins %s in %s', (zone, country) => {
-    expect(zonePlace(zone)).toMatchObject({ name: country, pin: expect.any(Object) });
+    ['Asia/Calcutta', 'Asia/Kolkata'],
+    ['America/Buenos_Aires', 'America/Argentina/Buenos_Aires'],
+  ])('pins the legacy id %s where %s is', (legacy, zone) => {
+    expect(zoneGeo(legacy)).toEqual(zoneGeo(zone));
+    expect(zoneGeo(legacy)).not.toBeNull();
   });
 
-  it('names a zone with no known place by its city and gives it no pin', () => {
-    expect(zonePlace('Asia/Kathmandu')).toEqual({ name: 'Kathmandu', pin: null });
-    expect(zonePlace('America/North_Dakota/New_Salem')).toEqual({ name: 'New Salem', pin: null });
-  });
-});
-
-describe('supportedZones', () => {
-  it('lists the browser zones', () => {
-    const zones = supportedZones();
-
-    expect(zones).toContain('America/Sao_Paulo');
-    expect(zones).toContain('Europe/Berlin');
-  });
-
-  it('falls back to the curated zones when the browser cannot list them', () => {
-    vi.spyOn(Intl, 'supportedValuesOf').mockImplementation(() => {
-      throw new RangeError('unsupported');
-    });
-
-    expect(supportedZones()).toEqual(Object.keys(KNOWN_ZONES));
-  });
-
-  it('falls back to the curated zones when the browser lists none', () => {
-    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue([]);
-
-    expect(supportedZones()).toEqual(Object.keys(KNOWN_ZONES));
+  it.each(['Mars/Olympus', 'constructor', '__proto__'])('knows no pin for %s', (zone) => {
+    expect(zoneGeo(zone)).toBeNull();
   });
 });
 
@@ -225,59 +147,5 @@ describe('detectTimeZone', () => {
     });
 
     expect(detectTimeZone()).toBe(FALLBACK_TIME_ZONE);
-  });
-});
-
-describe('filterZones', () => {
-  const ZONES = [
-    'Africa/Abidjan',
-    'America/New_York',
-    'America/Sao_Paulo',
-    'Asia/Kathmandu',
-    'Asia/Kolkata',
-    'Europe/Berlin',
-  ];
-
-  it('puts curated zones first, then the rest, each in list order', () => {
-    const { zones, total } = filterZones(ZONES, '', 10);
-
-    expect(total).toBe(ZONES.length);
-    expect(zones).toEqual([
-      'America/New_York',
-      'America/Sao_Paulo',
-      'Asia/Kolkata',
-      'Europe/Berlin',
-      'Africa/Abidjan',
-      'Asia/Kathmandu',
-    ]);
-  });
-
-  it('matches the city with spaces or underscores, ignoring case and padding', () => {
-    expect(filterZones(ZONES, '  SAO paulo ', 10).zones).toEqual(['America/Sao_Paulo']);
-    expect(filterZones(ZONES, 'sao_paulo', 10).zones).toEqual(['America/Sao_Paulo']);
-  });
-
-  it('matches the curated country name', () => {
-    expect(filterZones(ZONES, 'brazil', 10).zones).toEqual(['America/Sao_Paulo']);
-    expect(filterZones(ZONES, 'india', 10).zones).toEqual(['Asia/Kolkata']);
-  });
-
-  it('limits the visible matches but counts all of them', () => {
-    const { zones, total } = filterZones(ZONES, 'a', 2);
-
-    expect(zones).toHaveLength(2);
-    expect(total).toBeGreaterThan(2);
-  });
-
-  it('returns nothing for a query no zone matches', () => {
-    expect(filterZones(ZONES, 'atlantis', 10)).toEqual({ zones: [], total: 0 });
-  });
-});
-
-describe('zone label and UTC offset', () => {
-  it('pairs the label with the UTC offset at the instant', () => {
-    expect(zoneLabel('Asia/Kolkata')).toBe('Kolkata, India');
-    expect(formatUtcOffset(zoneOffsetMinutes('Asia/Kolkata', JANUARY))).toBe('UTC+5:30');
-    expect(formatUtcOffset(zoneOffsetMinutes('America/New_York', JULY))).toBe('UTC-4');
   });
 });

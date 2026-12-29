@@ -21,15 +21,12 @@ export const WorldMapSchema = z
     land: z.array(z.string().regex(LAND_ROW_PATTERN)),
     erikPin: z.object({
       place: z.string().min(1),
-      code: z.string().min(1),
       lat: LatitudeSchema,
       lon: LongitudeSchema,
     }),
     knownZones: z.record(
       z.string().min(1),
       z.object({
-        country: z.string().min(1),
-        code: z.string().min(1),
         lat: LatitudeSchema,
         lon: LongitudeSchema,
       }),

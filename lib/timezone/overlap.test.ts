@@ -260,7 +260,7 @@ describe('layoutPins', () => {
   const zone = (name: string) => {
     const geo = KNOWN_ZONES[name];
     if (!geo) throw new Error(`${name} must be curated`);
-    return geo;
+    return projectToMap(geo.lat, geo.lon);
   };
 
   it('offsets the visitor pin and draws no route when the visitor is at Erik', () => {
@@ -285,20 +285,14 @@ describe('layoutPins', () => {
 });
 
 describe('the pins on the map', () => {
-  const erikAt = () => layoutPins({ lat: 0, lon: 0 }).erik;
-  const coordinates = (x: number, y: number) => ({
-    lat:
-      WORLD_MAP_GRID.topLatitude -
-      (y / MAP_HEIGHT) * (WORLD_MAP_GRID.topLatitude - WORLD_MAP_GRID.bottomLatitude),
-    lon: (x / MAP_WIDTH) * 360 - 180,
-  });
+  const erikAt = () => layoutPins(null).erik;
 
   it.each([
     ['level with Erik but far to the side', 100, 0],
     ['under Erik but far down', 0, 40],
   ])('leaves a visitor %s where they are', (_, dx, dy) => {
     const erik = erikAt();
-    const layout = layoutPins(coordinates(erik.x + dx, erik.y + dy));
+    const layout = layoutPins({ x: erik.x + dx, y: erik.y + dy });
 
     expect(layout.route).not.toBeNull();
     expect(layout.visitor?.x).toBeCloseTo(erik.x + dx);
@@ -307,7 +301,7 @@ describe('the pins on the map', () => {
 
   it('arcs the route above the higher pin, half way between the two', () => {
     const erik = erikAt();
-    const { route, visitor } = layoutPins(coordinates(erik.x + 200, erik.y - 80));
+    const { route, visitor } = layoutPins({ x: erik.x + 200, y: erik.y - 80 });
     const [fromX, fromY, viaX, viaY, toX, toY] = (route?.match(/-?[\d.]+/g) ?? []).map(Number);
 
     expect([fromX, fromY]).toEqual([expect.closeTo(erik.x, 1), expect.closeTo(erik.y, 1)]);

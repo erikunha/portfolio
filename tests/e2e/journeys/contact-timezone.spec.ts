@@ -3,7 +3,11 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
 import { scrollToClockPanel } from '@/tests/e2e/_helpers/contact-journey';
-import { horizontalOverflow as pageOverflowOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import {
+  horizontalOverflow as pageOverflowOf,
+  settleFrames,
+  WIDTH,
+} from '@/tests/e2e/_helpers/geometry';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -21,7 +25,9 @@ const VIEWPORTS = [
   { name: '1280', width: WIDTH.DESKTOP, height: 720 },
 ] as const;
 const PROPOSE_LABEL = 'PROPOSE_IN_MESSAGE ↙';
-const SEARCH_LABEL = 'Search your city or timezone';
+const SEARCH_LABEL = 'Cities';
+const PHONE_FRAME_PX = 58;
+const SUGGESTIONS = 6;
 const MESSAGE_LABEL = '$ message:';
 const FOCUS_LINK_LABEL = 'edit message ↑';
 const PHONE = { width: WIDTH.PHONE, height: 844 };
@@ -100,13 +106,12 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     const findings = watch(page);
     const panel = await openPanel(page);
 
-    await expect(panel.getByTestId('ctz-youare')).toContainText('You are in');
-    await expect(panel.getByTestId('ctz-place')).toHaveText('Germany');
-    await expect(panel.getByTestId('ctz-detected')).toContainText('auto-detected · Europe/Berlin');
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: Europe/Berlin');
+    await expect(panel.getByTestId('ctz-detected')).toHaveText('auto-detected');
     await expect(panel.getByRole('img', { name: /World map/ })).toBeVisible();
     await expect(panel.getByTestId('ctz-label-erik')).toBeVisible();
     await expect(panel.getByTestId('ctz-label-you')).toBeVisible();
-    await expect(panel.getByTestId('ctz-label-you')).toContainText('BER');
+    await expect(panel.getByTestId('ctz-label-you')).toContainText('UTC+1');
     await expect(panel.getByTestId('ctz-pin-erik')).toBeVisible();
     await expect(panel.getByTestId('ctz-pin-you')).toBeVisible();
     await expect(panel.getByTestId('ctz-route')).toHaveCount(1);
@@ -132,7 +137,7 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     await combobox.click();
     await combobox.pressSequentially('tokyo');
     await expect(combobox).toHaveAttribute('aria-expanded', 'true');
-    const option = panel.getByRole('option', { name: /Tokyo/ });
+    const option = panel.getByRole('option', { name: /Tokyo Japan/ });
     await expect(option).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await expect(combobox).toHaveAttribute('aria-activedescendant', /.+/);
@@ -140,15 +145,134 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
 
     await expect(combobox).toHaveAttribute('aria-expanded', 'false');
     await expect(combobox).toBeFocused();
-    await expect(panel.getByTestId('ctz-place')).toHaveText('Japan');
-    await expect(panel.getByTestId('ctz-detected')).toContainText('set by you · Asia/Tokyo');
-    await expect(panel.getByTestId('ctz-label-you')).toContainText('TYO');
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: Asia/Tokyo');
+    await expect(panel.getByTestId('ctz-detected')).toHaveText(/^Tokyo \/ Japan$/);
+    await expect(panel.getByTestId('ctz-label-you')).toContainText('Tokyo');
     await expect(panel.getByTestId('ctz-label-you')).toContainText('00:00');
     await expect(panel.getByTestId('ctz-label-erik')).toBeVisible();
-    await expect(panel.getByRole('img', { name: /you in Japan/ })).toBeVisible();
+    await expect(panel.getByRole('img', { name: /you: Tokyo \/ Japan/ })).toBeVisible();
 
     expect(findings.consoleErrors).toEqual([]);
     expect(findings.failedRequests).toEqual([]);
+  });
+
+  test('the option chosen with the arrows stays in sight inside the list', async ({ page }) => {
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    await combobox.click();
+    const options = panel.getByRole('option');
+    await expect(options).toHaveCount(SUGGESTIONS);
+
+    for (let step = 1; step < SUGGESTIONS; step++) await combobox.press('ArrowDown');
+
+    const chosen = panel.getByRole('option', { selected: true });
+    await expect(chosen).toHaveCount(1);
+    await expect
+      .poll(() =>
+        chosen.evaluate((option) => {
+          const list = option.parentElement?.getBoundingClientRect();
+          const box = option.getBoundingClientRect();
+          return list ? box.top >= list.top - 1 && box.bottom <= list.bottom + 1 : false;
+        }),
+      )
+      .toBe(true);
+  });
+
+  test('at 390 the panel uses the screen and keeps the list beside the preview', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    const content = await panel.boundingBox();
+    const usable = await page.evaluate(() => document.body.getBoundingClientRect().width);
+    expect(content?.width).toBe(usable - PHONE_FRAME_PX);
+
+    await combobox.click();
+    await combobox.pressSequentially('porto');
+    const list = await panel.getByRole('listbox').boundingBox();
+    const preview = await panel.getByRole('button', { name: /^use/ }).boundingBox();
+    expect(preview?.x).toBeGreaterThanOrEqual((list?.x ?? 0) + (list?.width ?? 0));
+    await expect(panel.getByTestId('ctz-youare')).toHaveText(/^Preview: Europe\/Lisbon$/);
+  });
+
+  for (const width of [WIDTH.PHONE, WIDTH.DESKTOP]) {
+    test(`the search field stays in place while a city is previewed at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: PHONE.height });
+      const panel = await openPanel(page);
+      const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+      const offset = async () =>
+        ((await combobox.boundingBox())?.y ?? 0) - ((await panel.boundingBox())?.y ?? 0);
+      const before = await offset();
+
+      for (const city of ['new york', 'santo domingo', 'buenos aires']) {
+        await combobox.click();
+        await combobox.pressSequentially(city);
+        await expect(panel.getByTestId('ctz-youare')).toHaveText(/^Preview: America/);
+        expect(Math.abs((await offset()) - before), `${city} previewed`).toBeLessThan(1);
+
+        await combobox.press('Enter');
+        await expect(panel.getByTestId('ctz-youare')).toHaveText(/^Time zone: America/);
+        expect(Math.abs((await offset()) - before), `${city} chosen`).toBeLessThan(1);
+      }
+    });
+  }
+
+  test('a click on propose while the list is open reaches the button', async ({ page }) => {
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    await combobox.click();
+    await combobox.pressSequentially('new york');
+    await expect(panel.getByRole('option').first()).toBeVisible();
+
+    await panel.getByRole('button', { name: PROPOSE_LABEL }).click();
+
+    await expect(page.getByLabel(MESSAGE_LABEL)).toHaveValue(/New York/);
+    await expect(panel.getByTestId('ctz-proposed')).toBeVisible();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: America/New_York');
+  });
+
+  test('tab from a list that scrolls moves the focus to the propose button', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'Safari leaves buttons out of the Tab order by default');
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    await combobox.click();
+    await combobox.pressSequentially('san');
+    const list = panel.getByRole('listbox');
+    await expect(list).toBeVisible();
+    expect(await list.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+
+    await page.keyboard.press('Tab');
+
+    await expect(panel.getByRole('button', { name: PROPOSE_LABEL })).toBeFocused();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a click on the count focuses the field and keeps the typed city', async ({ page }) => {
+    const panel = await openPanel(page);
+    const combobox = panel.getByRole('combobox', { name: SEARCH_LABEL });
+    const pressCount = async () => {
+      const box = await panel.getByTestId('ctz-count').boundingBox();
+      if (!box) throw new Error('the count is not on screen');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await pressCount();
+    await expect(combobox).toBeFocused();
+
+    await combobox.pressSequentially('porto');
+    await expect(panel.getByRole('option').first()).toBeVisible();
+    await pressCount();
+
+    await expect(combobox).toHaveValue('porto');
+    await expect(combobox).toBeFocused();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('escape closes the list and keeps the typed search out of the choice', async ({ page }) => {
@@ -161,7 +285,7 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     await page.keyboard.press('Escape');
 
     await expect(combobox).toHaveAttribute('aria-expanded', 'false');
-    await expect(panel.getByTestId('ctz-place')).toHaveText('Germany');
+    await expect(panel.getByTestId('ctz-place')).toHaveText('Europe/Berlin');
   });
 
   test('propose appends the best slot to the contact message', async ({ page }) => {
@@ -177,7 +301,7 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
     await expect(message).toHaveValue(
       /Hello Erik, I would like to talk about a role\.\nWould a call at /,
     );
-    await expect(message).toHaveValue(/\(Berlin\)/);
+    await expect(message).toHaveValue(/\(UTC\+1\)/);
     await expect(message).toHaveValue(/for you in São Paulo\./);
 
     await panel.getByRole('button', { name: PROPOSE_LABEL }).click();
@@ -283,8 +407,7 @@ test.describe('contact timezone panel, visitor in São Paulo', { tag: '@cross-br
     const findings = watch(page);
     const panel = await openPanel(page);
 
-    await expect(panel.getByTestId('ctz-youare')).toContainText('You are in');
-    await expect(panel.getByTestId('ctz-place')).toHaveText('Brazil');
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: America/Sao_Paulo');
     await expect(panel.getByTestId('ctz-label-erik')).toBeVisible();
     await expect(panel.getByTestId('ctz-label-you')).toBeVisible();
     await expect(panel.getByTestId('ctz-pin-erik')).toBeVisible();
@@ -314,12 +437,171 @@ test.describe('contact timezone panel, visitor in São Paulo', { tag: '@cross-br
 
     await combobox.click();
     await combobox.pressSequentially('berlin');
-    await panel.getByRole('option', { name: /Berlin/ }).click();
+    await panel
+      .getByRole('option', { name: /Munich/ })
+      .or(panel.getByRole('option', { name: /Berlin Germany/ }))
+      .first()
+      .click();
 
-    await expect(panel.getByTestId('ctz-place')).toHaveText('Germany');
-    await expect(panel.getByTestId('ctz-label-you')).toContainText('BER');
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: Europe/Berlin');
+    await expect(panel.getByTestId('ctz-detected')).toHaveText(/^(Berlin|Munich) \/ Germany$/);
+    await expect(panel.getByTestId('ctz-label-you')).toContainText('16:00');
     await expect(panel.getByTestId('ctz-route')).toHaveCount(1);
   });
+});
+
+test.describe('contact timezone panel, visitor in a zone with a long name', {
+  tag: '@cross-browser',
+}, () => {
+  test.use({ timezoneId: 'America/Argentina/Rio_Gallegos', locale: 'en-US' });
+
+  for (const path of ['/', '/pt']) {
+    for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE, WIDTH.LAPTOP, WIDTH.DESKTOP]) {
+      test(`shows the whole zone name on ${path} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: PHONE.height });
+        const panel = await openPanel(page, path);
+        const zone = panel.getByTestId('ctz-place');
+        await expect(zone).toHaveText('America/…/Rio_Gallegos');
+
+        const cut = await panel
+          .getByTestId('ctz-youare')
+          .evaluate((line) => line.scrollWidth - line.clientWidth);
+        expect(cut).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});
+
+test.describe('contact timezone panel in Portuguese, visitor in Berlin', {
+  tag: '@cross-browser',
+}, () => {
+  test.use({ timezoneId: 'Europe/Berlin', locale: 'pt-BR' });
+
+  test('names places in Portuguese and finds them by either language', async ({ page }) => {
+    await page.clock.setFixedTime(FIXED_NOW);
+    const panel = await openPanel(page, '/pt');
+    const search = panel.getByRole('combobox');
+
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Seu fuso: Europe/Berlin');
+    await expect(panel.getByRole('img')).toHaveAccessibleName(/você: UTC\+1,/);
+
+    for (const query of ['japao', 'japan', 'toquio']) {
+      await search.fill(query);
+      await expect(panel.getByRole('option').first()).toContainText(/Tóquio\s*Japão/);
+    }
+    await search.press('Enter');
+
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Seu fuso: Asia/Tokyo');
+    await expect(panel.getByTestId('ctz-detected')).toHaveText(/^Tóquio \/ Japão$/);
+    await expect(panel.getByTestId('ctz-announce')).toContainText('Fuso definido: Tóquio / Japão.');
+    await expect(page.getByPlaceholder('voce@empresa.com')).toBeAttached();
+  });
+});
+
+test.describe('contact timezone city list on a bad network', { tag: '@cross-browser' }, () => {
+  test.use({ timezoneId: 'Europe/Berlin', locale: 'en-US' });
+
+  test('says the list did not load and loads it on the next try without moving', async ({
+    page,
+  }) => {
+    let answers = false;
+    await page.route('**/cities/en', (route) =>
+      answers ? route.continue() : route.fulfill({ status: 500, body: '' }),
+    );
+    const panel = await openPanel(page);
+    const retry = panel.getByRole('button', { name: '[ RETRY ]' });
+    await expect(panel.getByTestId('ctz-youare')).toContainText('The city list did not load.');
+    await expect(panel.getByTestId('ctz-clock-you')).toBeVisible();
+    const before = await panel.boundingBox();
+
+    const reachable = await retry.evaluate((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const x = left + width / 2;
+      const y = top + height / 2;
+      return [-21, 21].every((offset) => document.elementFromPoint(x, y + offset) === button);
+    });
+    expect(reachable, 'a 44 px target around the retry button').toBe(true);
+
+    answers = true;
+    await retry.click();
+    await expect(panel.getByRole('combobox')).toBeFocused();
+
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Time zone: Europe/Berlin');
+    const after = await panel.boundingBox();
+    expect(after?.height).toBe(before?.height);
+  });
+
+  test('says it is loading once the answer takes long', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/cities/en', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const panel = await openPanel(page);
+
+    await panel.getByRole('combobox', { name: SEARCH_LABEL }).click();
+    await expect(panel.locator('.ctz-note')).toHaveText('Loading cities…');
+    release();
+
+    await expect(panel.getByRole('option').first()).toBeVisible();
+  });
+});
+
+test.describe('contact timezone panel on a narrow screen', { tag: '@cross-browser' }, () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  for (const path of ['/', '/pt']) {
+    test(`cuts nothing with text at 200% at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: PHONE.height });
+      await page.clock.setFixedTime(FIXED_NOW);
+      const panel = await openPanel(page, path);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await settleFrames(page);
+
+      const cut = await panel.evaluate((root) => {
+        const edge = Math.min(
+          root.getBoundingClientRect().right,
+          document.documentElement.clientWidth,
+        );
+        const parts =
+          '.ctz-status, .ctz-clock, .ctz-location, .ctz-rows, .ctz-cells, .ctz-axis span, .ctz-slot, .ctz-slot-body, .ctz-propose, .ctz-overlap, .ctz-overlap-hours';
+        return [...root.querySelectorAll(parts)]
+          .filter(
+            (part) =>
+              part.getBoundingClientRect().right > edge + 1 ||
+              (part.clientWidth > 0 && part.scrollWidth > part.clientWidth + 1),
+          )
+          .map((part) => `${part.className || part.textContent}`);
+      });
+
+      expect(cut, 'parts that run past the panel').toEqual([]);
+    });
+
+    test(`keeps the slot dot on the line of the time after it at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: PHONE.height });
+      await page.clock.setFixedTime(FIXED_NOW);
+      const panel = await openPanel(page, path);
+
+      const apart = await panel.getByTestId('ctz-slot-erik').evaluate((time) => {
+        const range = document.createRange();
+        for (const node of time.parentElement?.childNodes ?? []) {
+          const at = node.textContent?.indexOf('·') ?? -1;
+          if (node.nodeType !== Node.TEXT_NODE || at < 0) continue;
+          range.setStart(node, at);
+          range.setEnd(node, at + 1);
+          return Math.abs(range.getBoundingClientRect().top - time.getBoundingClientRect().top);
+        }
+        return Number.NaN;
+      });
+
+      expect(apart).toBeLessThan(2);
+    });
+  }
 });
 
 test.describe('contact section in print', { tag: '@cross-browser' }, () => {
@@ -429,7 +711,7 @@ test('loads the live clock from the keyboard and keeps the typed message', {
     timeout: ISLAND_READY_TIMEOUT_MS,
   });
   await expect(message).toHaveValue('half a sentence');
-  await expect(section.getByRole('group', { name: copy.search.listLabel })).toBeFocused();
+  await expect(section.getByRole('group', { name: copy.panelLabel })).toBeFocused();
   await expect(section.getByRole('status').filter({ hasText: copy.loaded })).toHaveCount(1);
   expect(documents).toEqual([]);
 });

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fillCopy } from '@/content/contact-phrases';
+import { fire } from '@/__tests__/helpers/render';
 import { setupUser } from '@/tests/support/user';
 import {
   ContactTimezone,
@@ -36,6 +36,10 @@ describe('ContactTimezone combobox', () => {
     expect(field.getAttribute('aria-expanded')).toBe('true');
     const options = screen.getAllByRole('option');
     expect(options.length).toBeGreaterThan(1);
+    expect(field.getAttribute('aria-activedescendant')).toBeNull();
+    expect(options[0]?.getAttribute('aria-selected')).toBe('false');
+
+    await user.keyboard('{ArrowDown}');
     expect(field.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
     expect(options[0]?.getAttribute('aria-selected')).toBe('true');
 
@@ -48,7 +52,7 @@ describe('ContactTimezone combobox', () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it('filters by what is typed and shows country, city and UTC offset', async () => {
+  it('filters by what is typed and shows city, country and local time', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
     const field = input();
@@ -57,9 +61,8 @@ describe('ContactTimezone combobox', () => {
 
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(1);
-    expect(options[0]?.textContent).toContain('Japan');
-    expect(options[0]?.textContent).toContain('Tokyo');
-    expect(options[0]?.textContent).toContain('UTC+9');
+    expect(options[0]?.textContent).toContain('Tokyo Japan');
+    expect(options[0]?.textContent).toContain('+12 h');
   });
 
   it('picks the active option with Enter, closes, and keeps focus in the input', async () => {
@@ -72,14 +75,12 @@ describe('ContactTimezone combobox', () => {
     await user.type(field, 'tokyo');
     await user.keyboard('{Enter}');
 
-    expect(screen.getByText('Japan')).toBeVisible();
-    expect(
-      screen.getByText(fillCopy(copy.location.detectedManual, { zone: 'Asia/Tokyo' })),
-    ).toBeVisible();
+    expect(testId('ctz-youare').textContent).toBe('Time zone: Asia/Tokyo');
+    expect(testId('ctz-detected').textContent).toBe('Tokyo / Japan');
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(field);
     expect(field).toHaveValue('');
-    expect(screen.getByText('you · TYO')).toBeVisible();
+    expect(screen.getByText('Tokyo').parentElement?.textContent).toBe('you ·\u00a0Tokyo');
   });
 
   it('closes on Escape without changing the zone', async () => {
@@ -93,19 +94,15 @@ describe('ContactTimezone combobox', () => {
     await user.keyboard('{Escape}');
 
     expect(field.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByText('Germany')).toBeVisible();
+    expect(testId('ctz-place').textContent).toBe('Europe/Berlin');
     expect(document.activeElement).toBe(field);
   });
 
-  it('clears the typed text on Escape once the list is closed', async () => {
+  it('clears the typed text and closes the list on Escape', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
     const field = input();
     await user.type(field, 'tokyo');
-    await user.keyboard('{Escape}');
-    expect(field.getAttribute('aria-expanded')).toBe('false');
-    expect(field).toHaveValue('tokyo');
-
     await user.keyboard('{Escape}');
 
     expect(field).toHaveValue('');
@@ -119,7 +116,7 @@ describe('ContactTimezone combobox', () => {
     await user.tab();
     expect(document.activeElement).toBe(field);
     await user.type(field, 'new york');
-    const option = screen.getByRole('option');
+    const option = screen.getByRole('option', { name: /New York United States/ });
 
     const mouseDown = vi.fn<(event: MouseEvent) => void>();
     option.addEventListener('mousedown', mouseDown, { once: true });
@@ -128,20 +125,29 @@ describe('ContactTimezone combobox', () => {
     expect(mouseDown).toHaveBeenCalledTimes(1);
     expect(mouseDown.mock.calls[0]?.[0].defaultPrevented).toBe(true);
 
-    expect(screen.getByText('United States')).toBeVisible();
+    expect(testId('ctz-place').textContent).toBe('America/New_York');
     expect(document.activeElement).toBe(field);
   });
 
-  it('says how many zones match', async () => {
+  it('gives the size of the whole list once before anything is typed', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+
+    await user.click(input());
+
+    expect(testId('ctz-count').textContent).toMatch(/^1,\d{3}$/);
+  });
+
+  it('says how many cities match', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
 
     await user.type(input(), 'tokyo');
 
-    expect(testId('ctz-count').textContent).toMatch(/^1 of \d+ timezones/);
+    expect(testId('ctz-count').textContent).toBe('1 of 1');
   });
 
-  it('announces the match count through a live region that is always rendered', async () => {
+  it('announces the count only once the typing has stopped', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);
     const live = testId('ctz-count-live');
@@ -150,11 +156,39 @@ describe('ContactTimezone combobox', () => {
     expect(live.textContent).toBe('');
 
     await user.type(input(), 'tokyo');
-    expect(live.textContent).toMatch(/^1 of \d+ timezones/);
+    expect(live.textContent).toBe('');
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
+    expect(live.textContent).toBe('Cities in the list: 1');
 
     await user.clear(input());
     await user.type(input(), 'zzzzzz');
-    expect(live.textContent).toMatch(/^0 of \d+ timezones/);
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
+    expect(live.textContent).toBe(copy.search.empty);
+  });
+
+  it('marks a city picked in the detected zone as the choice of the reader', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await user.type(input(), 'munich');
+    await user.keyboard('{Enter}');
+
+    expect(testId('ctz-detected').textContent).toBe('Munich / Germany');
+    expect(testId('contact-timezone').hasAttribute('data-picked')).toBe(true);
+  });
+
+  it('ignores Enter while the keyboard is still composing a letter', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    await user.type(input(), 'tokyo');
+
+    fire(input(), new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+
+    expect(testId('ctz-youare').textContent).toBe('Preview: Asia/Tokyo');
+    expect(testId('contact-timezone').hasAttribute('data-picked')).toBe(false);
   });
 
   it('clears the count announcement when the list closes', async () => {
