@@ -6,12 +6,17 @@ import { VITALS_ENDPOINT } from '@/features/measured/wire/metrics';
 import { toWireMetric, type WireMetric, type WirePayload } from '@/features/measured/wire/wire';
 
 const PAYLOAD_TYPE = 'application/json';
+const MAX_UPDATE_BEACONS = 2;
 
-function buildPayload(metrics: WireMetric[], firstOfView: boolean): WirePayload {
+function buildPayload(
+  metrics: WireMetric[],
+  firstOfView: boolean,
+  measuredUrl = window.location.href,
+): WirePayload {
   // biome-ignore lint/style/noProcessEnv: next.config.ts inlines RELEASE into the client bundle at build, which needs the literal process.env.RELEASE, and the client closure must not import the zod env schema
   const release = process.env.RELEASE;
   return {
-    path: window.location.pathname,
+    path: new URL(measuredUrl).pathname,
     vw: window.innerWidth,
     ...(release === undefined ? {} : { release }),
     ...(firstOfView ? { firstOfView } : {}),
@@ -21,24 +26,34 @@ function buildPayload(metrics: WireMetric[], firstOfView: boolean): WirePayload 
 
 export function collectVitals(): void {
   const pending = new Map<string, WireMetric>();
-  const reported = new Set<string>();
-  let flushed = false;
+  const sent = new Map<string, WireMetric>();
+  let updates = 0;
+  let measuredUrl: string | undefined;
 
   const record = (metric: MetricWithAttribution): void => {
-    if (reported.has(metric.name)) return;
     const wire = toWireMetric(metric);
     if (!wire) return;
-    reported.add(metric.name);
-    pending.set(metric.name, wire);
+    const last = sent.get(wire.name);
+    if (
+      last &&
+      (updates === MAX_UPDATE_BEACONS || last.id !== wire.id || last.value === wire.value)
+    ) {
+      pending.delete(wire.name);
+      return;
+    }
+    measuredUrl = metric.navigationURL;
+    pending.set(wire.name, wire);
   };
 
   const flush = (): void => {
     if (pending.size === 0) return;
-    const body = new Blob([JSON.stringify(buildPayload([...pending.values()], !flushed))], {
+    const metrics = [...pending.values()];
+    const body = new Blob([JSON.stringify(buildPayload(metrics, sent.size === 0, measuredUrl))], {
       type: PAYLOAD_TYPE,
     });
+    if (metrics.some(({ name }) => sent.has(name))) updates += 1;
+    for (const wire of metrics) sent.set(wire.name, wire);
     pending.clear();
-    flushed = true;
     navigator.sendBeacon(VITALS_ENDPOINT, body);
   };
 

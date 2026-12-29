@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { MetricWithAttribution } from 'web-vitals/attribution';
 import { toWireMetric } from '@/features/measured/wire/wire';
 
-const base = { rating: 'good', delta: 0, id: 'v1', entries: [], navigationId: 0 } as const;
+const base = {
+  rating: 'good',
+  delta: 0,
+  id: 'v6-1700000000000-1234567890123',
+  entries: [],
+  navigationId: 0,
+} as const;
 
 describe('toWireMetric', () => {
   it('maps LCP to its four subparts and an element label, rounded to milliseconds', () => {
@@ -24,6 +30,7 @@ describe('toWireMetric', () => {
 
     expect(toWireMetric(metric)).toEqual({
       name: 'LCP',
+      id: '1234567890123',
       value: 2346,
       nav: 'navigate',
       tag: 'h1',
@@ -55,6 +62,7 @@ describe('toWireMetric', () => {
 
     expect(toWireMetric(metric)).toEqual({
       name: 'INP',
+      id: '1234567890123',
       value: 312,
       nav: 'reload',
       tag: 'button',
@@ -76,7 +84,12 @@ describe('toWireMetric', () => {
       attribution: {},
     } as unknown as MetricWithAttribution;
 
-    expect(toWireMetric(metric)).toEqual({ name: 'CLS', value: 0.1235, nav: 'navigate' });
+    expect(toWireMetric(metric)).toEqual({
+      name: 'CLS',
+      id: '1234567890123',
+      value: 0.1235,
+      nav: 'navigate',
+    });
   });
 
   it('ignores a metric the site does not collect', () => {
