@@ -67,6 +67,8 @@ afterEach(() => {
   throw new Error(`React state updates ran outside act(): ${seen.join(' | ')}`);
 });
 
+Element.prototype.scrollIntoView ??= () => undefined;
+
 vi.mock('@/features/chrome/ui/SectionMenu/follow', () => ({
   follow: async () => ({ leave: () => undefined, stop: () => undefined }),
 }));

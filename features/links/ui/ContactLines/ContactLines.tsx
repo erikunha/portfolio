@@ -5,6 +5,7 @@ import { hostLabel } from '@/features/links/model/host-label';
 import { isLinkedMail } from '@/features/links/model/link-pills';
 import { CopyLinkButton } from '../client/CopyLinkButton.client';
 import { LineContent } from '../LineContent';
+import { LineHost } from '../LineContent/LineHost';
 import { PillGlyph } from '../LinkIcons';
 import { SectionHeading } from '../SectionHeading';
 
@@ -25,7 +26,7 @@ export function ContactLines({ locale, url }: { locale: SiteLocale; url: string 
               <LineContent
                 glyph={<PillGlyph icon={pill.icon} />}
                 label={pill.label[locale]}
-                host={copy.emailHint[locale]}
+                host={<LineHost>{copy.emailHint[locale]}</LineHost>}
                 arrow={linksUi.arrow}
               />
             </a>
@@ -34,7 +35,7 @@ export function ContactLines({ locale, url }: { locale: SiteLocale; url: string 
         <li>
           <CopyLinkButton
             url={url}
-            hostLabel={hostLabel(url)}
+            host={<LineHost>{hostLabel(url)}</LineHost>}
             idleLabel={copy.copyLink[locale]}
             doneLabel={copy.copyDone[locale]}
             failedLabel={copy.copyFailed[locale]}

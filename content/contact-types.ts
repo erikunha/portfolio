@@ -4,6 +4,7 @@ const CopySchema = z.string().min(1);
 const AXIS_LABEL_COUNT = 5;
 
 const TimezonePanelSchema = z.object({
+  placeLocale: z.enum(['en', 'pt']),
   title: CopySchema,
   marker: CopySchema,
   loading: CopySchema,
@@ -13,6 +14,7 @@ const TimezonePanelSchema = z.object({
   stale: CopySchema,
   reload: CopySchema,
   loaded: CopySchema,
+  panelLabel: CopySchema,
   status: z.object({ online: CopySchema, offHours: CopySchema }),
   clocks: z.object({ erik: CopySchema, you: CopySchema, link: CopySchema }),
   map: z.object({
@@ -22,15 +24,37 @@ const TimezonePanelSchema = z.object({
     ariaLabel: CopySchema,
   }),
   location: z.object({
-    youAre: CopySchema,
+    auto: CopySchema,
+    failed: CopySchema,
+    retry: CopySchema,
     detectedAuto: CopySchema,
-    detectedManual: CopySchema,
   }),
   search: z.object({
     label: CopySchema,
     placeholder: CopySchema,
     listLabel: CopySchema,
     count: CopySchema,
+    countAll: CopySchema,
+    unit: CopySchema,
+    position: CopySchema,
+    suggestions: CopySchema,
+    results: CopySchema,
+    back: CopySchema,
+    loading: CopySchema,
+    empty: CopySchema,
+  }),
+  preview: z.object({
+    title: CopySchema,
+    lead: CopySchema,
+    use: CopySchema,
+    useThis: CopySchema,
+    today: CopySchema,
+    tomorrow: CopySchema,
+    yesterday: CopySchema,
+    ahead: CopySchema,
+    behind: CopySchema,
+    same: CopySchema,
+    shared: CopySchema,
   }),
   rows: z.object({ erik: CopySchema, you: CopySchema, both: CopySchema }),
   axis: z.array(CopySchema).length(AXIS_LABEL_COUNT),
@@ -167,3 +191,8 @@ export const ContactContentSchema = z.object({
 });
 
 export type ContactContent = z.infer<typeof ContactContentSchema>;
+
+export type TimezonePanelCopy = Omit<ContactContent['timezone'], 'title' | 'marker' | 'facts'>;
+export type ContactFormCopy = Omit<ContactContent, 'channels' | 'section' | 'timezone'> & {
+  section: Pick<ContactContent['section'], 'email'>;
+};

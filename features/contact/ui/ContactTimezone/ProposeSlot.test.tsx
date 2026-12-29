@@ -4,8 +4,11 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 import { messageStore } from '../ContactForm/messageStore';
+import { preloadCities } from './ContactTimezone.cities.fake';
 import { ContactTimezone } from './ContactTimezone.client';
 import { ProposeSlot } from './ProposeSlot.client';
+
+beforeEach(preloadCities);
 
 const detected = vi.hoisted(() => ({ zone: 'Europe/Berlin' }));
 const mapRenders = vi.hoisted(() => ({ count: 0 }));

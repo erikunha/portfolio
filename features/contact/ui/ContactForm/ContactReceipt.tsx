@@ -1,4 +1,4 @@
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 
 const RECEIPT_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -10,7 +10,13 @@ const RECEIPT_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   timeZoneName: 'short',
 };
 
-export function ContactReceipt({ copy, receipt }: { copy: ContactContent; receipt: { at: Date } }) {
+export function ContactReceipt({
+  copy,
+  receipt,
+}: {
+  copy: ContactFormCopy;
+  receipt: { at: Date };
+}) {
   const text = copy.success.receipt;
   const at = new Intl.DateTimeFormat(text.dateLocale, RECEIPT_TIME_FORMAT)
     .format(receipt.at)

@@ -128,6 +128,7 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
   'content/projects.ts': { [RENDERED]: ['projectPresentation', 'projects'] },
   'content/reading-paths.ts': { [RENDERED]: ['READING_PATHS', 'CV_LINK_LABEL'] },
   'content/reload-loss-notice.ts': { [RENDERED]: ['reloadLossNotice'] },
+  'content/retry-action.ts': { [RENDERED]: ['retryAction'] },
   'content/schema-primitives.ts': {
     [VALIDATES]: ['CompanyUrlSchema', 'LocalizedTextSchema', 'SectionTextSchema'],
   },

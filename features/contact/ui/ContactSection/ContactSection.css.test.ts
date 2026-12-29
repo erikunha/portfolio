@@ -7,9 +7,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 const stylesheet = parse(readComponentsCss());
 const TOUCH_TARGET = 'var(--spacing-target)';
 const PHONE = /width < 768px/;
-const BELOW_CLOCKS_ROW = /width < 900px/;
 const TWO_COLUMNS = /min-width: 1024px/;
-const CLOCKS_ONE_ROW = /min-width: 900px/;
 const GOLDEN_RATIO = 1.618;
 const GOLDEN_TOLERANCE = 0.001;
 const FLEX_COLUMN = 'column';
@@ -104,18 +102,20 @@ describe('contact layout stylesheet', () => {
     }
   });
 
-  it('stacks the clocks into a column below the side by side widths', () => {
-    const [clocks] = rulesInMedia(stylesheet, BELOW_CLOCKS_ROW, '.ctz-clocks');
-
-    expect(declValue(clocks, 'flex-direction')).toBe(FLEX_COLUMN);
-    expect(declValue(clocks, 'align-items')).toBe('center');
-  });
-
-  it('keeps the map labels in one column under the map at every width', () => {
-    const [labels] = rulesWithSelector(stylesheet, '.ctz-labels');
-
-    expect(declValue(labels, 'flex-direction')).toBe(FLEX_COLUMN);
-    expect(declValue(labels, 'position')).toBeUndefined();
+  it('shares one row between the two clocks and between the two map labels', () => {
+    for (const selector of ['.ctz-clocks', '.ctz-labels']) {
+      const [row] = rulesWithSelector(stylesheet, selector);
+      expect(declValue(row, 'flex-direction'), selector).toBeUndefined();
+      expect(declValue(row, 'flex-wrap'), selector).toBe('wrap');
+    }
+    for (const [selector, floor] of [
+      ['.ctz-clock', 'min-content'],
+      ['.ctz-label', '0'],
+    ] as const) {
+      const [side] = rulesWithSelector(stylesheet, selector);
+      expect(declValue(side, 'flex'), selector).toBe('1 1 0');
+      expect(declValue(side, 'min-width'), selector).toBe(floor);
+    }
   });
 
   it('sizes one shared label column to the longest label in any language', () => {
@@ -134,12 +134,6 @@ describe('contact layout stylesheet', () => {
     expect(declValue(row, 'grid-column')).toBe('1 / -1');
   });
 
-  it('keeps the two clocks on one row from 900px up', () => {
-    const [rule] = rulesInMedia(stylesheet, CLOCKS_ONE_ROW, '.ctz-clocks');
-
-    expect(declValue(rule, 'flex-wrap')).toBe('nowrap');
-  });
-
   it('hides the loading label when the panel failed to load or scripting is off', () => {
     const [failed] = rulesWithSelector(stylesheet, '.ctz-failed .ctz-loading');
     const [scriptless] = rulesInMedia(stylesheet, /scripting:\s*none/, '.ctz-loading');
@@ -150,7 +144,7 @@ describe('contact layout stylesheet', () => {
 
   it('reserves a minimum height for the panel host at every width band, per locale', () => {
     const [host] = rulesWithSelector(stylesheet, '.ctz-host');
-    const WIDTH_BANDS = 7;
+    const WIDTH_BANDS = 9;
 
     expect(declValue(host, 'min-height')).toBe('var(--ctz-host-min, 0)');
     for (const locale of Object.values(SITE_LOCALE)) {
