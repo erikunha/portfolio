@@ -11,6 +11,7 @@ import {
   protectedChanges,
 } from '../lib/reuse-inputs.ts';
 import {
+  conclusionsByStep,
   type ListShard,
   PAGE_JOBS,
   type ProjectPlan,
@@ -34,6 +35,8 @@ const RETARGET_EVENTS: ReadonlySet<string> = new Set([
 const RECORD = /^(.+?) \[base ([0-9a-f]{40})\]/;
 const DECIDING: ReadonlySet<string> = new Set(['success', 'failure']);
 const LOG_PREFIX = '[reuse-plan]';
+const LEGS_BY_JOB = Map.groupBy(LEGS, (leg) => leg.job);
+const LEGS_BY_JOB_KEY = Map.groupBy(LEGS, (leg) => leg.jobKey);
 
 export interface PlanRequest {
   root: string;
@@ -158,13 +161,14 @@ async function recordOf({ env, get, now }: PlanRequest, run: Run): Promise<Recor
 }
 
 function outcomesOf({ id, head, jobs }: RecordedRun): Outcome[] {
-  return jobs.flatMap(({ name, base, completed, steps }) =>
-    LEGS.filter((leg) => leg.job === name).flatMap((leg) => {
-      const conclusion = steps.find((step) => step.name === leg.step)?.conclusion ?? '';
+  return jobs.flatMap(({ name, base, completed, steps }) => {
+    const conclusions = conclusionsByStep(steps);
+    return (LEGS_BY_JOB.get(name) ?? []).flatMap((leg) => {
+      const conclusion = conclusions.get(leg.step) ?? '';
       if (!DECIDING.has(conclusion)) return [];
       return [{ leg, run: id, head, base, passed: conclusion === 'success', completed }];
-    }),
-  );
+    });
+  });
 }
 
 async function recordedRuns(request: PlanRequest, base: string): Promise<RecordedRun[]> {
@@ -230,15 +234,15 @@ function planFor(
     const from = `${whole ? '' : 'in part '}reused from ${sources.join(', ')}`;
     return ` [base ${base}]${sources.length > 0 ? ` ${from}` : ''}`;
   };
-  for (const jobKey of new Set(LEGS.map((leg) => leg.jobKey))) {
-    const legs = LEGS.filter((leg) => leg.jobKey === jobKey);
+  for (const [jobKey, legs] of LEGS_BY_JOB_KEY) {
     const sources = [...new Set(legs.flatMap((leg) => reused[leg.key] ?? []))];
     const whole = legs.every((leg) => reused[leg.key] !== undefined);
     if (whole) skip[jobKey] = true;
     labels[jobKey] = label(whole, sources);
   }
+  const planByProject = new Map(projects.map((plan) => [plan.project, plan]));
   for (const { project } of PAGE_JOBS) {
-    const plan = projects.find((candidate) => candidate.project === project);
+    const plan = planByProject.get(project);
     const selected = plan?.kind === 'selected' ? plan : null;
     const whole = selected?.files.length === 0;
     if (whole) skip[project] = true;
