@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 263, which is the number of rows below.
+Run from the repository root. It prints 268, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -88,12 +88,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 251 |
+| keep | 256 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 263 |
+| total | 268 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -315,15 +315,18 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/ai-paths-llm-coverage.test.ts` | AI_PATHS covers everything the LLM path exercises: exists, so the list above cannot go stale unnoticed | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/bare-node-scripts.test.ts` | scripts a workflow runs with bare node: includes the high-risk label, change detection, tool pins and hook installer scripts | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/biome-boundaries.test.ts` | import direction in the editor and on commit: the lint plugin reports the imports the boundary report refuses | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/biome-client-router.test.ts` | the import rule refuses the client router that the browser build does not have, in one file per rule block | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/biome-fireevent-rule.test.ts` | unit interaction imports: restricts direct event dispatch from each in each tests | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/build-manifest-step.test.ts` | ci.yml build provenance manifest step: writes the manifest when RUNNER_TEMP is unset, as a local run does | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/changelog-merge.test.ts` | parseChangelogGroups: extracts date groups with their entries from an existing changelog | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/check-doc-drift.every-gate.test.ts` | the command checks the directory tree, script names and cited paths in an isolated Git repository | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-doc-drift.test.ts` | One case: the live ARCHITECTURE.md names only existing paths. The fixture cases stay. | remove (case) | `check:doc-drift` | name `lib/nope.ts` inside the checked region of ARCHITECTURE.md; `pnpm check:doc-drift` fails |
 | `scripts/__tests__/check-gitleaks-fixture.test.ts` | interpretGitleaksRun (the gate cannot read clean unless gitleaks really scanned): a scanner that found the planted secret is the only accepted outcome | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-mutation-changed.test.ts` | inMutateSet glob matching: lets ** cross directories and * stay inside one | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-mutation-dry-run.test.ts` | dryRunVerdict: names every failing test and its message, and fails the check | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-mutation-kills.test.ts` | assessReport: passes when at least one covered mutant was killed | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-process-shim.test.ts` | check-process-shim.ts (the built client chunks read only env and emit from the process shim): passes every compiled form of an allowed read | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/check-ratchet.scratch-folder.test.ts` | the ratchet waits for Biome and removes its temporary folder when another count fails | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/check-staged.test.ts` | check:staged (the pre-commit lint reads only what the commit carries): passes when only an unstaged file in the tree is unformatted | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-cli.test.ts` | ci:full command line: is what the package script runs | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-linux-cli.test.ts` | ci:full --linux command line: lists no linux stage by default and declares one not-run entry that names the flag | keep | this test, run by `test:coverage` | not needed |
@@ -364,6 +367,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/mutation-changed-split.test.ts` | the cuts of a large file: lose and repeat no mutant of a large file | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/mutation-shard.test.ts` | assignShards: puts every file in exactly one shard | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/next-polyfill-patch.test.ts` | the pnpm patch that empties the Next.js polyfill bundles: is registered for the installed Next.js version | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/next-client-router.test.ts` | the replaced router modules are what the generator writes from the installed Next.js, and a module that throws has no live caller | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/next-client-router-sources.test.ts` | a replaced Next.js module whose source changed is read again before its fingerprint is updated | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/no-orphan-script-lib.test.ts` | scripts/lib has no orphan module: flags a module nothing references | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/og-image-record.test.ts` | social image record: public/og.png and the record of its inputs match what the generator would render | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/primitive-css-colocation.test.ts` | each stylesheet colocation: holds the base rules in its own stylesheet | keep | this test, run by `test:coverage` | not needed |

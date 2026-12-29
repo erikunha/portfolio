@@ -73,13 +73,15 @@ export type BudgetReservation =
   | ({ allowed: false; reason: BudgetRefusalReason } & BudgetReservationKeys);
 
 async function refundReservation(keys: string[], tokens: number): Promise<void> {
-  for (const key of keys) {
-    try {
-      await budgetStore.release(key, tokens);
-    } catch (refundErr) {
-      log.error('budget reservation refund-on-reject failed', { key, err: refundErr });
-    }
-  }
+  await Promise.all(
+    keys.map(async (key) => {
+      try {
+        await budgetStore.release(key, tokens);
+      } catch (refundErr) {
+        log.error('budget reservation refund-on-reject failed', { key, err: refundErr });
+      }
+    }),
+  );
 }
 
 export async function reserveBudget(maxOutputTokens: number): Promise<BudgetReservation> {
@@ -155,21 +157,23 @@ export async function settleBudget({
   const refund = reserved - actual;
   if (refund === 0) return;
   const keys = dailyKey === undefined ? [budgetKey] : [budgetKey, dailyKey];
-  for (const key of keys) {
-    if (refund < 0) {
-      try {
-        await budgetStore.chargeOverage(key, -refund);
-      } catch (err) {
-        log.error('budget settlement overage charge failed', { key, err });
+  await Promise.all(
+    keys.map(async (key) => {
+      if (refund < 0) {
+        try {
+          await budgetStore.chargeOverage(key, -refund);
+        } catch (err) {
+          log.error('budget settlement overage charge failed', { key, err });
+        }
+      } else {
+        try {
+          await budgetStore.release(key, refund);
+        } catch (err) {
+          log.error('budget settlement refund failed', { key, err });
+        }
       }
-    } else {
-      try {
-        await budgetStore.release(key, refund);
-      } catch (err) {
-        log.error('budget settlement refund failed', { key, err });
-      }
-    }
-  }
+    }),
+  );
 }
 
 export type AskReservation = {

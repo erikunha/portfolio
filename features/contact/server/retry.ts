@@ -56,16 +56,24 @@ function dropReason(failures: number, queuedAt: number, nowMs: number): DropReas
 
 const deadlineReached = (run: RetryRun) => run.now() - run.startedAt >= RETRY_START_DEADLINE_MS;
 
+function startRead<T>(read: () => Promise<T>): () => Promise<T> {
+  const pending = (async () => read())();
+  pending.catch(() => undefined);
+  return () => pending;
+}
+
 async function retryOne(run: RetryRun, msgId: string): Promise<Step> {
   const { deps, counts } = run;
   const queuedAt = await deps.getQueuedAt(msgId);
   if (queuedAt === null) return STEP.done;
-  const message = await deps.getMessage(msgId);
+  const readMessage = startRead(() => deps.getMessage(msgId));
+  const readFailures = startRead(() => deps.getFailures(msgId));
+  const message = await readMessage();
   if (!message) {
     if (await deps.dropOrphan(msgId, queuedAt)) recordDrop(run, msgId, DROP_REASON.expired);
     return STEP.done;
   }
-  const reason = dropReason(await deps.getFailures(msgId), queuedAt, run.now());
+  const reason = dropReason(await readFailures(), queuedAt, run.now());
   if (reason) {
     if (await deps.giveUp(msgId, queuedAt)) recordDrop(run, msgId, reason);
     return STEP.done;

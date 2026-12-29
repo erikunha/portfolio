@@ -1,7 +1,11 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { TEST_SOURCE } from './check-comments.ts';
+
+const runFile = promisify(execFile);
 
 const TOOL_ROOT = join(import.meta.dirname, '..', '..');
 const BIOME_BIN = join(TOOL_ROOT, 'node_modules', '.bin', 'biome');
@@ -15,7 +19,6 @@ const SCANNED_ROOTS = [
   'lib',
   'scripts',
 ];
-const TEST_SOURCE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$/;
 const COUNT_PREFIX = 'biome/';
 const BYTES_PER_KIB = 1024;
 const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
@@ -76,7 +79,7 @@ const fileOf = (diagnostic: Diagnostic): string => {
   return typeof path === 'string' ? path : (path.file ?? '');
 };
 
-export function biomeCounts(root: string): Record<string, number> {
+export async function biomeCounts(root: string): Promise<Record<string, number>> {
   const scratch = mkdtempSync(join(tmpdir(), 'biome-counts-'));
   try {
     writeFileSync(join(scratch, 'biome.json'), countingConfig(root));
@@ -84,7 +87,7 @@ export function biomeCounts(root: string): Record<string, number> {
     const only = COUNTED_RULES.map((rule) => `--only=${rule.group}/${rule.name}`);
     let stdout = '';
     try {
-      stdout = execFileSync(
+      ({ stdout } = await runFile(
         BIOME_BIN,
         [
           'lint',
@@ -98,9 +101,8 @@ export function biomeCounts(root: string): Record<string, number> {
           cwd: root,
           encoding: 'utf8',
           maxBuffer: OUTPUT_BUFFER,
-          stdio: ['ignore', 'pipe', 'ignore'],
         },
-      );
+      ));
     } catch (error) {
       stdout = String((error as { stdout?: string }).stdout ?? '');
     }

@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { askLogKey, persistAskInteraction } from '@/features/ask/server/interaction-log';
+import { ASK_MAX_QUESTION_CHARS } from '@/features/ask/wire/limits';
 import { MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
 import { withoutSecrets } from '@/lib/log/redact';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
@@ -75,6 +76,16 @@ describe('the ask log removes what the application logs remove', () => {
     ],
   ])('keeps its own placeholder for contact details in %s', async (text, cleaned) => {
     expect(await stored(text, 'ok')).toMatchObject({ question: cleaned });
+  });
+
+  it('caps the stored question after email redaction expands it', async () => {
+    const marker = '[redacted-email]';
+    const prefix = 'x'.repeat(ASK_MAX_QUESTION_CHARS - marker.length - 1);
+
+    const { question } = await stored(`${prefix} a@b.co for work?`, 'ok');
+
+    expect(question).toHaveLength(ASK_MAX_QUESTION_CHARS);
+    expect(question).toBe(`${prefix} ${marker}`);
   });
 
   it.each([

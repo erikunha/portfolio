@@ -471,7 +471,11 @@ function callsOrPasses(node: TypeScript.Node, readers: ReadonlySet<string>): boo
   return ts.forEachChild(node, (child) => callsOrPasses(child, readers) || undefined) ?? false;
 }
 
-export function readerAliasesIn(source: string, file = UNNAMED_SOURCE): string[] {
+export function readerAliasesIn(
+  source: string,
+  file = UNNAMED_SOURCE,
+  parsed?: TypeScript.SourceFile,
+): string[] {
   if (!source.includes(ASYNC_READ)) return [];
   const named: NamedValue[] = [];
   const visit = (node: TypeScript.Node): void => {
@@ -479,7 +483,7 @@ export function readerAliasesIn(source: string, file = UNNAMED_SOURCE): string[]
     if (found !== undefined) named.push(found);
     ts.forEachChild(node, visit);
   };
-  visit(parse(source, file));
+  visit(parsed ?? parse(source, file));
   const readers = new Set(named.filter(readsDirectly).map(({ name }) => name));
   let known: number;
   do {
@@ -491,16 +495,20 @@ export function readerAliasesIn(source: string, file = UNNAMED_SOURCE): string[]
   return [...readers];
 }
 
-function readHintFor(source: string, file: string): RegExp {
-  const aliases = readerAliasesIn(source, file);
+function readHintFor(source: string, file: string, parsed?: TypeScript.SourceFile): RegExp {
+  const aliases = readerAliasesIn(source, file, parsed);
   if (aliases.length === 0) return SOURCE_HINT;
   const alternation = aliases.map(escapeForRegExp).join('|');
   return new RegExp(`${SOURCE_HINT.source}|(?<![\\w$])(?:${alternation})\\(`);
 }
 
-function findSourceGrepViolations(source: string, file: string): Violation[] {
+function findSourceGrepViolations(
+  source: string,
+  file: string,
+  parsed?: TypeScript.SourceFile,
+): Violation[] {
   const lines = source.split('\n');
-  const sourceHint = readHintFor(source, file);
+  const sourceHint = readHintFor(source, file, parsed);
   const found: Violation[] = [];
   lines.forEach((line, i) => {
     if (!sourceHint.test(line)) return;
@@ -762,8 +770,10 @@ function createImportedHelperResolver(root: string) {
 export function scanRoot(root: string): ScanResult {
   const files = collectTestFiles(root).sort();
   const resolver = createImportedHelperResolver(root);
+  const parsedReaders = new Map<string, TypeScript.SourceFile>();
   const violations = files.flatMap((full) => {
     const module = resolver.testModuleOf(full);
+    if (module.sourceFile.text.includes(ASYNC_READ)) parsedReaders.set(full, module.sourceFile);
     return inspectSourceFile(
       module.sourceFile,
       relative(root, full),
@@ -771,9 +781,11 @@ export function scanRoot(root: string): ScanResult {
       module.functions,
     );
   });
-  const sourceGrep = collectTestCodeFiles(root).flatMap((full) =>
-    findSourceGrepViolations(readFileSync(full, 'utf8'), relative(root, full)),
-  );
+  const sourceGrep = collectTestCodeFiles(root).flatMap((full) => {
+    const parsed = parsedReaders.get(full);
+    const source = parsed?.text ?? readFileSync(full, 'utf8');
+    return findSourceGrepViolations(source, relative(root, full), parsed);
+  });
   return { files: files.length, violations: [...violations, ...sourceGrep] };
 }
 

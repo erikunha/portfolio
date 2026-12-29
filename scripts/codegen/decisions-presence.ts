@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { gitText, isAbsentCommit, showAtRef } from '../lib/git';
+import { GIT_MAX_BUFFER_BYTES, gitText, isAbsentCommit } from '../lib/git';
 import { ARCHIVE_DIR, ARCHIVE_FILE, anchorFor, parseArchive } from './decisions-archive';
 
 export const REMOVED_FILE = `${ARCHIVE_DIR}/removed.md`;
@@ -10,6 +11,9 @@ const DEFAULT_UPSTREAM = 'origin/main';
 const NO_COMMIT = /^0+$/;
 const LINE_BREAK = '\n';
 const SHORT_COMMIT_LENGTH = 8;
+const GIT_OK = 0;
+const NOT_FOUND = -1;
+const BLOB_HEADER = /^[0-9a-f]+ blob (\d+)$/;
 const SECTION_HEADING = /^## (.+)$/;
 const DATE_AND_SEPARATOR = /^- \*\*\d{4}-\d{2}-\d{2}(?:\*\*|[^*]*\*\*)(?:\s*[·:-]\s*|\s+)/;
 const BOLD_LEAD = /^\*\*(.+?)\*\*/;
@@ -90,17 +94,41 @@ function baseCommits(root: string, requested: string | undefined, warn: Warn): s
     .filter(Boolean);
 }
 
+function blobsAt(root: string, commit: string, paths: readonly string[]): string[] {
+  const result = spawnSync('git', ['cat-file', '--batch'], {
+    cwd: root,
+    input: paths.map((path) => `${commit}:${path}${LINE_BREAK}`).join(''),
+    maxBuffer: GIT_MAX_BUFFER_BYTES,
+  });
+  if (result.status !== GIT_OK) throw new Error(`git cat-file failed at ${commit}`);
+  let offset = 0;
+  return paths.map((path) => {
+    const headerEnd = result.stdout.indexOf(LINE_BREAK, offset);
+    const header = result.stdout.toString('utf8', offset, headerEnd);
+    const size = BLOB_HEADER.exec(header)?.[1];
+    if (headerEnd === NOT_FOUND || size === undefined) {
+      throw new Error(`${path} cannot be read at ${commit}`);
+    }
+    const start = headerEnd + LINE_BREAK.length;
+    offset = start + Number(size) + LINE_BREAK.length;
+    return result.stdout.toString('utf8', start, start + Number(size));
+  });
+}
+
 function archivesAt(root: string, commit: string): Archive[] {
   const listed = gitText(['ls-tree', '--name-only', commit, '--', `${ARCHIVE_DIR}/`], {
     cwd: root,
   });
-  return listed.split(LINE_BREAK).flatMap((path) => {
+  const found = listed.split(LINE_BREAK).flatMap((path) => {
     const month = ARCHIVE_FILE.exec(basename(path))?.[1];
-    if (month === undefined) return [];
-    const markdown = showAtRef(commit, path, { cwd: root });
-    if (markdown === null) throw new Error(`${path} cannot be read at ${commit}`);
-    return [{ month, markdown }];
+    return month === undefined ? [] : [{ month, path }];
   });
+  const paths = found.map(({ path }) => path);
+  const contents = blobsAt(root, commit, paths);
+  return found.map(({ month }, index) => ({
+    month,
+    markdown: contents[index] ?? '',
+  }));
 }
 
 function archivesOnDisk(root: string): Archive[] {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 
 const ALIAS_PREFIX = '@/';
@@ -31,7 +31,25 @@ const COMPILED_FROM: Readonly<Record<string, readonly string[]>> = {
 const toPosix = (path: string): string => path.split(sep).join(posix.sep);
 
 function isFile(path: string): boolean {
-  return existsSync(path) && statSync(path).isFile();
+  try {
+    return statSync(path, { throwIfNoEntry: false })?.isFile() === true;
+  } catch {
+    return false;
+  }
+}
+
+type FileCheck = (path: string) => boolean;
+
+function rememberingFileCheck(): FileCheck {
+  const known = new Map<string, boolean>();
+  return (path) => {
+    let found = known.get(path);
+    if (found === undefined) {
+      found = isFile(path);
+      known.set(path, found);
+    }
+    return found;
+  };
 }
 
 function namedPath(specifier: string, importer: string, root: string): string | null {
@@ -49,19 +67,25 @@ function candidatesFor(base: string): string[] {
   return [base, ...sources, ...RESOLVE_SUFFIXES.map((suffix) => `${base}${suffix}`)];
 }
 
-export function resolveSpecifier(specifier: string, importer: string, root: string): string | null {
+export function resolveSpecifier(
+  specifier: string,
+  importer: string,
+  root: string,
+  isFileAt: FileCheck = isFile,
+): string | null {
   const named = namedPath(specifier, importer, root);
   if (named === null) return null;
   const base = toPosix(relative(root, named));
   if (OUTSIDE_ROOT.test(base)) return null;
-  return candidatesFor(base).find((candidate) => isFile(join(root, candidate))) ?? null;
+  return candidatesFor(base).find((candidate) => isFileAt(join(root, candidate))) ?? null;
 }
 
 export function importClosure(roots: readonly string[], root: string): string[] {
   const seen = new Set<string>();
   const stack = roots.map(toPosix);
+  const isFileAt = rememberingFileCheck();
   for (const entry of stack) {
-    if (!isFile(join(root, entry))) {
+    if (!isFileAt(join(root, entry))) {
       throw new Error(`import closure root does not exist: ${entry}`);
     }
   }
@@ -72,7 +96,7 @@ export function importClosure(roots: readonly string[], root: string): string[] 
     if (!SOURCE_FILE.test(file)) continue;
     const source = readFileSync(join(root, file), 'utf8');
     for (const match of source.matchAll(IMPORT_SPECIFIER)) {
-      const resolved = resolveSpecifier(match[2] ?? '', file, root);
+      const resolved = resolveSpecifier(match[2] ?? '', file, root, isFileAt);
       if (resolved !== null) stack.push(resolved);
     }
   }

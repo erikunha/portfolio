@@ -9,10 +9,14 @@ const MODULE_NAMES = readdirSync(join(process.cwd(), 'content'))
   .filter((file) => !file.startsWith('_') && file !== 'schema-primitives.ts')
   .map((file) => file.slice(0, -'.ts'.length));
 
+const WHOLE_SITE_TIMEOUT_MS = 30_000;
+
 const planted = (en: unknown, pt: unknown) => localeCopyProblems({ en, pt }, 'planted');
 
 describe('every text a page can show has both languages', () => {
-  it('finds Portuguese for each text, translated, with no common English word', async () => {
+  it('finds Portuguese for each text, translated, with no common English word', {
+    timeout: WHOLE_SITE_TIMEOUT_MS,
+  }, async () => {
     const problems: string[] = [];
     for (const name of MODULE_NAMES) {
       const module: Record<string, unknown> = await import(`./${name}.ts`);

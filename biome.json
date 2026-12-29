@@ -90,12 +90,26 @@
           "level": "error",
           "options": {
             "paths": {
+              "next/link": {
+                "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+              },
+              "next/form": {
+                "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+              },
+              "next/navigation": {
+                "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+              },
               "next/image": {
                 "importNames": ["default"],
                 "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
               }
             },
             "patterns": [
+              {
+                "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+              },
               {
                 "group": ["../../**"],
                 "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
@@ -303,12 +317,26 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
                   }
                 },
                 "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   {
                     "group": ["@/app/**", "@/components/**"],
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
@@ -333,12 +361,26 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
                   }
                 },
                 "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   {
                     "group": ["@/app/**", "@/components/**"],
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
@@ -367,12 +409,26 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
                   }
                 },
                 "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   {
                     "group": ["@/**", "!@/content/**"],
                     "message": "content imports only content and zod."
@@ -403,12 +459,26 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
                   }
                 },
                 "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   {
                     "group": [
                       "@/**",
@@ -443,6 +513,16 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
@@ -457,6 +537,10 @@
                   }
                 },
                 "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   {
                     "group": ["../../**"],
                     "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
@@ -482,11 +566,27 @@
               "level": "error",
               "options": {
                 "paths": {
+                  "next/link": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/form": {
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
+                  "next/navigation": {
+                    "allowImportNames": ["notFound", "unstable_rethrow", "usePathname"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  },
                   "next/image": {
                     "importNames": ["default"],
                     "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
                   }
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["next/router", "next/*.js", "next/dist/client/**"],
+                    "message": "The browser build has no client router (patches/next): a link is a plain anchor and loads the document."
+                  }
+                ]
               }
             }
           }

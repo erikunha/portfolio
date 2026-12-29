@@ -8,15 +8,18 @@ const PERCENT = 100;
 export function PositionMeter() {
   useEffect(() => {
     let frame = 0;
+    let percent = 0;
     let last = -1;
     const written = new Set<HTMLElement>();
-    const apply = () => {
-      frame = 0;
+    const read = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      const percent =
+      percent =
         scrollable > 0
           ? Math.max(0, Math.min(PERCENT, Math.round((window.scrollY / scrollable) * PERCENT)))
           : 0;
+    };
+    const write = () => {
+      frame = 0;
       if (percent === last) return;
       last = percent;
       for (const target of document.querySelectorAll<HTMLElement>(POSITION_TARGETS)) {
@@ -25,9 +28,11 @@ export function PositionMeter() {
       }
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(apply);
+      read();
+      if (!frame && percent !== last) frame = requestAnimationFrame(write);
     };
-    apply();
+    read();
+    write();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     const resizeObserver =

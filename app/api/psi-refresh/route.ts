@@ -73,19 +73,20 @@ async function recordStreak([strategy, result]: StrategyResult): Promise<
 }
 
 async function recordStreaks(results: readonly StrategyResult[]): Promise<FailureStreak[]> {
-  const overThreshold: FailureStreak[] = [];
-  for (const entry of results) {
-    try {
-      const streak = await recordStreak(entry);
-      if (streak) overThreshold.push(streak);
-    } catch (counterErr) {
-      log.error(
-        'psi-refresh: consecutive-failure counter update failed for a strategy; that strategy skipped this run',
-        { strategy: entry[0], err: counterErr },
-      );
-    }
-  }
-  return overThreshold;
+  const streaks = await Promise.all(
+    results.map(async (entry) => {
+      try {
+        return await recordStreak(entry);
+      } catch (counterErr) {
+        log.error(
+          'psi-refresh: consecutive-failure counter update failed for a strategy; that strategy skipped this run',
+          { strategy: entry[0], err: counterErr },
+        );
+        return undefined;
+      }
+    }),
+  );
+  return streaks.filter((streak) => streak !== undefined);
 }
 
 async function sendStreakAlert(streaks: readonly FailureStreak[]): Promise<void> {

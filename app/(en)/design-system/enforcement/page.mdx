@@ -64,7 +64,7 @@ directories have no CSS Modules.
 | Static analysis (CI fails on a finding the baseline does not hold) | `pnpm lint:semgrep`, then `pnpm lint:semgrep:baseline` |
 | Secret scan | `pnpm gitleaks:staged` before commit; the `gitleaks` CI job |
 | Global chunk size (220KB gzip) | `pnpm bundle-check` |
-| Per-route first-load JS (165.4KB gzip) | `pnpm route-js-check` |
+| Per-route first-load JS (141.4KB gzip) | `pnpm route-js-check` |
 | Lighthouse (a11y = 100) | `pnpm lhci` · `pnpm lhci:mobile` |
 | CSS ownership (one owning stylesheet per selector, hero rules in `hero.css`) | `pnpm check:css-ownership` |
 | Shell DOM writes (the shell renders through React) | `pnpm check:shell-dom-writes` |

@@ -7,7 +7,12 @@ const PROCESS_POLYFILL = 'next/dist/build/polyfills/process';
 const RECORDED_FLAGS = {
   cacheComponents: true,
   partialPrefetching: false,
-  experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
+  experimental: {
+    agentFeedback: false,
+    turbopackMinifyBeforeChunking: false,
+    turbopackCjsTreeShaking: true,
+    turbopackCrossModuleConstants: true,
+  },
   trailingSlash: false,
   poweredByHeader: false,
 };

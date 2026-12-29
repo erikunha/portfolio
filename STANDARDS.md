@@ -60,8 +60,8 @@ The required `e2e-functional` job covers the full surface.
 ## 3. Performance
 
 **Rule.** LCP ≤ 1.8s desktop and ≤ 3.5s mobile, INP < 200ms, CLS < 0.05.
-Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 165.4KB total.
-The app-owned part (total minus the 132.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant.
+Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 141.4KB total.
+The app-owned part (total minus the 108.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant.
 A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a decision log entry.
 Same-origin page links prerender through the `Speculation-Rules` header, and Vercel Analytics, the hero boot, the typers and the footer counters start on activation through `lib/dom/prerender.client.ts`.
 

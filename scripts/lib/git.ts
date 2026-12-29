@@ -6,7 +6,7 @@ const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
 const GIT_MAX_BUFFER_MIB = 256;
 export const GIT_MAX_BUFFER_BYTES = GIT_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const GIT_OK = 0;
-const LINE_BREAK = '\n';
+const NUL = '\0';
 const FULL_COMMIT_NAME = /^[0-9a-f]{40}$/;
 
 export interface GitOptions {
@@ -45,8 +45,10 @@ export function isAbsentCommit(ref: string, opts: GitOptions = {}): boolean {
 }
 
 export function trackedFiles(pathspecs: string[] = [], opts: GitOptions = {}): string[] {
-  const args = pathspecs.length > 0 ? ['ls-files', '--', ...pathspecs] : ['ls-files'];
-  return gitText(args, opts).split(LINE_BREAK).filter(Boolean);
+  const args = pathspecs.length > 0 ? ['ls-files', '-z', '--', ...pathspecs] : ['ls-files', '-z'];
+  return gitText(args, { ...opts, trim: false })
+    .split(NUL)
+    .filter(Boolean);
 }
 
 export function showAtRef(ref: string, path: string, opts: GitOptions = {}): string | null {

@@ -29,7 +29,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 | LCP                                              | ≤ 1.8s desktop, ≤ 3.5s mobile |
 | INP (browser-test target, not an LHCI assertion) | < 200ms                       |
 | CLS                                              | < 0.05                        |
-| JS gzipped (per route, first-load total)         | < 165.4KB                     |
+| JS gzipped (per route, first-load total)         | < 141.4KB                     |
 | Lighthouse Performance                           | ≥ 95 desktop, ≥ 90 mobile     |
 | Lighthouse Accessibility                         | = 100                         |
 | Lighthouse Best Practices                        | ≥ 95                          |
@@ -177,7 +177,7 @@ Vercel Analytics (no pageview for a page nobody opened), the hero boot, the type
 
 ### Performance budgets in code
 
-- `pnpm route-js-check` fails a route above **165.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **132.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
+- `pnpm route-js-check` fails a route above **141.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **108.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
 - `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page does not ship in exactly one chunk.
 - `instrumentation-client.ts` imports the global error page. Every route already downloads it, and the import puts it in the startup code that every later chunk reuses. Without it, the separate root that Next builds for `global-error.tsx`, and the lazy chunks, each carry their own copy of its modules.
 - `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.

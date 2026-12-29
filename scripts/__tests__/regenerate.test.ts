@@ -19,6 +19,7 @@ const { scripts } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'),
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const ASSET_GENERATORS = ['generate:og', 'generate:icons'];
 const CODEGEN = /scripts\/(?:codegen|baseline)\/(?!regenerate|capture|compare|classify)/;
+const FRAMEWORK_GENERATORS = ['next:client-router'];
 const names = DERIVED_STEPS.map(({ command }) => command.split(' ')[0] ?? '');
 
 describe('pnpm regenerate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
@@ -27,6 +28,7 @@ describe('pnpm regenerate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       (name) =>
         !name.startsWith('check:') &&
         !ASSET_GENERATORS.includes(name) &&
+        !FRAMEWORK_GENERATORS.includes(name) &&
         CODEGEN.test(scripts[name] ?? ''),
     );
     expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
@@ -76,7 +78,7 @@ describe('pnpm regenerate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       ...names,
       ...MANUAL_REFRESH.map((line) => /`pnpm ([a-z0-9:-]+)/.exec(line)?.[1]),
     ];
-    expect(covered).toEqual(expect.arrayContaining(ASSET_GENERATORS));
+    expect(covered).toEqual(expect.arrayContaining([...ASSET_GENERATORS, ...FRAMEWORK_GENERATORS]));
   });
 
   it('names what it leaves to a decision or a build, with the command for each', () => {

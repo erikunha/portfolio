@@ -176,6 +176,9 @@ function sharedStart(first: string, second: string): string {
 }
 
 function cleanedModelQuestion(question: string): string {
+  if (question.length <= ASK_MAX_QUESTION_CHARS) {
+    return cleanedVisitorText(question).slice(0, ASK_MAX_QUESTION_CHARS);
+  }
   const seen = cleanedVisitorText(question.slice(0, ASK_MAX_QUESTION_CHARS));
   const whole = cleanedVisitorText(question);
   const shared = sharedStart(seen, whole);

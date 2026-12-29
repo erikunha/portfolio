@@ -1,8 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isMain } from '../lib/is-main.ts';
 
 const ROOT_ARG_INDEX = 2;
+const SUCCESS_EXIT_CODE = 0;
 const FAILURE_EXIT_CODE = 1;
 const GIT_NOTHING_IGNORED = 1;
 const IGNORE_FIELDS = 4;
@@ -44,9 +46,7 @@ interface Citation {
   path: string;
 }
 
-const root = resolve(process.argv[ROOT_ARG_INDEX] ?? process.cwd());
-
-function livingDocs(): string[] {
+function livingDocs(root: string): string[] {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
     cwd: root,
     encoding: 'utf8',
@@ -59,7 +59,7 @@ function livingDocs(): string[] {
     );
 }
 
-function citations(file: string): Citation[] {
+function citations(root: string, file: string): Citation[] {
   let fenced = false;
   return readFileSync(join(root, file), 'utf8')
     .split('\n')
@@ -77,10 +77,10 @@ function citations(file: string): Citation[] {
     });
 }
 
-const exists = (path: string): boolean =>
+const exists = (root: string, path: string): boolean =>
   OMITTED_EXTENSIONS.some((extension) => existsSync(join(root, `${path}${extension}`)));
 
-function ignoredByTheRepository(paths: string[]): Set<string> {
+function ignoredByTheRepository(root: string, paths: string[]): Set<string> | undefined {
   const result = spawnSync(
     'git',
     ['-c', 'core.excludesFile=/dev/null', 'check-ignore', '--verbose', '-z', '--stdin'],
@@ -88,7 +88,7 @@ function ignoredByTheRepository(paths: string[]): Set<string> {
   );
   if (result.status !== 0 && result.status !== GIT_NOTHING_IGNORED) {
     console.error(`✗ doc-paths: git check-ignore failed: ${result.stderr}`);
-    process.exit(FAILURE_EXIT_CODE);
+    return undefined;
   }
   const fields = result.stdout.split('\0');
   const ignored = new Set<string>();
@@ -99,20 +99,29 @@ function ignoredByTheRepository(paths: string[]): Set<string> {
   return ignored;
 }
 
-const cited = livingDocs().flatMap(citations);
-const absent = cited.filter(({ path }) => !exists(path));
-const ignored = ignoredByTheRepository(absent.map(({ path }) => path));
-const misses = absent.filter(({ path }) => !ignored.has(path));
+export function checkDocPaths(rootArgument: string | undefined): number {
+  const root = resolve(rootArgument ?? process.cwd());
+  const cited = livingDocs(root).flatMap((file) => citations(root, file));
+  const absent = cited.filter(({ path }) => !exists(root, path));
+  const ignored = ignoredByTheRepository(
+    root,
+    absent.map(({ path }) => path),
+  );
+  if (ignored === undefined) return FAILURE_EXIT_CODE;
+  const misses = absent.filter(({ path }) => !ignored.has(path));
 
-if (cited.length === 0) {
-  console.error('✗ doc-paths: 0 paths checked. A gate that reads nothing proves nothing.');
-  process.exit(FAILURE_EXIT_CODE);
+  if (cited.length === 0) {
+    console.error('✗ doc-paths: 0 paths checked. A gate that reads nothing proves nothing.');
+    return FAILURE_EXIT_CODE;
+  }
+  if (misses.length === 0) {
+    console.log(`✓ doc-paths: ${cited.length} paths checked, 0 missing`);
+    return SUCCESS_EXIT_CODE;
+  }
+  console.error(`✗ doc-paths: ${cited.length} paths checked, ${misses.length} missing:`);
+  for (const { file, line, path } of misses) console.error(`  ${file}:${line}: ${path}`);
+  console.error('  Cite the path as it is now, or drop the claim.');
+  return FAILURE_EXIT_CODE;
 }
-if (misses.length === 0) {
-  console.log(`✓ doc-paths: ${cited.length} paths checked, 0 missing`);
-  process.exit(0);
-}
-console.error(`✗ doc-paths: ${cited.length} paths checked, ${misses.length} missing:`);
-for (const { file, line, path } of misses) console.error(`  ${file}:${line}: ${path}`);
-console.error('  Cite the path as it is now, or drop the claim.');
-process.exit(FAILURE_EXIT_CODE);
+
+if (isMain(import.meta.url)) process.exit(checkDocPaths(process.argv[ROOT_ARG_INDEX]));

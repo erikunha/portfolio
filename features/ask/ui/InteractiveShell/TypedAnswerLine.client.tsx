@@ -29,9 +29,14 @@ export function TypedAnswerLine({ answer, ui, onGrow }: TypedAnswerLineProps) {
     const decodingTail = document.createElement('span');
     body.replaceChildren(resolved, decodingTail);
     let drawn = 0;
+    let drawnTail = '';
     return answer.watch(({ text, decoding }) => {
       resolved.appendData(text.slice(resolved.length));
-      decodingTail.replaceChildren(...decoding.map(drawLetter));
+      const tail = decoding.map(({ letter, glyph }) => letter + glyph).join();
+      if (tail !== drawnTail) {
+        drawnTail = tail;
+        decodingTail.replaceChildren(...decoding.map(drawLetter));
+      }
       const length = text.length + decoding.length;
       if (length === drawn) return;
       drawn = length;

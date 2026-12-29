@@ -26,10 +26,10 @@ function track(): void {
   execFileSync('git', ['add', '-A'], { cwd: root });
 }
 
-function run(): { code: number; lines: string[] } {
+async function run(): Promise<{ code: number; lines: string[] }> {
   track();
   const lines: string[] = [];
-  const code = checkRatchet(root, (line) => lines.push(line));
+  const code = await checkRatchet(root, (line) => lines.push(line));
   return { code, lines };
 }
 
@@ -47,61 +47,61 @@ afterEach(() => {
 });
 
 describe('check:ratchet', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  it('passes when every measured count equals its committed count', () => {
-    commit(measureCounts(root));
-    const { code, lines } = run();
+  it('passes when every measured count equals its committed count', async () => {
+    commit(await measureCounts(root));
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.OK);
     expect(lines).toContain('boundaries/kernel-up: 1');
     expect(lines).toContain(`gate-fixture-gaps: ${fixtureGaps()}`);
   });
 
-  it('fails a seeded fireEvent import in a unit test', () => {
-    commit(measureCounts(root));
+  it('fails a seeded fireEvent import in a unit test', async () => {
+    commit(await measureCounts(root));
     write(
       'lib/press.test.ts',
       `import { ${FIRE_EVENT} } from '@testing-library/react';\nexport const press = ${FIRE_EVENT};\n`,
     );
     track();
-    const { code, lines } = run();
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.FAILED);
     expect(lines.join('\n')).toContain('unit/fireevent-files');
   });
 
-  it('fails a seeded unnamed number in production code and ignores one in a test', () => {
-    commit(measureCounts(root));
+  it('fails a seeded unnamed number in production code and ignores one in a test', async () => {
+    commit(await measureCounts(root));
     write('lib/area.ts', 'export const area = (r: number): number => r * r * 3.14159;\n');
     write('lib/area.test.ts', 'export const sample = 2.71828 * 2;\n');
-    const { code, lines } = run();
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.FAILED);
     expect(lines).toContain(
       'ratchet: biome/noMagicNumbers: 1 is above the committed 0; a count may only fall',
     );
   });
 
-  it('fails a seeded prose comment in a test file above the committed count', () => {
+  it('fails a seeded prose comment in a test file above the committed count', async () => {
     write('lib/b.test.ts', "import { it } from 'vitest';\nit('x', () => undefined);\n");
-    commit(measureCounts(root));
+    commit(await measureCounts(root));
     write('lib/b.test.ts', "import { it } from 'vitest';\n// a note\nit('x', () => undefined);\n");
-    const { code, lines } = run();
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.FAILED);
     expect(lines).toContain(
       'ratchet: comments/tests: 1 is above the committed 0; a count may only fall',
     );
   });
 
-  it('fails a seeded boundary edge above the committed count', () => {
-    commit(measureCounts(root));
+  it('fails a seeded boundary edge above the committed count', async () => {
+    commit(await measureCounts(root));
     write('lib/second.ts', "import { b } from '@/components/b';\nexport const c = b;\n");
-    const { code, lines } = run();
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.FAILED);
     expect(lines).toContain(
       'ratchet: boundaries/kernel-up: 2 is above the committed 1; a count may only fall',
     );
   });
 
-  it('fails until a count that fell is lowered in the committed file', () => {
-    commit({ ...measureCounts(root), 'boundaries/kernel-up': 3 });
-    const { code, lines } = run();
+  it('fails until a count that fell is lowered in the committed file', async () => {
+    commit({ ...(await measureCounts(root)), 'boundaries/kernel-up': 3 });
+    const { code, lines } = await run();
     expect(code).toBe(EXIT.FAILED);
     expect(lines).toContain(
       'ratchet: boundaries/kernel-up: 1 is below the committed 3; lower it to 1',
@@ -112,8 +112,8 @@ describe('check:ratchet', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
 describe('the command check:ratchet runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const check = () => runGate('check:ratchet', { cwd: root });
 
-  it('exits 1 on a count that rose above the committed one, and 0 on a held one', () => {
-    commit(measureCounts(root));
+  it('exits 1 on a count that rose above the committed one, and 0 on a held one', async () => {
+    commit(await measureCounts(root));
     track();
     expect(check().status).toBe(0);
 

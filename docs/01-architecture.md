@@ -118,7 +118,12 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 - **Type check:** `pnpm typecheck` runs `tsc` from TypeScript 7. The gates that parse source use the compiler API of `@typescript/typescript6`.
 - **Install-time patch:** `patches/next@<version>.patch` (registered under `patchedDependencies` in `pnpm-workspace.yaml`) replaces Next's two legacy polyfill bundles with a one-line comment on every install.
   The `browserslist` floor (Chrome 93, Safari 15.4) never needs them.
-  `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next.
+  The same patch gives the browser build a small client router: the `browser` field of Next's `package.json` points ten router modules at `dist/client/lean/`, and the server build keeps the originals.
+  Links between pages load documents. When a section is on the current page, `jump` can scroll to it and update the address with `history.replaceState`.
+  The browser router supports hydration, address changes and Back and Forward within a page. [ADR 0031](adr/0031-browser-router.md) records the trade-offs.
+  A router navigation loads the document, a router refresh does nothing, an edit under `pnpm dev` reloads the page, and a server action throws. Biome refuses `next/link`, `next/form`, `next/router` and every name of `next/navigation` except `usePathname`, `notFound` and `unstable_rethrow`.
+  `lib/errors/retry-failed-page.ts` owns the retry of the error screens: a server error loads the address again, and a browser error renders again in place and loads the address when the same failure comes back, as it does after a cut connection.
+  `scripts/__tests__/next-polyfill-patch.test.ts` and `scripts/__tests__/next-client-router.test.ts` fail when the patch no longer matches the installed Next.
   `prepare` installs the Husky hooks and skips CI and Vercel.
 - **Install-time patch for field metrics:** `patches/web-vitals@<version>.patch` changes `dist/web-vitals.attribution.js`, the build behind the `web-vitals/attribution` import the app uses.
   `onLCP` reads the paint entries still queued on its observer before it disconnects, and `onINP` processes the entries waiting for idle before it reports a hidden page.
@@ -310,8 +315,8 @@ First the preflight chain - everything that has to pass before the model is call
 ```mermaid
 sequenceDiagram
     participant U as InteractiveShell
-    participant R as /api/ask (preflight, stream)
-    participant RL as lib/rate-limit
+    participant R as /api/ask
+    participant RL as Rate limit
 
     U->>R: POST /api/ask { question, conversationId }
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
@@ -329,10 +334,10 @@ Then the dedup check, the budget reservation and the sentinel:
 ```mermaid
 sequenceDiagram
     participant U as InteractiveShell
-    participant R as /api/ask (preflight, stream)
-    participant D as features/ask/server/dedup
-    participant B as features/ask/server/budget
-    participant H as features/ask/server/conversation-history
+    participant R as /api/ask
+    participant D as dedup
+    participant B as budget
+    participant H as History
 
     R->>H: readHistory(conversationId), in parallel, 500ms
     R->>D: checkIdenticalQuestion (60s dedup, 429)
@@ -348,9 +353,9 @@ Then the model call and the streaming loop, with the egress guard on every delta
 ```mermaid
 sequenceDiagram
     participant U as InteractiveShell
-    participant R as /api/ask (preflight, stream)
-    participant G as features/ask/server/output-guard (Layer 1)
-    participant AI as Vercel AI Gateway (Haiku)
+    participant R as /api/ask
+    participant G as Output guard
+    participant AI as AI Gateway
 
     R->>AI: streamText(ASK_MODEL, cached system instructions, earlier turns, new question)
     loop each delta (raced vs 12s stall limit)
@@ -376,7 +381,7 @@ And finally the client-side rendering and the server-side settlement:
 ```mermaid
 sequenceDiagram
     participant U as InteractiveShell
-    participant R as /api/ask (preflight, stream)
+    participant R as /api/ask
     participant KV as Upstash Redis
 
     U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
@@ -415,8 +420,8 @@ First the intake: the cross-site check, the rate limit, the content type, the bo
 
 ```mermaid
 sequenceDiagram
-    participant F as ContactForm (client)
-    participant H as defineHandler (lib/server/route.ts)
+    participant F as ContactForm
+    participant H as defineHandler
 
     F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
@@ -434,8 +439,8 @@ Then the durability-first write and the delivery attempt:
 
 ```mermaid
 sequenceDiagram
-    participant F as ContactForm (client)
-    participant H as defineHandler (lib/server/route.ts)
+    participant F as ContactForm
+    participant H as defineHandler
     participant KV as Upstash Redis
     participant RS as Resend
 
@@ -459,8 +464,8 @@ And the other branch of the delivery attempt - the send did not succeed, so the 
 
 ```mermaid
 sequenceDiagram
-    participant F as ContactForm (client)
-    participant H as defineHandler (lib/server/route.ts)
+    participant F as ContactForm
+    participant H as defineHandler
     participant KV as Upstash Redis
 
     Note over H,KV: all queue steps share a 3s deadline

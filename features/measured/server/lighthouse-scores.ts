@@ -233,8 +233,7 @@ async function persistRefreshed(
       log.error('Redis cache set failed during refresh', { err, strategy });
       throw err;
     });
-  await writeLastGood(strategy, scores);
-  await writeMetrics(strategy, metrics);
+  await Promise.all([writeLastGood(strategy, scores), writeMetrics(strategy, metrics)]);
 }
 
 function persistAfterResponse(strategy: Strategy, { scores, metrics }: FetchedScores): void {

@@ -89,7 +89,12 @@ const nextConfig: NextConfig = {
   pageExtensions: ['ts', 'tsx', 'mdx'],
   cacheComponents: true,
   partialPrefetching: false,
-  experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
+  experimental: {
+    agentFeedback: false,
+    turbopackMinifyBeforeChunking: false,
+    turbopackCjsTreeShaking: true,
+    turbopackCrossModuleConstants: true,
+  },
   turbopack: {
     resolveAlias: {
       'next/dist/build/polyfills/process': { browser: './lib/dom/process-shim.cjs' },
