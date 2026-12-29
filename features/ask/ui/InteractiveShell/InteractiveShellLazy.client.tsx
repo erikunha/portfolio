@@ -6,6 +6,7 @@ import type { ShellUi } from '@/content/shell-ui';
 import type { TerminalChrome } from '@/content/shell-ui.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import { ShellEmail } from './ShellEmail';
+import { prefetchShellAnswers } from './shell-answers.client';
 import { runWhenIdle } from './when-idle.client';
 
 export type InteractiveShellProps = {
@@ -22,15 +23,7 @@ const ShellComponent = lazy(() =>
 );
 
 export function InteractiveShellLazy({ loadingLabel, ...props }: InteractiveShellProps) {
-  useEffect(
-    () =>
-      runWhenIdle(() =>
-        import('./shell-answers.client').then(({ prefetchShellAnswers }) =>
-          prefetchShellAnswers(props.locale),
-        ),
-      ),
-    [props.locale],
-  );
+  useEffect(() => runWhenIdle(async () => prefetchShellAnswers(props.locale)), [props.locale]);
 
   return (
     <>
