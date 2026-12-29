@@ -57,7 +57,7 @@ type FrameGate = 'motion' | 'visible' | 'calm';
 type Sample = { ts: number; delta: number };
 
 function quantile(samples: Sample[], q: number): number {
-  const sorted = samples.map((s) => s.delta).sort((a, b) => a - b);
+  const sorted = new Float64Array(samples.map((s) => s.delta)).sort();
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
 }
 

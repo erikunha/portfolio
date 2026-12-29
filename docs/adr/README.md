@@ -35,3 +35,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0028](./0028-module-boundaries.md) | Features never import app, and client files never reach server folders | Accepted |
 | [0029](./0029-retire-baseline-compare.md) | The baseline compare tool is retired | Accepted |
 | [0030](./0030-test-removal-rule.md) | A test assertion is removed only under a written rule | Accepted |
+| [0031](./0031-browser-router.md) | Only the browser build uses the smaller Next.js router | Accepted |

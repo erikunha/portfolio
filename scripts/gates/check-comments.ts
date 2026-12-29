@@ -1,14 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type TypeScript from '@typescript/typescript6';
+import { trackedFiles } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
-
-const BYTES_PER_KIB = 1024;
-const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
-const GIT_BUFFER_MIB = 64;
-const GIT_BUFFER = GIT_BUFFER_MIB * BYTES_PER_MIB;
 
 const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
 
@@ -67,7 +62,7 @@ export const readProseComments = (root: string, file: string): ProseComment[] =>
   proseComments(file, readFileSync(join(root, file), 'utf8'));
 
 const SCRIPT_SOURCE = /\.[cm]?[jt]sx?$/;
-const TEST_SOURCE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$/;
+export const TEST_SOURCE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$/;
 const GENERATED: ReadonlySet<string> = new Set(['next-env.d.ts']);
 
 export const isTestSource = (file: string): boolean => TEST_SOURCE.test(file);
@@ -82,21 +77,15 @@ export function scannedSources(tracked: readonly string[]): { source: string[]; 
 
 const EXIT = { OK: 0, FAILED: 1 } as const;
 
-function trackedFiles(root: string): string[] {
-  return execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: GIT_BUFFER })
-    .split('\n')
-    .filter((file) => file !== '');
-}
-
 export function countTestComments(root: string): number {
-  return scannedSources(trackedFiles(root)).tests.reduce(
+  return scannedSources(trackedFiles([], { cwd: root })).tests.reduce(
     (sum, file) => sum + readProseComments(root, file).length,
     0,
   );
 }
 
 export function checkComments(root: string, write: (line: string) => void): number {
-  const { source } = scannedSources(trackedFiles(root));
+  const { source } = scannedSources(trackedFiles([], { cwd: root }));
   const found = source.flatMap((file) => readProseComments(root, file));
   for (const comment of found) write(`${comment.file}:${comment.line} ${comment.text}`);
   write(`comments: ${source.length} source files scanned, ${found.length} prose comments`);

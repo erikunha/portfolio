@@ -12,6 +12,7 @@ import {
 } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
 import { readText } from '@/lib/errors/read-thrown';
+import { useRetryFailedPage } from '@/lib/errors/retry-failed-page';
 
 function unmarkAddress() {
   const { pathname, search, hash } = window.location;
@@ -42,11 +43,12 @@ export function RouteErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
   useErrorReport('[RouteError]', error);
   useMarkedFailedAddress();
+  const retryPage = useRetryFailedPage(error, retry);
 
   return (
     <SiteShell locale={locale}>
       <ServerErrorMain
-        retry={retry}
+        retry={retryPage}
         content={serverErrorContent[locale]}
         digest={readText(error, 'digest')}
       />

@@ -10,7 +10,7 @@
 | INP, p98 per control (lab guard in `tests/inp`, not LHCI) | < 200ms   | < 200ms   |
 | CLS                                                      | < 0.05    | < 0.05    |
 | TBT                                                      | < 200ms   | < 400ms   |
-| JS gzipped / route, first-load total                     | ≤ 165.4KB | ≤ 165.4KB |
+| JS gzipped / route, first-load total                     | ≤ 141.4KB | ≤ 141.4KB |
 | JS gzipped, app-owned allowance (reported, not asserted) | ≤ 32.8KB  | ≤ 32.8KB  |
 | Lighthouse Perf                                          | ≥ 95      | ≥ 90      |
 | Lighthouse A11y                                          | = 100     | = 100     |
@@ -18,10 +18,10 @@
 | Lighthouse SEO                                           | = 100     | = 100     |
 
 See `lighthouserc.json` + `.mobile.json`, `scripts/gates/check-route-js.ts`, and `scripts/gates/check-bundle-size.ts` for enforcement.
-The app-owned row reports total JS minus the measured 132.6KB framework floor.
+The app-owned row reports total JS minus the measured 108.6KB framework floor.
 The script stores that floor as a constant and rejects a lightest route more than 2KB below it.
 Re-measure the baseline when framework changes make it stale.
-The 165.4KB total preserves 32.8KB of app-owned allowance.
+The 141.4KB total preserves 32.8KB of app-owned allowance.
 `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding), caps the sum at 220KB (225,280 B) and cannot detect per-route regressions.
 It also fails when the global error page does not ship in exactly one chunk.
 Several chunks usually mean that `instrumentation-client.ts` no longer imports the page, and the shared modules are copied again.
@@ -45,7 +45,7 @@ A path computed at run time can make Next trace the whole source tree.
 | Gate                        | Measures                                                  | Limit                                      | Protects against                                                         | Does not see            |
 | --------------------------- | --------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------- |
 | `pnpm bundle-check`         | gzip sum of all client chunks, largest server trace       | 220KB, 6 MB                                | total growth: dead code, duplicate copies, on demand code, function size | who downloads each byte |
-| `pnpm route-js-check`       | first-load JavaScript of each route                       | 165.4KB                                    | what a visitor downloads on arrival                                      | code loaded later       |
+| `pnpm route-js-check`       | first-load JavaScript of each route                       | 141.4KB                                    | what a visitor downloads on arrival                                      | code loaded later       |
 | `pnpm gates:critical-bytes` | network round trips for the document and blocking CSS     | `scripts/gates/critical-bytes.budget.json` | a slower first paint on mobile                                           | JavaScript              |
 | `pnpm gates:flight-payload` | brotli size of the React payload inlined in `/` and `/pt` | `scripts/gates/flight-payload.budget.json` | a heavier HTML document and more hydration work                          | client chunks           |
 

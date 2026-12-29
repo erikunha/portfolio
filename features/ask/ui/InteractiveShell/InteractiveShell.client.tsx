@@ -7,6 +7,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -391,6 +392,27 @@ export function InteractiveShell({
     prompt.focus();
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the callbacks reach state only through refs, setters and dispatch, so the ones of an earlier render act the same, and typing must not rebuild the lines
+  const transcript = useMemo(
+    () =>
+      history.map((line) => (
+        <ShellLine
+          key={line.id}
+          line={line}
+          held={stream.typedFrom !== null && line.id >= stream.typedFrom}
+          ui={ui}
+          states={states}
+          isMobile={isMobile}
+          announce={announce}
+          onReady={line === newestLimit ? announce : undefined}
+          onRetry={runCommand}
+          busy={stream.busy}
+          onConversationForgotten={onConversationForgotten}
+        />
+      )),
+    [history, stream.typedFrom, stream.busy, isMobile, ui],
+  );
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape bubbles from the focusable controls inside; the wrapper has no role, and scoping the stop key here keeps it out of a global keydown listener
     <div
@@ -423,21 +445,7 @@ export function InteractiveShell({
             // biome-ignore lint/a11y/noNoninteractiveTabindex: the vertically scrollable log must be keyboard-focusable so arrow keys can scroll it (WCAG 2.1.1, axe scrollable-region-focusable)
             tabIndex={0}
           >
-            {history.map((line) => (
-              <ShellLine
-                key={line.id}
-                line={line}
-                held={stream.typedFrom !== null && line.id >= stream.typedFrom}
-                ui={ui}
-                states={states}
-                isMobile={isMobile}
-                announce={announce}
-                onReady={line === newestLimit ? announce : undefined}
-                onRetry={runCommand}
-                busy={stream.busy}
-                onConversationForgotten={onConversationForgotten}
-              />
-            ))}
+            {transcript}
             {stream.typedFrom === null ? null : (
               <TypedAnswerLine answer={stream.answer} ui={ui} onGrow={feed.keepEndInView} />
             )}

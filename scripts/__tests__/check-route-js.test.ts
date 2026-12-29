@@ -70,18 +70,18 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   });
 
   it('passes a single route whose app-owned JS is inside the budget', () => {
-    const framework = writeChunk('framework.js', 132);
+    const framework = writeChunk('framework.js', 110);
     const app = writeChunk('app.js', 10);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, app] }]);
     const res = run();
     expect(res.stderr).toBe('');
     expect(res.status).toBe(0);
-    expect(res.stdout).toContain('132.6 KB gzipped');
-    expect(res.stdout).toContain('under 165.4 KB total (32.8 KB of app-owned headroom');
+    expect(res.stdout).toContain('108.6 KB gzipped');
+    expect(res.stdout).toContain('under 141.4 KB total (32.8 KB of app-owned headroom');
   });
 
   it('passes a light route and fails a heavy one through the gate command', () => {
-    const framework = writeChunk('framework.js', 132);
+    const framework = writeChunk('framework.js', 110);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, writeChunk('app.js', 10)] }]);
     expect(runGate('route-js-check', { cwd: dir }).status).toBe(0);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, writeChunk('heavy.js', 50)] }]);
@@ -91,7 +91,7 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   });
 
   it('fails a SINGLE route that busts the budget: the intersection definition reported 0.0 KB and OK here', () => {
-    const framework = writeChunk('framework.js', 132);
+    const framework = writeChunk('framework.js', 110);
     const island = writeChunk('island.js', 50);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, island] }]);
     const res = run();
@@ -99,7 +99,7 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       res.status,
       'with one route, defining framework as "chunks every route shares" makes the whole bundle framework, app-owned computes to 0, and the gate prints OK over an unmeasured budget. The floor must be a measured constant, not an intersection of sibling routes.',
     ).not.toBe(0);
-    expect(res.stderr).toMatch(/over the 165\.4 KB budget/i);
+    expect(res.stderr).toMatch(/over the 141\.4 KB budget/i);
     expect(
       res.stderr,
       'a failure must name the app-owned share, since that is the part the reader can act on',
@@ -107,7 +107,7 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   });
 
   it('counts a chunk shared by EVERY route as app-owned, not framework', () => {
-    const framework = writeChunk('framework.js', 132);
+    const framework = writeChunk('framework.js', 110);
     const layoutIsland = writeChunk('layout-island.js', 50);
     writeManifest([
       { route: '/', firstLoadChunkPaths: [framework, layoutIsland] },
@@ -118,41 +118,41 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       res.status,
       'a client island moved into the root shell lands on every route. Classifying "on every route" as framework would exempt it from the budget, the exact code the budget exists to constrain.',
     ).not.toBe(0);
-    expect(res.stderr).toMatch(/over the 165\.4 KB budget/i);
+    expect(res.stderr).toMatch(/over the 141\.4 KB budget/i);
   });
 
-  it('fails a route in the 165.4-174.9 KB band, where the retired app-owned threshold would not have fired', () => {
-    const framework = writeChunk('framework.js', 132);
-    const app = writeChunk('app.js', 37);
+  it('fails a route in the 141.4-151.6 KB band, where the retired app-owned threshold would not have fired', () => {
+    const framework = writeChunk('framework.js', 110);
+    const app = writeChunk('app.js', 33);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, app] }]);
     const res = run();
     expect(
       res.status,
-      'The chunk writer rounds to 4 KB blocks, so nominal 132+37 measures about 172.1 KB total and 40.2 KB app-owned. This exceeds 165.4 KB while staying below both 175 KB and the retired 43 KB app-owned threshold.',
+      'The chunk writer rounds to 4 KB blocks, so nominal 110+33 measures about 148 KB total and 40 KB app-owned. This exceeds 141.4 KB while staying below the retired 43 KB app-owned threshold.',
     ).not.toBe(0);
-    expect(res.stderr).toMatch(/over the 165\.4 KB budget/i);
+    expect(res.stderr).toMatch(/over the 141\.4 KB budget/i);
   });
 
   it('fails loudly when the framework-floor constant is stale rather than inflating app-owned', () => {
-    const tiny = writeChunk('tiny.js', 128);
+    const tiny = writeChunk('tiny.js', 104);
     writeManifest([{ route: '/', firstLoadChunkPaths: [tiny] }]);
     const res = run();
     expect(res.status).not.toBe(0);
     expect(res.stderr).toMatch(/stale/i);
-    expect(res.stderr).toContain('below the 132.6 KB framework floor');
+    expect(res.stderr).toContain('below the 108.6 KB framework floor');
     expect(
       res.stderr,
-      'The stale-floor message must quote the derived headroom (165.4 - 132.6 = 32.8).',
+      'The stale-floor message must quote the derived headroom (141.4 - 108.6 = 32.8).',
     ).toMatch(/32\.8 KB of app-owned headroom/);
     expect(res.stderr).not.toMatch(/43 KB/);
   });
 
   it('fails a route over the total budget', () => {
-    const framework = writeChunk('framework.js', 132);
+    const framework = writeChunk('framework.js', 110);
     const heavy = writeChunk('heavy.js', 40);
     writeManifest([{ route: '/', firstLoadChunkPaths: [framework, heavy] }]);
     const res = run();
     expect(res.status).not.toBe(0);
-    expect(res.stderr).toMatch(/over the 165\.4 KB budget/i);
+    expect(res.stderr).toMatch(/over the 141\.4 KB budget/i);
   });
 });

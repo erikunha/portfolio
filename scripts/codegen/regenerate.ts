@@ -38,6 +38,7 @@ export const MANUAL_REFRESH: readonly string[] = [
   'by decision: a lower gate scan floor. Run `pnpm baseline:docs --only gate-scan-counts --allow-lower`.',
   'by decision: scripts/gates/ratchet.json, edited by hand. Run `pnpm check:ratchet` to read the counts.',
   'needs Chromium: the brand icons. Run `pnpm generate:icons`.',
+  'needs a new Next.js: its small client router. Run `pnpm next:client-router <next folder>`, step 6 of docs/07-workflows.md.',
   'needs a build: the page outlines. Run `pnpm test:e2e --project=chromium tests/e2e/contracts/aria-structure.spec.ts --update-snapshots`.',
   'needs a build: the screenshots. Run `pnpm test:e2e` as the visual-baseline-regen skill says.',
 ];

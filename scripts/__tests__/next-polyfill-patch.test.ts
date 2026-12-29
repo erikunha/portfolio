@@ -12,6 +12,7 @@ const POLYFILL_FILES = [
   'dist/build/polyfills/polyfill-module.js',
   'dist/build/polyfills/polyfill-nomodule.js',
 ] as const;
+const ROUTER_FILE = /^(?:package\.json|dist\/client\/lean\/[\w-]+\.js)$/;
 const APP_GLOBALS = 'dist/client/app-globals.js';
 const POLYFILL_REQUIRE = 'require("../build/polyfills/polyfill-module")';
 const STUB_MAX_BYTES = 256;
@@ -43,10 +44,11 @@ describe('the pnpm patch that empties the Next.js polyfill bundles', () => {
     expect(existsSync(join(ROOT, patchPath)), `${patchPath} is missing`).toBe(true);
   });
 
-  it('changes only the two polyfill bundles', () => {
+  it('changes the two polyfill bundles and the browser router, and nothing else', () => {
     const patch = readFileSync(join(ROOT, patchPath), 'utf8');
     const touched = Array.from(patch.matchAll(DIFF_HEADER), (match) => match[2]).sort();
-    expect(touched).toEqual([...POLYFILL_FILES].sort());
+    const outsideRouter = touched.filter((file) => !ROUTER_FILE.test(file ?? ''));
+    expect(outsideRouter).toEqual([...POLYFILL_FILES].sort());
   });
 
   it.each(POLYFILL_FILES)('leaves %s installed as a stub with no polyfill code', (file) => {

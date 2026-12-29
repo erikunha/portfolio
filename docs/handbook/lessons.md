@@ -19,8 +19,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
-| a unit or policy test | 9, 47, 48, 55, 66 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72 |
 
 ## Rules
 
@@ -268,6 +268,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     captures and timings depend on it (check: `__tests__/meta/e2e-waits.test.ts`). A checkout with `fetch-depth: 0` also takes
     `filter: blob:none`, except in the secret scan, because a slow download can outlast the job
     (check: `__tests__/ci/checkout-history.test.ts`).
+72. A Git fixture owns its repository. Pass `inheritedEnvWithIsolatedGit()` to Git even for
+    `init`, since an inherited `GIT_DIR` can redirect writes outside the fixture. Read tracked
+    paths with `git ls-files -z` and keep whitespace intact. Two names may differ by one space.
+    Checks are in `scripts/__tests__/check-doc-drift.every-gate.test.ts` and
+    `scripts/__tests__/check-comments.paths.test.ts`.
 
 ## Pre-push judgement list
 

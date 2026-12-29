@@ -243,12 +243,20 @@ describe('GET /api/psi-refresh', () => {
       if (s === 'mobile') throw new Error('boom');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
     });
-    redis.failCommand('incr', new Error('redis down'));
+    const counterError = new Error('redis down');
+    redis.failCommand('incr', counterError);
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
     expect(res.status).toBe(500);
     expect(await redis.get(LAST_RUN_KEY)).toEqual(expect.any(String));
     expect(sendMock).not.toHaveBeenCalled();
+    const counterFailure = logs.error.mock.calls.find(
+      ([message]) =>
+        message ===
+        'psi-refresh: consecutive-failure counter update failed for a strategy; that strategy skipped this run',
+    );
+    expect(counterFailure?.[1]).toMatchObject({ strategy: 'mobile' });
+    expect(counterFailure?.[1]?.err).toBe(counterError);
   });
 
   it('a Redis error on the first strategy does NOT skip the second strategy (per-strategy try/catch)', async () => {

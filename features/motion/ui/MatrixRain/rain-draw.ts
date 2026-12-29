@@ -32,7 +32,6 @@ export const RAIN_CONTEXT_OPTIONS: CanvasRenderingContext2DSettings = { willRead
 export type RainDrawOptions = { baseTickMs: number; textRendering?: CanvasTextRendering };
 
 export const RAIN_GLYPHS = '0123456789';
-const DIGITS = RAIN_GLYPHS.split('');
 const RESPAWN_THRESHOLD = 0.975;
 const RESPAWN_RANGE = 6;
 
@@ -70,16 +69,18 @@ type RainStroke = {
 
 function paintColumns(ctx: RainContext, drops: number[], columns: number, stroke: RainStroke) {
   const { head, body, fontSize, step, height } = stroke;
+  const bodies: [string, number, number][] = [];
+  ctx.fillStyle = head;
   for (let i = 0; i < columns; i++) {
-    const y = (drops[i] ?? 0) * fontSize;
-    const ch = DIGITS[(Math.random() * DIGITS.length) | 0] ?? '0';
-    ctx.fillStyle = head;
+    const y = (drops[i] as number) * fontSize;
+    const ch = RAIN_GLYPHS[(Math.random() * RAIN_GLYPHS.length) | 0] as string;
     ctx.fillText(ch, i * fontSize, y);
-    ctx.fillStyle = body;
-    ctx.fillText(ch, i * fontSize, y - fontSize);
+    bodies.push([ch, i * fontSize, y - fontSize]);
     if (y > height && Math.random() > RESPAWN_THRESHOLD) drops[i] = -Math.random() * RESPAWN_RANGE;
-    drops[i] = (drops[i] ?? 0) + step;
+    (drops[i] as number) += step;
   }
+  ctx.fillStyle = body;
+  for (const cell of bodies) ctx.fillText(...cell);
 }
 
 export function createRainDraw(
@@ -110,22 +111,24 @@ export function createRainDraw(
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = font;
       if (textRendering) ctx.textRendering = textRendering;
-      const newCols = Math.ceil(w / fontSize);
-      drops = seedDrops(drops, newCols, h / fontSize);
-      columns = newCols;
+      columns = Math.ceil(w / fontSize);
+      drops = seedDrops(drops, columns, h / fontSize);
       clear(canvasBlack);
     },
     tick(ts: number, rate: number, tunables: RainTunables, palette: () => RainPalette) {
       if (ts - last < baseTickMs * rate) return;
       last = ts;
-      const { fontSize: fs, speed: spd } = tunables;
       const colors = palette();
       const head = tunables.headColor ?? colors.head;
       const body = tunables.bodyColor ?? colors.body;
-      const tail = tunables.tailFade ?? colors.tailFade;
-      ctx.fillStyle = scaleTailFade(tail, rate);
-      ctx.fillRect(0, 0, w, h);
-      paintColumns(ctx, drops, columns, { head, body, fontSize: fs, step: spd * rate, height: h });
+      clear(scaleTailFade(tunables.tailFade ?? colors.tailFade, rate));
+      paintColumns(ctx, drops, columns, {
+        head,
+        body,
+        fontSize: tunables.fontSize,
+        step: tunables.speed * rate,
+        height: h,
+      });
     },
   };
 }
