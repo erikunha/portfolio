@@ -17,9 +17,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83 |
-| a unit or policy test | 9, 47, 48, 55, 66, 72 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
 ## Rules
@@ -322,6 +322,30 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 83. Check which tests read changed files from disk. A source scan can cover a file
     without importing it. Use the [extra checks](../06-ai-development.md#choosing-extra-tests)
     for browser helpers, stylesheets and the lesson index.
+
+84. Move the pointer from a building to its card in several steps. Check that the
+    opened URL matches the repository and number read before the move. A direct
+    click can skip buildings along the way. Exercise slow frames in WebKit. For a
+    canvas gesture, pick a point clear of the moving labels with `freePoint`.
+    Keep the pointer still when reversing a zoom. A label or card can move under
+    it between wheel events. Verify that the city receives both directions and
+    the plain wheel still scrolls the page. Check a second click after a secondary
+    button and a resize while the camera returns home. See the city pointer tests,
+    `CityCanvas.e2e.ts` and `overlay/idle.dom.test.ts`.
+
+85. When a test relies on a DOM matcher, run `__tests__/meta/dom-ts-tests.test.ts`
+    alongside it. The matcher can be the only direct use of the DOM in the test.
+    Check that a plain assertion still fails the naming rule.
+
+86. When a WebGL canvas changes resolution under load, two equal buffer widths
+    can belong to the old scene. Wait for the replacement canvas after a resize.
+    During construction, count lit pixels on a visible animation frame at CSS
+    resolution. Keep screenshot checks for the finished scene. An element capture
+    waits for stable frames and can scroll the scene before measuring it.
+    See `waitForCityFrame` and the construction tests in `CityCanvas.e2e.ts`.
+    For the first gesture tip, use `screenOf(isMobile)` in each browser project.
+    A desktop canvas at phone pixel density can spend most of the observation
+    window drawing the city before the first tip appears.
 
 ## Pre-push judgement list
 

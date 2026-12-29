@@ -19,11 +19,13 @@ export type Pointer = Angle & {
   flying?: boolean;
 };
 
-export const visit = (building: Building | undefined | null): void => {
-  if (!building) return;
-  const { repo, number } = building.pull;
+export const pullUrl = ({ pull: { repo, number } }: Building): string => {
   const base = repo.includes('/') ? new URL('/', GITHUB_URL).href + repo : `${GITHUB_URL}/${repo}`;
-  window.open(`${base}/pull/${number}`, '_blank', 'noopener');
+  return `${base}/pull/${number}`;
+};
+
+export const visit = (building: Building | undefined | null): void => {
+  if (building) window.open(pullUrl(building), '_blank', 'noopener');
 };
 
 export function idle(): Pointer {

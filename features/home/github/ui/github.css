@@ -178,7 +178,7 @@
     }
   }
 
-  .github-city a {
+  .github-city-copy a {
     display: inline-flex;
     align-items: center;
     min-height: var(--spacing-target);
@@ -235,7 +235,7 @@
       min-height: clamp(36rem, calc(100svh - 5rem), 47.1875rem);
     }
 
-    .github-city a,
+    .github-city-copy a,
     .github-city .github-city-range,
     .github-city-total > span {
       font-size: var(--text-sm);

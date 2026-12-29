@@ -10,6 +10,7 @@ const RECORDED_FLAGS = {
   experimental: {
     agentFeedback: false,
     turbopackMinifyBeforeChunking: false,
+    turbopackChunking: { minChunkSize: 32_000 },
     turbopackCjsTreeShaking: true,
     turbopackCrossModuleConstants: true,
   },

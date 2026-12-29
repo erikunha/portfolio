@@ -8,6 +8,7 @@ import { visit } from '@/features/home/github/engine/pick';
 import { type Box, covers, shadesOf, within } from './boxes';
 import { cluster, keys } from './controls';
 import { el } from './dom';
+import { watchIdle } from './idle';
 import { placeTags, type Space, type Tag, tagsOf } from './tags';
 import { tips } from './tips';
 
@@ -118,13 +119,17 @@ type Stage = Parts & {
   nav: () => Navigator;
 };
 
-function press(stage: Stage, tag: Tag): void {
-  const off = stage.held === tag;
+function select(stage: Stage, tag: Tag | null): void {
   stage.held?.element.setAttribute('aria-pressed', 'false');
-  stage.held = off ? null : tag;
+  stage.held = tag;
   stage.held?.element.setAttribute('aria-pressed', 'true');
   stage.lit = stage.held?.light ?? null;
   stage.nav().light(stage.lit);
+}
+
+function press(stage: Stage, tag: Tag): void {
+  const off = stage.held === tag;
+  select(stage, off ? null : tag);
   if (off) stage.nav().home();
   else face(stage.nav(), tag.buildings);
 }
@@ -201,6 +206,34 @@ function ready(stage: Stage, scene: Flown, { host, surface, locale, layer, group
   for (const [name, value] of Object.entries(named)) surface.setAttribute(name, value);
 }
 
+function stageOf(
+  parts: Parts,
+  group: HTMLElement,
+  guide: Stage['guide'],
+  nav: Stage['nav'],
+): Stage {
+  return {
+    ...parts,
+    tags: [],
+    held: null,
+    lit: null,
+    guard: [],
+    shades: shadesOf(SHADES),
+    tallest: CARD.height,
+    group,
+    guide,
+    nav,
+  };
+}
+
+function idleReturn(stage: Stage, signal: AbortSignal) {
+  return watchIdle(stage.section, signal, (protectedFocus) => {
+    if (!stage.nav().resume(protectedFocus)) return false;
+    if (stage.held) select(stage, null);
+    return true;
+  });
+}
+
 export function overlay({ host, surface, locale, still }: OverlaySetup): Overlay {
   const words = githubCityCanvas[locale];
   const halt = new AbortController();
@@ -210,19 +243,8 @@ export function overlay({ host, surface, locale, still }: OverlaySetup): Overlay
   const controls = cluster(words, nav);
   const guide = tips({ words: words.tips, nav, still, visit: seen });
   const layer = el('div', { class: 'city-tags' });
-  const stage: Stage = {
-    ...parts,
-    tags: [],
-    held: null,
-    lit: null,
-    guard: [],
-    shades: shadesOf(SHADES),
-    tallest: CARD.height,
-    group: controls.element,
-    guide,
-    nav,
-  };
-
+  const stage = stageOf(parts, controls.element, guide, nav);
+  const active = idleReturn(stage, halt.signal);
   found = navigator(
     {
       moved: (away) => {
@@ -237,7 +259,8 @@ export function overlay({ host, surface, locale, still }: OverlaySetup): Overlay
       ready: (scene) =>
         ready(stage, scene, { host, surface, locale, layer, group: controls.element }),
       holds: () =>
-        guide.holds() || stage.held !== null || stage.section.matches(':has(:focus-visible)'),
+        guide.holds() ||
+        (active() && (stage.held !== null || stage.section.matches(':has(:focus-visible)'))),
     },
     still,
   );

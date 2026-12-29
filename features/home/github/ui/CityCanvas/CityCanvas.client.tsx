@@ -3,6 +3,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { type CityCanvasCopy, githubCityCanvas } from '@/content/github-city-canvas';
 import type { SiteLocale } from '@/content/site-locale';
+import { GITHUB_URL } from '@/content/social-urls';
 import {
   type CityParts,
   type CityState,
@@ -128,15 +129,19 @@ export function CityCanvas({ locale, version, how }: CityCanvasProps) {
   return (
     <div ref={root} className="city-canvas">
       <div ref={surface} className="city-canvas-surface" />
-      <div aria-hidden="true">
-        <div className="city-canvas-layer" hidden>
-          <i className="city-canvas-line" />
-          <div className="city-canvas-box">
-            <div />
-            <div lang="en" translate="no" data-from-feed="" />
-            <div />
-          </div>
-        </div>
+      <div className="city-canvas-layer" hidden>
+        <i className="city-canvas-line" />
+        <a
+          className="city-canvas-box"
+          href={GITHUB_URL}
+          tabIndex={-1}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div />
+          <div lang="en" translate="no" data-from-feed="" />
+          <div />
+        </a>
       </div>
       <div ref={controls} className="city-overlay" />
       <p id={HOW_ID} hidden>

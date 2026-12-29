@@ -59,6 +59,7 @@ export type Navigator = {
   slide: (right: number, forward: number) => void;
   approach: (amount: number) => void;
   home: () => void;
+  resume: (protectedFocus: () => boolean) => boolean;
   fly: (target: Partial<Target>) => void;
   light: (range: Light | null) => void;
   show: (move: Move | null) => void;
@@ -72,6 +73,7 @@ type Helm = {
   instant: () => boolean;
   input: Pointer;
   flying: Flight | null;
+  returnGuard: (() => boolean) | null;
   scene: Flown | null;
   camera: Camera | null;
   shown: Move | null;
@@ -84,6 +86,8 @@ type Helm = {
 
 function take(helm: Helm, change: (one: Flight) => void): void {
   if (!helm.flying) return;
+  if (helm.returnGuard) interrupt(helm.flying);
+  helm.returnGuard = null;
   helm.input.taken = true;
   change(helm.flying);
   helm.input.flying = true;
@@ -167,10 +171,23 @@ function place(helm: Helm, cam: Camera, { pose }: Flight): void {
   helm.base = Math.atan2(cam.sinPitch, cam.cosPitch) - pose.tilt;
 }
 
-function move({ input }: Helm, one: Flight, seconds: number): void {
+function move(helm: Helm, one: Flight, scene: Flown): number {
+  const { input } = helm;
+  const now = performance.now();
+  const seconds = helm.last ? (now - helm.last) / MS_PER_SECOND : 0;
+  if (helm.returnGuard?.()) interrupt(one);
+  if (helm.returnGuard && (!scene.play.on || helm.instant())) {
+    helm.last = 0;
+    return seconds;
+  }
+  helm.last = now;
   const moving = advance(one, seconds) || input.down;
   input.flying = moving;
-  if (one.goal === null && !moving && atHome(one)) input.taken = false;
+  if (!one.goal) {
+    helm.returnGuard = null;
+    if (!moving && atHome(one)) input.taken = false;
+  }
+  return seconds;
 }
 
 function teller({ moved, moving }: Heard) {
@@ -200,10 +217,7 @@ function pilotOf(helm: Helm): Pilot {
       const { flying, scene } = helm;
       if (!(flying && scene)) return;
       helm.camera = cam;
-      const now = performance.now();
-      const seconds = helm.last ? (now - helm.last) / MS_PER_SECOND : 0;
-      helm.last = now;
-      move(helm, flying, seconds);
+      const seconds = move(helm, flying, scene);
       place(helm, cam, posed(helm, flying));
       dim(shot, seconds);
       shot.unshaded = input.down ? 1 : 0;
@@ -256,21 +270,25 @@ function board(helm: Helm, scene: Flown): void {
     lowest: LOWEST_PITCH - FALLBACK_PITCH,
     highest: HIGHEST_PITCH - FALLBACK_PITCH,
   });
-  if (kept) Object.assign(helm.flying.pose, kept.pose);
+  if (kept) {
+    Object.assign(helm.flying.pose, kept.pose);
+    if (helm.returnGuard && kept.goal) home(helm.flying, false);
+    clearTap(helm);
+  }
   helm.last = 0;
-  if (kept) clearTap(helm);
   helm.input.down = false;
   gestures(handsOf(helm, scene));
   helm.heard.ready(scene);
 }
 
-export function navigator(heard: Heard, instant: () => boolean): Navigator {
+function helmOf(heard: Heard, instant: () => boolean): Helm {
   const input = Object.assign(idle(), { flying: false });
-  const helm: Helm = {
+  return {
     heard,
     instant,
     input,
     flying: null,
+    returnGuard: null,
     scene: null,
     camera: null,
     shown: null,
@@ -280,6 +298,11 @@ export function navigator(heard: Heard, instant: () => boolean): Navigator {
     lit: [0, 0],
     wanted: 0,
   };
+}
+
+export function navigator(heard: Heard, instant: () => boolean): Navigator {
+  const helm = helmOf(heard, instant);
+  const { input } = helm;
   const pilot = pilotOf(helm);
   const repaint = () => helm.scene?.repaint();
 
@@ -295,6 +318,16 @@ export function navigator(heard: Heard, instant: () => boolean): Navigator {
         flyTo(one, { turn: one.pose.turn + across, tilt: one.pose.tilt + down }, instant()),
       ),
     home: () => take(helm, (one) => home(one, instant())),
+    resume: (protectedFocus) => {
+      const { scene } = helm;
+      if (!scene?.play.on || scene.signal.aborted || instant() || input.down) return false;
+      clearTap(helm);
+      scene.play.step = NOBODY;
+      helm.last = performance.now();
+      take(helm, (one) => home(one, false));
+      helm.returnGuard = protectedFocus;
+      return true;
+    },
     fly: (target) => fly(helm, target),
     light: (range) => {
       helm.wanted = range ? 1 : 0;

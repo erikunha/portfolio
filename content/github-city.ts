@@ -38,7 +38,7 @@ const dayNumber = (day: string): number => new Date(day).getUTCDate();
 
 export const githubCity = {
   [SITE_LOCALE.en]: {
-    how: 'With a mouse, drag to turn and tilt. Right-drag or Shift-drag to move. Use Ctrl and the wheel to zoom. On a touch screen, swipe sideways to turn, hold and drag to tilt, move with two fingers and pinch to zoom. On the keyboard, arrows turn and tilt. Hold Shift with the arrows to move. Plus zooms in, Minus zooms out. Home resets the view. Esc closes the tips.',
+    how: 'With a mouse, click a building or its card to open the pull request on GitHub. Drag to turn and tilt. Right-drag or Shift-drag to move. Use Ctrl and the wheel to zoom. On a touch screen, swipe sideways to turn, hold and drag to tilt, move with two fingers and pinch to zoom. Tap a building to read its card and tap the card to open the link. On the keyboard, arrows turn and tilt. Hold Shift with the arrows to move. Plus zooms in, Minus zooms out. Home resets the view. Esc closes the tips.',
     command: 'GH PR LIST --STATE ALL',
     mobileCommand: 'GH PR LIST',
     headline: ['What I built', 'last year.'] as const,
@@ -58,7 +58,7 @@ export const githubCity = {
     disclosure: companyLinkCopy[SITE_LOCALE.en].disclosure,
   },
   [SITE_LOCALE.pt]: {
-    how: 'Com o mouse, arraste para girar e inclinar. Use o botão direito ou Shift ao arrastar para andar. Ctrl e a roda ajustam o zoom. Na tela de toque, deslize de lado para girar, segure e arraste para inclinar, ande com dois dedos e faça a pinça para ajustar o zoom. No teclado, as setas giram e inclinam. Use Shift com as setas para andar. Mais aproxima, Menos afasta. Home volta à vista inicial. Esc fecha as dicas.',
+    how: 'Com o mouse, clique no prédio ou no cartão para abrir o pull request no GitHub. Arraste para girar e inclinar. Use o botão direito ou Shift ao arrastar para andar. Ctrl e a roda ajustam o zoom. Na tela de toque, deslize de lado para girar, segure e arraste para inclinar, ande com dois dedos e faça a pinça para ajustar o zoom. Toque no prédio para ler o cartão e no cartão para abrir o link. No teclado, as setas giram e inclinam. Use Shift com as setas para andar. Mais aproxima, Menos afasta. Home volta à vista inicial. Esc fecha as dicas.',
     command: 'GH PR LIST --STATE ALL',
     mobileCommand: 'GH PR LIST',
     headline: ['O que construí', 'no último ano.'] as const,

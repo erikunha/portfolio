@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type ElementHandle, expect, type Locator, type Page } from '@playwright/test';
 import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 
 const BOX_POLL_MS = 50;
@@ -302,6 +302,51 @@ export function settleFrames(
         tick(count);
       }),
     [frames, waitName, FRAME_DEADLINE_MS] as const,
+  );
+}
+
+export function visibleGreenPixels(
+  page: Page,
+  selector: string,
+  green: number,
+  edge: number,
+  previous?: ElementHandle,
+): Promise<number> {
+  return page.evaluate(
+    async ({ selector, green, previous, edge, deadline }) => {
+      const source = document.querySelector<HTMLCanvasElement>(selector);
+      if (!source || source === previous || !source.hasAttribute('width')) return 0;
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('No canvas frame arrived')), deadline);
+        requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+      if (!source.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return 0;
+      const { top, left } = source.getBoundingClientRect();
+      const { clientWidth: width, clientHeight: height } = source;
+      const fade = Math.ceil(height * edge);
+      const x = Math.max(0, Math.ceil(-left));
+      const y = Math.max(fade, Math.ceil(-top));
+      const across = Math.min(width, Math.floor(innerWidth - left)) - x;
+      const down = Math.min(height - fade, Math.floor(innerHeight - top)) - y;
+      if (across <= 0 || down <= 0) return 0;
+      const sheet = new OffscreenCanvas(across, down).getContext('2d');
+      if (!sheet) throw new Error('Cannot read the canvas frame');
+      sheet.drawImage(source, -x, -y, width, height);
+      const { data } = sheet.getImageData(0, 0, across, down);
+      let lit = 0;
+      for (let index = 1; index < data.length; index += 4) if ((data[index] ?? 0) > green) lit++;
+      return lit;
+    },
+    {
+      selector,
+      green,
+      previous,
+      edge,
+      deadline: FRAME_DEADLINE_MS,
+    },
   );
 }
 
