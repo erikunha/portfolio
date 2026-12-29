@@ -55,7 +55,7 @@ describe.each([false, true])(
         const sha = git(feature, 'rev-parse', 'HEAD');
         const tools = `
 pnpm() {
-  if test "$1" = ci:full && test "$SWITCH_BRANCH" = true; then
+  if test "$1" = install && test "$2" = --frozen-lockfile && test "$SWITCH_BRANCH" = true; then
     git -C "$ORIGINAL_CHECKOUT" switch -c fix/other-topic
   fi
 }
@@ -69,6 +69,7 @@ gh() { printf '%s\\n' "$*" >> "$DISPATCH_LOG"; }
         const refs = git(remote, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads');
         const calls = existsSync(dispatch) ? readFileSync(dispatch, 'utf8').trim().split('\n') : [];
         if (switched) {
+          expect(git(feature, 'branch', '--show-current')).toBe('fix/other-topic');
           expect(result.status).toBe(1);
           expect(refs).toBe('');
           expect(calls).toEqual([]);

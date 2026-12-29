@@ -66,17 +66,15 @@ pnpm install
 pnpm run doctor                   # checks Node, pnpm, gitleaks, hooks, browsers
 cp .env.example .env.local   # fill in API keys
 pnpm dev                      # http://localhost:3000
-pnpm test                     # unit tests (vitest)
-pnpm test:e2e                 # Playwright E2E + a11y
-pnpm build                    # production build
-pnpm check                    # Biome lint + format check
-pnpm typecheck                # TypeScript strict check
-pnpm ci:local                 # static gates and unit tests
+pnpm verify:staged --plan     # preview the unit tests for staged files
 ```
 
 | Command                                                      | Purpose                                                                                   |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `pnpm validate-content`                                      | Zod validation of every `content/*.ts` module                                             |
+| `pnpm verify:staged` | Commit checks on the Git index. See [how to choose additional tests](AGENTS.md#done-means-verified) |
+| `pnpm test` / `pnpm test:e2e` | Vitest / Playwright. Pass a file path for focused checks. |
+| `pnpm build` / `pnpm check` / `pnpm typecheck` | Production build, Biome and TypeScript diagnostics |
 | `pnpm ci:full`                                               | The CI checks, one stage at a time, failed ones first; it lists those it does not run (`--linux` adds Linux e2e) |
 | `pnpm bundle-check` / `pnpm route-js-check`                  | Global client-chunk sum / per-route first-load JS gate (both need a build)                |
 | `pnpm lhci` / `pnpm lhci:mobile`                             | Lighthouse CI against a running production server (desktop / mobile)                      |

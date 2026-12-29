@@ -78,6 +78,7 @@
     "test:mutation": "stryker run",
     "verify": "tsx scripts/ci/verify.ts",
     "verify:static": "pnpm verify --static",
+    "verify:staged": "tsx scripts/ci/verify-staged.ts",
     "verify:push": "tsx scripts/ci/verify-push.ts",
     "ci": "pnpm verify && pnpm build && pnpm bundle-check && pnpm route-js-check",
     "ci:local": "pnpm verify",

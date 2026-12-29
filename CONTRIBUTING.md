@@ -40,7 +40,11 @@ See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering 
 
 ## Local gates
 
-Git hooks run on their own. These are the commands you can run yourself:
+Stage your changes and run `pnpm verify:staged --plan` before committing.
+Compare the selected tests with `git diff --cached` and run any extra checks the change needs.
+See [Done means verified](AGENTS.md#done-means-verified) for what to report.
+
+GitHub Actions runs the full suite by default. Use these commands for local diagnostics.
 
 | Command                 | What it checks                                                  |
 | ----------------------- | --------------------------------------------------------------- |
@@ -49,6 +53,7 @@ Git hooks run on their own. These are the commands you can run yourself:
 | `pnpm validate-content` | Zod content schemas                                             |
 | `pnpm test`             | Vitest unit tests                                               |
 | `pnpm test:e2e`         | Playwright: a11y scan, contact/ask journeys, visual regression  |
+| `pnpm verify:push`      | Static gates and tests selected from the branch diff, with a full suite fallback |
 | `pnpm ci:local`         | The static gates, then the unit suite with coverage             |
 | `pnpm ci:full`          | The CI checks, in sequence, ending with a table of passed, failed and not-run |
 | `pnpm ci:full --linux`  | The same, plus the WebKit and Chromium e2e stages in the CI Playwright image on Docker (`=gate`, `=changed` or `=all`) |
@@ -57,7 +62,8 @@ Git hooks run on their own. These are the commands you can run yourself:
 | `pnpm lhci`             | Lighthouse CI (`pnpm lhci:mobile` for the mobile profile)       |
 | `pnpm gates:runtime`    | Build, server, Lighthouse, axe and Chromium e2e in one run      |
 
-Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. Pre-push refuses a push to `main`, checks the branch name and runs `pnpm verify:push`: the static gates and the unit tests the push can affect. It warns about uncommitted files.
+Pre-commit runs `pnpm verify:staged` on the Git index. The hook checks Biome, scans for secrets with Gitleaks and runs the selected Vitest files.
+The commit-msg hook runs commitlint. Pre-push blocks direct pushes to `main`, checks the branch name and checks the pushed diff for whitespace errors.
 
 Performance, accessibility (WCAG 2.2 AA) and security apply to every change.
 CI enforces the performance budgets and the Lighthouse thresholds in `lighthouserc.json` and `lighthouserc.mobile.json`.

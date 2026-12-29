@@ -40,9 +40,9 @@ Read [Hidden knowledge](#hidden-knowledge) below. Four conventions matter most d
 - No raw hex outside `theme.css`. Use `var(--color-*)`.
 - Animation islands mutate the DOM. The streamed shell answer is kept outside React state and painted at most once per `requestAnimationFrame`.
 
-Then run `pnpm verify` once and read what each gate checks ([07](./07-workflows.md)).
+Read [the local workflow](./07-workflows.md#checking-staged-changes) before your first commit.
 
-Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs `pnpm verify:push` (the static gates and the unit tests the push can affect), which warns about uncommitted files.
+On your first push, `.husky/pre-push` guards `main`, checks the `<type>/<description>` branch name and checks the pushed diff for whitespace errors.
 There is no project review-stamp check.
 
 ## Day 3: make a first change
@@ -55,7 +55,8 @@ Two good first PRs:
    If the copy appears in the ask prompt or its eval corpus, run `pnpm ask:eval` ([06](./06-ai-development.md)).
 2. **Add a design-system component variant.** Follow `Foo/Foo.tsx` plus `Foo/index.ts`, co-locate a test, document it (`check:component-docs`) and check it in `pnpm dev`.
 
-Commit with a conventional scope (`feat(content): ...`). What to run and show before the change is finished: [Done means verified](../AGENTS.md#done-means-verified). Take the change all the way:
+Stage the change and run `pnpm verify:staged --plan`. Read the diff and run any focused checks the plan misses.
+Commit with a conventional scope (`feat(content): ...`). Follow [Done means verified](../AGENTS.md#done-means-verified) when you open the PR.
 
 ```mermaid
 flowchart LR

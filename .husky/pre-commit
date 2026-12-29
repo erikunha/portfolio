@@ -1,3 +1,1 @@
-
-pnpm check:staged
-pnpm gitleaks:staged
+pnpm verify:staged

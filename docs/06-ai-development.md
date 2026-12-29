@@ -13,9 +13,9 @@ flowchart TB
         docs["STANDARDS.md, ARCHITECTURE.md, DECISIONS.md"]
     end
     subgraph checks["Repository checks"]
-        commit["pre-commit: Biome + staged gitleaks"]
+        commit["pre-commit: verify:staged"]
         msg["commit-msg: commitlint"]
-        push["pre-push: main guard + branch name + verify:push"]
+        push["pre-push: main guard + branch name + whitespace"]
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end
@@ -146,15 +146,38 @@ The owner merges into `main`, so an agent stops before a merge. `.claude/setting
 
 No project hook proves that a plan review, a pre-PR review or an API review took place. The first two are conventions in `AGENTS.md` and `REVIEW.md`; `.claude/rules/api-boundary.md` holds the API rules.
 
+## Choosing extra tests
+
+The hook finds changed Vitest files and their consumers through imports. The agent checks behavior that crosses other boundaries. Do this before each commit, including in a cloud workspace.
+
+1. Stage only the intended files. Compare `git diff --cached --name-status -M` and `git diff --cached` with `pnpm verify:staged --plan`. Record the paths marked `test`. An empty selection means Vitest found no related test.
+2. For each changed behavior, name a failure a user or another module could observe. Trace old and new paths, public names, selectors and data formats. Search the staged tree with `git grep --cached -n -F -e 'symbol-or-path' --`. Check dynamic imports, filesystem reads, shared fixtures, configuration, generated files and deleted callers. Search the base for removed names.
+3. Compare the assertions in the selected tests with those failures. Add only the missing cases to the local run. Prefer a specific file and test name. Widen to the affected module if you cannot isolate a case. Add a regression test if none would catch the failure.
+4. Run the extra checks. If the checkout has unrelated edits, exercise the staged snapshot in an isolated checkout with matching dependencies. Do not stash another writer's changes. If hooks are unavailable, run `pnpm verify:staged` explicitly and report any gap.
+5. Review the plan again after staging fixes. Before opening a PR, check the combined diff against the current base for interactions across commits. Report the failure each extra check covers, the command, result and any gap. If no extra check applies, explain which selected assertions cover the behavior.
+
+| Change | Look beyond imports | Example of a focused check |
+| --- | --- | --- |
+| Agent instructions | Text readers, file budgets, linked guides | `pnpm exec vitest run __tests__/meta/ai-config.test.ts` and `pnpm check:doc-drift` |
+| Commands in the capture guide | Tests that execute its shell snippets | `pnpm exec vitest run __tests__/meta/capture-publication-branch.test.ts` |
+| A test starts a child process | Policies that scan test sources | `pnpm exec vitest run __tests__/meta/subprocess-test-timeout.test.ts __tests__/meta/subprocess-test-timeout.child-timeout.test.ts` |
+| Shared CSS or interaction | Pages, locales, input modes, accessibility and captures | For the Portuguese hero, run `pnpm test:e2e tests/e2e/layout/pt-hero-boot.spec.ts --project=chromium` and inspect the affected view |
+| API or stored data | Producers, readers, old records, retries and errors | Run the matching contract or integration test with isolated data |
+| Shared types, browser dependencies or rendering | Type consumers and affected routes | Use `pnpm typecheck` for types. Build and measure the affected budget when runtime cost can change. |
+
+The examples are alternatives. Read the actual diff before choosing. The full suite and coverage run in GitHub Actions. When CI finds a missed dependency, reproduce the failure locally, fix it, keep the regression check and update the selection guidance if the pattern can recur.
+
 ## Git hooks
 
 | Hook         | Runs                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `pre-commit` | `pnpm check:staged`, then `pnpm gitleaks:staged`                                                     |
+| `pre-commit` | `pnpm verify:staged` checks the index with Biome, Gitleaks and selected Vitest tests |
 | `commit-msg` | commitlint, including mandatory scope                                                                |
-| `pre-push`   | Rejects remote `refs/heads/main`; checks branch names and runs `pnpm verify:push` for non-deletion pushes |
+| `pre-push`   | Rejects remote `refs/heads/main`, checks the branch name and checks whitespace in the pushed diff |
 
-A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step. `verify:push` warns about uncommitted files.
+A deletion-only push skips the branch name and whitespace checks after the main-ref guard.
+Before committing, read the staged diff and preview the selection with `pnpm verify:staged --plan`.
+The agent chooses and records additional focused checks under [Done means verified](../AGENTS.md#done-means-verified).
 
 `scripts/gates/manifest.ts` lists the static gates that `pnpm verify` runs.
 `.github/workflows/ci.yml` adds coverage, the contact outbox test against Redis 7, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning.
@@ -184,7 +207,7 @@ The project instructions define this loop. The table separates conventions from 
 | Explore + plan     | brainstorming, planning                                      | `plan-review` PASS (convention)                                                              |
 | Anticipate failure | pre-mortem                                                   | convention + plan tasks                                                                      |
 | Implement          | test-first project rule                                      | convention                                                                                   |
-| Self-verify        | project verification rule                                    | convention + `pnpm verify`                                                                   |
+| Self-verify        | staged diff and focused checks                               | `pnpm verify:staged` and the agent's evidence in the PR                                      |
 | Review             | claude-review only on request                                | `REVIEW.md` (every matching skill applied)                                                 |
 | Resolve            | answer every finding, then resolve the thread        | the review's own finding list                                                               |
 | Record             | decision log entry or ADR                                    | PR template checklist (author confirmation)                                                  |

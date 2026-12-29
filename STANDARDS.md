@@ -21,7 +21,7 @@ The interactive shell renders its transcript through React. Only the two typewri
 
 **How it is held.**
 
-- `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components`, `evals`, `features`, `lib` and `design-system`. It runs in `quality-fast` and `pre-push`.
+- `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components`, `evals`, `features`, `lib` and `design-system`. It runs in `quality-fast`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`).
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that writes DOM. The two typewriters, `AnimatedPlaceholder.client.tsx` and `TypedAnswerLine.client.tsx`, may write text and never HTML.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke and none per streamed frame.
@@ -109,7 +109,7 @@ The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 **How it is held.**
 
-- `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) rejects `latest`, `*` and unbounded specs in dependencies and in the `overrides` of `pnpm-workspace.yaml`, and a caret range on a package in its tilde list. It runs in `pnpm verify`, `pre-push` and `quality-fast`.
+- `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) rejects `latest`, `*` and unbounded specs in dependencies and in the `overrides` of `pnpm-workspace.yaml`, and a caret range on a package in its tilde list. It runs in `pnpm verify` and `quality-fast`.
 - `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch key no longer matches the installed Next.
 - pnpm settings live in `pnpm-workspace.yaml`, never in a `pnpm` field of `package.json`, which pnpm 11 ignores. `__tests__/meta/pnpm-overrides-live.test.ts` fails on the field and on a lockfile override or patch that the file does not hold.
 - `pnpm-workspace.yaml` sets `minimumReleaseAge` (seven days), `trustPolicy: no-downgrade` and `strictDepBuilds`. pnpm checks publish trust while it resolves a version (`pnpm add`, `pnpm up`), not on a frozen install, so `pnpm check:lockfile-trust [--base <ref>] [--all]` applies the same rule to the lockfile. It reads the public npm registry, so it needs network. It checks each `name@version` that is new, or resolves differently, against the merge base with `origin/main` (every one with `--all`) and exits 1 on a downgrade, 3 when it could not check. The `unit` job runs it on pushes and lockfile changes. A trust exemption names one exact version and has a decision entry. The weekly `lockfile-resolution-probe.yml` opens an issue while a range cannot resolve inside that window.
@@ -129,7 +129,7 @@ No user-facing copy is inlined in `.tsx`.
 **How it is held.** `pnpm validate-content` (`scripts/gates/validate-content.ts`) runs every content module through its schema.
 A module a client component imports stays Zod-free and is parsed in `content/_validate-client-content.ts`.
 `content/schema-tightness.test.ts` fails when a field of an exported schema accepts an empty string.
-It runs in `pnpm verify`, `pre-push` and `quality-fast`.
+It runs in `pnpm verify` and `quality-fast`.
 The no-copy-in-JSX rule is held by PR review.
 
 ---
@@ -245,17 +245,16 @@ No script verifies the other files, functions and numbers that prose describes. 
 
 ## 11. Developer experience
 
-**Rule.** The pre-commit hook is sub-second: `pnpm check:staged` (Biome on the staged files only) and a staged `gitleaks` scan.
-The `commit-msg` hook runs commitlint.
-The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify:push`.
-`pnpm verify:push` runs every static gate, then only the unit test files the pushed change can affect, and runs the full suite when that set is not certain. It warns about uncommitted files, which the push does not carry. A selected run checks no coverage threshold and does not replace `pnpm ci:full`. The rules are in `docs/07-workflows.md`.
-`pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. The unit suite of `pnpm verify` and `pnpm verify:push`, and all of `pnpm ci:full`, queue on one machine lock.
+**Rule.** The commit hook checks the staged snapshot. Biome and Gitleaks check the staged changes. Vitest selects changed tests and follows imports back to their tests. The author checks effects outside that graph under [Done means verified](AGENTS.md#done-means-verified).
+The `commit-msg` hook runs commitlint. The push hook guards `main`, checks the branch name and runs `git diff --check` on the pushed ranges.
+GitHub Actions runs the full suite. The [local CI mirror](docs/07-workflows.md) is an optional diagnostic.
+`pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. The staged tests, the unit suites of `pnpm verify` and `pnpm verify:push`, and all of `pnpm ci:full` queue on one machine lock.
 `pnpm ci:full` runs the CI checks one stage at a time and lists the ones it does not run; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image.
 Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`.
 A gate is never disabled to merge: a failing gate means the underlying issue is fixed.
 `pnpm` is the only package manager.
 
-**How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify:push` (`__tests__/meta/pre-push-hook.test.ts`, `scripts/__tests__/push-selection.test.ts`).
+**How it is held.** `__tests__/meta/pre-commit-hook.test.ts` checks the staged commands and partial commits. `scripts/__tests__/staged-tests.test.ts` checks test selection. `__tests__/meta/pre-push-hook.test.ts` exercises the push guards and whitespace checks.
 `pnpm verify` runs the `quality-fast` gates and `typecheck`, then `test:coverage` (`docs/07-workflows.md`); `scripts/__tests__/ci-verify-parity.test.ts` fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list.
 Every gate is a row of `scripts/gates/manifest.ts`, which the verify chain and `pnpm ci:full` read; the lock list in `scripts/gates/ratchet.json` fails `scripts/__tests__/gate-manifest.test.ts` when a gate leaves the manifest without a retired entry that names a decision record.
 What must be true before a change is finished, the review included: [Done means verified](AGENTS.md#done-means-verified).

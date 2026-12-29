@@ -78,7 +78,7 @@ Check: `expect(filtered.length).toBeGreaterThan(0)` as the first line after the 
 **Rule 14. Do not assert on the source text. Assert on the behaviour.**
 Reading a file and matching a string is a source grep, not a test. It passes when the code is wrong and fails when the code is right.
 Before writing: ask what a user or a caller would observe. Assert that.
-Check: `pnpm test` plus the repository rule that bans `readFileSync` in tests without an explicit allow tag.
+Check: run the affected tests and apply the rule that bans `readFileSync` in tests without an explicit allow tag.
 
 **Rule 15. A test that guards a gate must cover the guard, not the happy path.**
 Before writing: for each gate, write the test that proves the gate blocks the bad case.
@@ -92,12 +92,12 @@ Check: run the gate against a deliberately bad input and confirm the test fails.
 **Rule 16. Every interactive element needs a name that a screen reader can read.**
 An icon only button needs an `aria-label`. A disabled control needs the native `disabled` attribute, not only `aria-disabled`.
 Before writing: for each button, link and input, name the accessible name you are providing and where it comes from.
-Check: `pnpm test:e2e` (the axe scan lives in `tests/a11y/axe.spec.ts`) plus a manual tab through the section and listen to the order.
+Check: run `pnpm test:e2e tests/a11y/axe.spec.ts` for the affected page and tab through the section to hear the order.
 
 **Rule 17. Changing layout properties changes meaning.**
 `display: block` on a table removes its implicit ARIA roles. Removing an icon removes the only accessible name.
 Before writing: when a style change removes an implicit role or a visible label, restore the role or the label in the same change.
-Check: `pnpm test:e2e` after any layout change (the axe scan and the visual baselines both run there).
+Check: run the axe and visual specs for the affected layout.
 
 **Rule 18. A value used in two places lives in one named place.**
 Before writing: when you type a URL, a number, a label or a token twice, extract it to a constant on the first repetition.
@@ -145,7 +145,7 @@ Check: read the two rules together and confirm the winner does not depend on fil
 
 **Rule 26. Any change to layout or colour needs regenerated visual baselines.**
 Before writing: decide the visual baseline impact before the push, not after CI fails.
-Check: `pnpm test:e2e` with regenerated baselines on both platforms.
+Check: run the affected visual specs with regenerated baselines on both platforms.
 
 ---
 
@@ -220,8 +220,8 @@ Repository checks versus workflow conventions.
 
 | Area              | Current mechanism                                                                                        | Limit                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Commit safety     | `.husky/pre-commit` runs Biome and staged gitleaks; `commit-msg` runs commitlint                         | Hooks can be bypassed; CI supplies independent checks                   |
-| Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify:push`                             | Runtime browser gates are a manual pre-PR step                          |
+| Commit safety     | `pre-commit` runs `pnpm verify:staged`. The `commit-msg` hook runs commitlint | The agent checks the diff for gaps in the test selection |
+| Push safety       | `pre-push` checks the remote main ref, branch name and whitespace in the pushed diff | GitHub Actions runs the full suite |
 | Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the paths and `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
 | Product AI        | `ask:eval` runs calibration and corpus checks                                                            | On a same-repository pull request, changed LLM content holds `AI Eval` until it passes. Only the `ai-eval` label pays |

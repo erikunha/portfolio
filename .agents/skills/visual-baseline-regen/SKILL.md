@@ -57,13 +57,12 @@ feature_checkout=$(git rev-parse --show-toplevel) &&
   pnpm install --frozen-lockfile
 ```
 
-On native Linux, build and start the production server in this worktree as in step 1. Set `CI=true` and `E2E_DS_COMPONENTS_VISUAL=1` for the focused comparisons. Use the spec and projects in the table. Select the affected capture and an existing control with `--grep`. For a new capture, confirm the missing filename and passing control. Inspect any difference for an existing capture. Generate only the affected images with `--update-snapshots=all`, then run the normal comparison for the capture and control. Keep these Linux images in the disposable worktree through the full check. A new PNG stays untracked. On macOS the visual stages use the committed Darwin PNGs. The Docker stages exercise Linux browser behavior, not pixels: never commit a PNG that a local container rendered. WebKit projects keep no baselines.
+On native Linux, build and start the production server in this worktree as in step 1. Set `CI=true` and `E2E_DS_COMPONENTS_VISUAL=1` for the focused comparisons. Use the spec and projects in the table. Select the affected capture and an existing control with `--grep`. For a new capture, confirm the missing filename and passing control. Inspect any difference for an existing capture. Generate only the affected images with `--update-snapshots=all`, then run the normal comparison for the capture and control. Keep these Linux images in the disposable worktree through the focused comparisons. A new PNG stays untracked. On macOS the visual stages use the committed Darwin PNGs. The Docker stages exercise Linux browser behavior, not pixels: never commit a PNG that a local container rendered. WebKit projects keep no baselines.
 
-Run the full check in the disposable worktree. The command includes the Linux e2e stages required for capture-spec changes. A successful check records its commit.
+After the affected comparisons pass, record the tested commit. GitHub Actions runs the full browser matrix.
 
 ```sh
-pnpm ci:full --linux &&
-  test "$(git rev-parse HEAD)" = "$candidate_sha" &&
+test "$(git rev-parse HEAD)" = "$candidate_sha" &&
   capture_sha=$candidate_sha
 ```
 

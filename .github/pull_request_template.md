@@ -19,9 +19,9 @@
 
 <!-- What must be true: "Done means verified" in AGENTS.md. -->
 
-- [ ] `pnpm typecheck && pnpm test --run && pnpm build` pass
-- [ ] `pnpm ci:full` passes (docs-only: `pnpm ci:local`)
-- [ ] `pnpm bundle-check`, `pnpm route-js-check` and `pnpm gates:runtime` pass (skip for docs-only changes)
+- [ ] Staged checks passed. List the related tests or explain an empty selection.
+- [ ] Describe indirect effects, the extra checks run for them and any gaps.
+- [ ] Link the GitHub Actions results for the final revision before merge.
 - [ ] New behaviour covered by tests
 - [ ] Evidence attached where it applies (output / screenshots / before and after / benchmark)
 

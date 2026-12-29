@@ -34,9 +34,10 @@ Search `docs/decisions/`, `docs/plans/` and `docs/policy-test-ledger.md`. Read o
 | `pnpm test:e2e` | Playwright |
 | `pnpm check` / `pnpm check:fix` | Biome lint and format check / auto-fix |
 | `pnpm typecheck` | TypeScript strict check |
-| `pnpm verify:static` | Static gates only, in seconds. Run after each edit. It does not clear a push |
+| `pnpm verify:staged --plan` | Preview the staged paths and their related Vitest files |
+| `pnpm verify:staged` | Run the commit hook checks on an isolated copy of the index |
 | `pnpm ci:local` (alias `pnpm verify`) | Static gates, then tests with coverage |
-| `pnpm ci:full [--linux]` | Every CI check that runs locally, one stage at a time; after a red run, what failed runs first, `--fresh` ignores that |
+| `pnpm ci:full [--linux]` | Optional local CI mirror |
 | `pnpm regenerate` | Rewrites generated files. Run before a commit and after a conflict in one |
 | `pnpm check:mutation-changed` | Mutation score of changed source files |
 
@@ -46,9 +47,10 @@ Every other command and flag: `docs/07-workflows.md`.
 
 This is the one list of what must be true before a change is called finished. Other files point here.
 
+Before every commit, read `git diff --cached` and `pnpm verify:staged --plan`. Follow [Choosing extra tests](docs/06-ai-development.md#choosing-extra-tests) to run focused checks for effects outside the import graph, even with an empty plan. Repeat after changes. The hook checks the index with Biome, Gitleaks and related Vitest tests.
+
 Before claiming done, fixed or passing:
 
-- Run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. When `pnpm ci:full` ran on the same revision, cite that run instead. "Should pass" is not evidence.
 - New behavior is covered by unit tests, and by e2e tests for what a visitor can see or do.
 - After fixing a finding, re-run the checks that cover the affected files.
 - Docs, diagrams and screenshots that describe the change are updated, and a search for each renamed or removed symbol, path and literal finds no stale hit.
@@ -56,12 +58,12 @@ Before claiming done, fixed or passing:
 
 Before opening a PR, or pushing a sub-PR for the first time, also:
 
-- Run `pnpm ci:full`, never its stages in parallel. A docs-only change needs only `pnpm ci:local`. A change to an e2e spec or to what a WebKit spec exercises (layout, focus, motion, a drawer or dialog) also needs `pnpm ci:full --linux`, because macOS WebKit passes specs that Linux WebKit fails. CI stays the authoritative gate.
-- Run `pnpm gates:runtime`, unless the change is docs-only.
+- Report selected tests, extra checks, reasons and gaps separately from hosted results.
+- GitHub Actions runs the full suite and coverage. Run the local mirror only on request. Reproduce CI failures locally with focused checks.
 - A UI change is read in a real browser at 320, 375, 390, 412, 768, 1024 and 1280 wide ([method](docs/handbook/review-merge-release.md#the-responsive-critique-pass)).
 - A visual change has regenerated baselines: darwin locally, linux from the CI dispatch.
 - The design is locked, and any CI change the diff needs is in it.
-- Read the whole diff against `origin/main` and fix what you find.
+- Read `git diff origin/main...HEAD` and fix what you find.
 - Fill every section of the PR template, every statement true about the diff, with evidence for each claim: command output, the CI run or preview link, before and after captures for UI, bundle-size and Core Web Vitals deltas for performance.
 
 Before merging, also:

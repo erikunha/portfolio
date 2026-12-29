@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 268, which is the number of rows below.
+Run from the repository root. It prints 270, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -88,12 +88,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 256 |
+| keep | 258 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 268 |
+| total | 270 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -258,8 +258,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/owned-module-mocks.test.ts` | unit tests exercise owned logic: requires the real each even with a shared factory | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/pre-commit-hook.test.ts` | .husky/pre-commit: lints staged files and scans staged secrets | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/pre-push-hook.test.ts` | .husky/pre-push: hands every pushed ref line to the selector | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/pre-commit-hook.test.ts` | .husky/pre-commit: lints, scans and tests the staged version even when the checkout fails | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/pre-push-hook.test.ts` | .husky/pre-push: accepts a clean pushed range with a dirty checkout and skips pnpm | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/require-assertions.test.ts` | the runtime assertion requirement: is switched on for every project of the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/route-method-policy.test.ts` | route method policy: every route under app exports exactly the methods the policy names | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/snapshot-orphans.test.ts` | orphanBaselines: keeps a baseline whose spec runs on the project it names | keep | this test, run by `test:coverage` | not needed |
@@ -384,6 +384,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/single-worker-suites.test.ts` | a suite that needs one worker keeps it when `VITEST_MAX_WORKERS` asks for more | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/title-rehearsal.test.ts` | title source: a new title reaches every generated output, in a temporary copy | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/verify-runner.test.ts` | the verify step list: runs the same gates as the chain it replaced, plus the DECISIONS index gate | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/staged-tests.test.ts` | staged Vitest selection: includes transitive consumers and changed tests | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/staged-tree.test.ts` | isolates the staged snapshot and checks for concurrent changes | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/visual-links-feed-precondition.test.ts` | the links-en baseline depends on the links feed fixture: names the same fixture in the helper, ci.yml and ci:full, and the file exists | keep | this test, run by `test:coverage` | not needed |
 
 ## Static test triage
@@ -513,7 +515,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 107 files keep the tag (1493 tests).
+The counts are tests per project before any drop. 107 files keep the tag (1494 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -523,7 +525,7 @@ The counts are tests per project before any drop. 107 files keep the tag (1493 t
 | `tests/e2e/contracts/design-system-hydration.spec.ts` | the hydration check fails with its own cause | 4 | keep | Reads console and page errors raised during hydration. Each engine words and raises them itself. |
 | `tests/e2e/contracts/design-system-route-reads.spec.ts` | every design-system route reads every passive property on one navigation | 25 | keep | Checks that the sidebar and lists are visible at the project width, which is CSS layout. |
 | `tests/e2e/contracts/design-system-toc-targets.spec.ts` | the on-this-page check names the route and the element when a link cannot reach a heading; the on-this-page check diagnoses malformed server HTML | 8 | drop | Queries ids, hrefs and textContent in the parsed document. No layout, style or visibility read. |
-| `tests/e2e/contracts/glyph-coverage.spec.ts` | every glyph is drawn by a self-hosted face | 29 | keep | Fonts. The tests skip on WebKit and run on the mobile Chromium project, where the phone layout draws other text. |
+| `tests/e2e/contracts/glyph-coverage.spec.ts` | every glyph is drawn by a self-hosted face | 30 | keep | Fonts. The tests skip on WebKit and run on the mobile Chromium project, where the phone layout draws other text. |
 | `tests/e2e/contracts/goto-settled-stall.spec.ts` | a navigation that stalls on a subresource | 1 | keep | Parser blocking and request events come from the engine network stack. |
 | `tests/e2e/contracts/hydration-mismatch.spec.ts` | home hydration matches the server render | 16 | keep | Hydration runs in the engine, with its locale, time zone and date formatting. |
 | `tests/e2e/contracts/indexability-contract.spec.ts` | indexability contract over the sitemap; indexability contract over every app route | 35 | drop | Reads status codes, redirect headers, the sitemap XML and head elements. No engine changes them. |

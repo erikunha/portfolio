@@ -58,7 +58,7 @@ run stops if they still fail. A static step whose result depends on file content
 that passed on an identical tree is reported as reused. The other steps and the unit tests
 for the change are never reused. --fresh ignores the record and runs everything.
 
-A selected run does not check coverage and does not replace pnpm ci:full.
+A selected run skips coverage. GitHub Actions checks coverage before merge.
 The unit tests take the machine lock pnpm verify takes; a wait past its limit leaves them not run.
 Exit code: 0 every step passed; 1 a step failed or was skipped; 2 bad arguments.`;
 

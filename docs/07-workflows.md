@@ -28,7 +28,9 @@
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm verify:push` | What pre-push runs: the static gates, then only the unit tests the pushed change can affect, or the full suite when that set is not certain. No coverage threshold on a selected run. `--plan` prints the selection |
+| `pnpm verify:staged --plan` | Preview the staged paths and selected Vitest files |
+| `pnpm verify:staged` | Run the pre-commit checks on the index |
+| `pnpm verify:push` | Optional diagnostic for the branch diff. Runs static gates and selected tests, with a full suite fallback |
 | `pnpm test` | Vitest: the `unit-dom` project (jsdom, `*.test.tsx` and `*.dom.test.ts`), the `policy` project (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) and the `unit-node` project (the rest). `pnpm test:node`, `pnpm test:dom` and `pnpm test:policy` run one; `pnpm test:fast` runs `unit-node` and `unit-dom` |
 | `pnpm check:ratchet` | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, the Biome counts of unnamed numbers, function limits and `void` promises in production code, and the unit suite counts that `pnpm check:unit-counts` prints) may only fall; a count that fell must be lowered there |
 | `pnpm check:comments` | No comment in production code, scripts or configs except a machine directive; test comments are a ratchet count |
@@ -73,9 +75,17 @@ Anything else is `Timeout`, `RuntimeError`, `CompileError`, `Ignored`, `Pending`
 
 `pnpm verify --verbose` prints every step's output. `pnpm check:mutation-changed` defaults to `--base origin/main` and applies the per-file `thresholds.break` floor.
 
+## Checking staged changes
+
+1. Stage the files and read `git diff --cached`. Run `pnpm verify:staged --plan` to see the staged paths and the selected tests.
+2. Compare the plan with the diff. The agent adds focused checks for effects outside the import graph. For example, a stylesheet can change a layout without changing any Vitest imports. Check the affected screen and record the result under [Done means verified](../AGENTS.md#done-means-verified).
+3. Commit. Pre-commit runs `pnpm verify:staged` against an isolated copy of the index. It runs Biome (`pnpm check:staged`), Gitleaks (`pnpm gitleaks:staged`) and Vitest on changed tests and tests that import changed modules directly or indirectly. An empty selection never triggers the whole suite.
+   The snapshot shares installed dependencies. Reinstall from the matching lockfile if dependency inputs change. If the index or HEAD moves during the check, review the new diff and retry.
+4. Push. Pre-push guards `main`, checks the branch name and checks whitespace in the pushed diff. GitHub Actions runs the full suite by default.
+
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the static gates, then the whole unit suite when they all pass, except as the next paragraph says. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+Use the local CI mirror for diagnostics. `pnpm verify` runs the static gates, then the unit suite if all gates pass. `pnpm verify:static` stops before the suite.
 After a red run, the next `pnpm verify` or `pnpm verify:push` in the same worktree runs the failed steps first. A failed unit run is narrowed to the test files it named, including a file over the 45 second budget.
 If they still fail, the run stops: every other step shows as skipped, or as `reused` where the rule below applies. Once they pass, everything else runs. A refused machine lock is not a failure: the static steps run, the suite shows the lock reason, and the earlier failure stays recorded.
 A static step that passed on an identical tree does not run again only when its manifest row declares `contentOnly`, which says its result depends on file content alone: it shows as `reused`, with the time and commit of the run that passed it. A new gate has no declaration, so it always runs until someone adds one. `typecheck` (reads `.next/types`), `check:client-naming` (reads an environment variable), `check:decisions-index` (reads `HEAD`, the `origin/main` merge base and `DECISIONS_BASE`) and the unit tests are never reused. A step loses its saved pass when it starts and saves a failure when it ends, so after an interrupted run a step that started and did not finish runs again, while a step that never started keeps its earlier pass for the tree that pass was saved on.
@@ -120,9 +130,9 @@ The visual comparison seed runs in the `chromium` project only.
 
 Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
-### The pre-push run
+### Diagnosing a branch diff
 
-`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the same static gates as `pnpm verify`, then only the unit test files a change can affect. The hook passes `--stdin`, so the change is the diff from the remote sha of each pushed ref to `HEAD`, or from the merge base with `origin/main` for a new branch. Uncommitted and untracked files are added, and the summary names them, because the checks read the working tree and the push does not carry it. Without `--stdin` the change is measured from the merge base. `--plan` prints the changed files, the selected test files and the reasons, and runs nothing.
+`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the static gates and selects tests from the branch diff. By default it compares with the merge base of `origin/main`. With `--stdin` it reads Git ref lines and compares each remote SHA with `HEAD`, using the merge base for a new branch. The summary includes uncommitted and untracked files because the checks read the working tree. `--plan` prints changed files, selected tests and reasons without running checks.
 
 A selected run holds three sets:
 
@@ -140,7 +150,7 @@ The full suite runs, as `pnpm test:coverage`, when any of these holds:
 - A changed path matches no rule. Code under the source folders goes through the module graph. Markdown, stylesheets, `docs/`, `public/`, `.github/`, `.husky/` and Playwright specs are covered by the tests that read files. Any other path is unclassified.
 - The selection itself fails.
 
-A selected run checks no coverage threshold, because a threshold cannot apply to a partial run, and it does not replace `pnpm ci:full`. CI runs the whole suite on every pull request. The selection assumes the remote tip already passed.
+A selected run skips coverage thresholds. The selection assumes the remote tip already passed. CI runs the whole suite on every pull request.
 
 `pnpm ci:local` == `pnpm verify`. `pnpm run ci` == `verify + build + bundle-check + route-js-check`; type `run`, because pnpm reads `pnpm ci` as its own command. `pnpm ci:full` includes all of them.
 
@@ -156,6 +166,7 @@ Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/he
 | Command | Takes the lock |
 | --- | --- |
 | `pnpm verify`, `pnpm ci:local` | For the unit suite. The static gates run without it |
+| `pnpm verify:staged` | During test discovery and execution for a nonempty change, except with `--plan` |
 | `pnpm verify:push` | For the unit suite, full or selected |
 | `pnpm ci:full` | From the first stage that runs to the end of the run. A nested `ci:local` does not wait for it |
 | `pnpm verify:static`, `--plan`, `--list` | Never |
@@ -170,16 +181,11 @@ A GitHub runner (`GITHUB_ACTIONS=true`) takes no lock.
 
 `pnpm test`, `pnpm build`, `pnpm test:e2e`, the mutation commands and other projects on the machine do not read this lock.
 
-## Running CI locally before a push
+## Local CI diagnostics
 
-Run the commands in this order. [Done means verified](../AGENTS.md#done-means-verified) says which ones a change needs.
-
-1. While editing: `pnpm verify:static`.
-2. At commit: the hook runs Biome and gitleaks.
-3. At push: the hook runs `pnpm verify:push`.
-4. Before opening the pull request: `pnpm ci:full`. A change to docs only needs `pnpm ci:local`, which does not build.
-
-When `pnpm ci:full` ran on the same revision, cite that run instead.
+Use `pnpm ci:local` or its alias `pnpm verify` for static checks and unit coverage.
+Use `pnpm gates:runtime` to diagnose a build or browser issue with axe, Chromium and Lighthouse.
+Use `pnpm ci:full` to reproduce CI stages locally. It exits 0 on success, 1 on failure, 2 on invalid arguments and 3 if a required stage could not run.
 
 `pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time.
 Nothing runs in parallel.
@@ -344,7 +350,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that bypasses the helper, and `scripts/e2e/webkit-stall-probe.sh` detects the upstream fix.
 
   On macOS, WebKit build 2413 (Playwright 1.66.1) sometimes hangs at launch, and every test of that browser then fails with `Test timeout` while setting up `page`.
-  On a mac, read the WebKit verdict from the `linux-e2e-webkit-*` stages of `pnpm ci:full --linux=all --keep-going`, which run in the CI image.
+  Read the Linux WebKit result in GitHub Actions.
 
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
@@ -662,7 +668,7 @@ So a head commit that already holds an `AI Eval` check run with a failure stays 
 
 ```
 commit (scope blocks) -> (read the diff before opening the PR)
-  -> pnpm ci:full -> gh pr create (fill the template)
+  -> record focused checks -> gh pr create (fill the template)
   -> review the pull request (answer every finding, rebase before each push)
   -> merge once CI is green and the base is contained
 ```
@@ -777,7 +783,7 @@ gh run watch                                         # follow the run
 | `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, or a desktop or mobile score record missing, malformed or older than 25h; check `/api/psi-refresh` and the per-strategy `psiScores` |
 | `/api/ask` returns 503     | `ASK_ENABLED` set to anything but `true` or unset, a spent month or day spend budget, or Redis down                      |
 | `/api/ask` stream cuts off | 12s stall limit, 30s request deadline, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
-| Push blocked               | inspect the main-target guard, branch name or `pnpm verify:push` failure in `.husky/pre-push` |
+| Push blocked               | inspect the main-target guard, branch name or whitespace error in `.husky/pre-push` |
 | CLS / visual regression    | regenerate the visual baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint keep that first record, replace `errlast:{release}:{date}:{fingerprint}` and bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
