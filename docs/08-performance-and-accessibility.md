@@ -78,6 +78,8 @@ Levers:
 - **Lazy islands.** The shell and contact form are `React.lazy` islands rendered on the server, so the chunk only hydrates markup already in the HTML. `pnpm gates:flight-payload` caps the props they carry.
 - **MatrixRain** caps at 22fps, starts on idle and draws in a worker through `OffscreenCanvas` where the browser supports it.
   The frame governor (`features/motion/ui/CRTOverlay/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`).
+  While the section menu locks scrolling, the rain, CRT animations and frame governor pause. The rain and frame governor wait for a visible tab before resuming. Closing the menu preserves the motion setting.
+  With motion on, the menu animates the preview scan, the strip marker and the line next to the selected section. The menu sets their animation and transition values so the motion variant applies to the menu element, outside the pseudo-element selectors.
   The hero boot dialog, the shell placeholder and the links tagline typing pause while the tab is hidden or they are off screen.
 
 ## Layout techniques that support CLS

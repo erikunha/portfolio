@@ -17,6 +17,7 @@ import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';
 import type { Follower } from '@/features/chrome/ui/SectionMenu/follow';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
+import { SCROLL_LOCK_ATTRIBUTE } from '@/lib/dom/events';
 import { LanguageSwitch } from './LanguageSwitch.client';
 import { CURRENT_STOP_SELECTOR, DRAWER_ID, RELOAD_MARK } from './navigationIds';
 import {
@@ -28,7 +29,6 @@ import {
 } from './SectionNavigationProvider.client';
 
 const TRAPPED_CONTROLS = 'a[href]:not([tabindex="-1"]), button';
-const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 const EXITING_ATTRIBUTE = 'data-exiting';
 const SECTION_LINK = 'a[data-sec]';
 const PAGE_LINKS = '.wm-links a';
@@ -69,8 +69,14 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     if (!drawerOpen || !panel) return;
     settleExitRef.current?.();
     markCurrentPage(panel);
-    panel.showModal();
-    document.documentElement.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    const root = document.documentElement;
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    try {
+      panel.showModal();
+    } catch (error) {
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      throw error;
+    }
     const current = panel.querySelector<HTMLElement>(CURRENT_STOP_SELECTOR);
     (current ?? closeRef.current)?.focus();
     let follower: Follower | undefined;
@@ -83,11 +89,11 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
       }, reportError);
     return () => {
       closed = true;
-      document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
       follower?.stop();
       panel.setAttribute(EXITING_ATTRIBUTE, '');
-      panel.close();
       panel.inert = true;
+      panel.close();
       settleDrawer();
       const done = () => {
         if (settleExitRef.current !== done) return;

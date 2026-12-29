@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getFrameGovernorTickMultiplier } from '@/features/motion/model/frame-governor-rate';
+import { watchPageVisibility } from '@/features/motion/model/page-visibility';
 import { createRunGates } from '@/features/motion/model/run-gates';
 import { CRT_BASE_TICK_MS } from '@/features/motion/ui/CRTOverlay/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/dom/events';
@@ -268,15 +269,14 @@ function listenForRunSignals(setGate: (gate: RunGate, open: boolean) => void, on
     setGate('motion', on);
     if (!on) onStill();
   });
-  const onVisibility = () => setGate('visible', !document.hidden);
+  const stopWatching = watchPageVisibility((visible) => setGate('visible', visible));
   const onSysfailStart = () => setGate('calm', false);
   const onSysfailEnd = () => setGate('calm', true);
-  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener(SYSFAIL_START, onSysfailStart);
   window.addEventListener(SYSFAIL_END, onSysfailEnd);
   return () => {
     unsubscribeMotion();
-    document.removeEventListener('visibilitychange', onVisibility);
+    stopWatching();
     window.removeEventListener(SYSFAIL_START, onSysfailStart);
     window.removeEventListener(SYSFAIL_END, onSysfailEnd);
   };
@@ -287,7 +287,7 @@ function driveRain(canvas: HTMLCanvasElement, renderer: RainRenderer) {
   window.addEventListener('resize', sizer.onWindowResize, { passive: true });
 
   const gates = createRunGates<RunGate>(
-    { ready: false, motion: readMotion(), visible: !document.hidden, calm: true },
+    { ready: false, motion: readMotion(), visible: false, calm: true },
     (open) => renderer.run(open),
   );
   function setGate(gate: RunGate, open: boolean) {
