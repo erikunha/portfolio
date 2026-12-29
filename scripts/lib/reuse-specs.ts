@@ -90,6 +90,10 @@ interface Attempt {
   completed: number;
 }
 
+export function conclusionsByStep(steps: RecordedJob['steps']): ReadonlyMap<string, string | null> {
+  return new Map(steps.toReversed().map(({ name, conclusion }) => [name, conclusion]));
+}
+
 const isDeciding = (conclusion: string | null): boolean => DECIDING.has(conclusion ?? '');
 
 function jobsOfProject(run: RecordedRun, project: string) {
@@ -98,8 +102,8 @@ function jobsOfProject(run: RecordedRun, project: string) {
     .flatMap(({ name, base, completed, steps }) => {
       const [, found, shard = null] = PAGE_JOB_NAME.exec(name) ?? [];
       if (found !== project) return [];
-      const conclusionOf = (step: string): string | null =>
-        steps.find((candidate) => candidate.name === step)?.conclusion ?? null;
+      const conclusions = conclusionsByStep(steps);
+      const conclusionOf = (step: string): string | null => conclusions.get(step) ?? null;
       return [{ shard, base, completed, conclusionOf }];
     });
 }

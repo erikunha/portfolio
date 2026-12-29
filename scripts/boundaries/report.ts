@@ -105,18 +105,19 @@ export function boundaryEdges(root: string): BoundaryEdge[] {
 
 export const BOUNDARY_PREFIX = 'boundaries/';
 
+const edgesByRule = (edges: readonly BoundaryEdge[]) => Map.groupBy(edges, (edge) => edge.rule);
+
 export function boundaryCounts(edges: readonly BoundaryEdge[]): Record<string, number> {
+  const byRule = edgesByRule(edges);
   return Object.fromEntries(
-    BOUNDARY_RULES.map((rule) => [
-      `${BOUNDARY_PREFIX}${rule}`,
-      edges.filter((edge) => edge.rule === rule).length,
-    ]),
+    BOUNDARY_RULES.map((rule) => [`${BOUNDARY_PREFIX}${rule}`, byRule.get(rule)?.length ?? 0]),
   );
 }
 
 export function renderEdges(edges: readonly BoundaryEdge[]): string {
+  const byRule = edgesByRule(edges);
   const lines = BOUNDARY_RULES.flatMap((rule) => {
-    const hits = edges.filter((edge) => edge.rule === rule);
+    const hits = byRule.get(rule) ?? [];
     return [`${rule}: ${hits.length}`, ...hits.map((edge) => `  ${edge.from} -> ${edge.to}`)];
   });
   return [...lines, `total: ${edges.length}`].join('\n');
