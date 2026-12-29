@@ -24,9 +24,16 @@ class RecordingBlob {
 
 const beacon = vi.fn((_url: string, _body: RecordingBlob) => true);
 
-const cls = { name: 'CLS', value: 0.05, navigationType: 'navigate', attribution: {} };
+const cls = {
+  name: 'CLS',
+  id: 'v6-1700000000000-2222222222222',
+  value: 0.05,
+  navigationType: 'navigate',
+  attribution: {},
+};
 const inp = {
   name: 'INP',
+  id: 'v6-1700000000000-1111111111111',
   value: 120,
   navigationType: 'navigate',
   attribution: {

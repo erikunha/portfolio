@@ -1,5 +1,6 @@
 import {
   rateVital,
+  VITAL_NAME,
   VITAL_RATING,
   type VitalName,
   type VitalRating,
@@ -44,6 +45,18 @@ function parseRecord(raw: unknown): VitalRecord | undefined {
     return undefined;
   }
   return undefined;
+}
+
+function onePerMeasurement(records: readonly VitalRecord[]): Iterable<VitalRecord> {
+  const kept = new Map<string | VitalRecord, VitalRecord>();
+  for (const record of records) {
+    const key = record.id === undefined ? record : [record.name, record.id].join(GROUP_SEPARATOR);
+    const newer = kept.get(key);
+    if (!newer || (record.name === VITAL_NAME.cls && record.value > newer.value)) {
+      kept.set(key, record);
+    }
+  }
+  return kept.values();
 }
 
 function summarizeGroup(records: readonly VitalRecord[]): VitalGroup {
@@ -92,9 +105,8 @@ function summarizeGroup(records: readonly VitalRecord[]): VitalGroup {
 
 export function summarizeVitals(rawRecords: readonly unknown[]): VitalGroup[] {
   const groups = new Map<string, VitalRecord[]>();
-  for (const raw of rawRecords) {
-    const record = parseRecord(raw);
-    if (!record) continue;
+  const parsed = rawRecords.map(parseRecord).filter((record) => record !== undefined);
+  for (const record of onePerMeasurement(parsed)) {
     const key = groupKey(record);
     const bucket = groups.get(key);
     if (bucket) bucket.push(record);

@@ -55,7 +55,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'speed',
       heading: 'Speed measurements',
       body: [
-        `The site keeps speed measurements of each visit for up to ${RETENTION_DAYS.speedRecord} days: how fast the page loads, responds and holds still, and the time of each step. With them go the page, the language, the measured element, whether it was a phone or a computer, the site version, how the page was opened, whether it was still loading and whether you made a click, a tap or a key press. Nothing in them says who visited. Vercel, which hosts the site, also counts visits: the page, where you came from, your rough location, device, system and browser.`,
+        `The site keeps speed measurements of each visit for up to ${RETENTION_DAYS.speedRecord} days: how fast the page loads, responds and holds still, and the time of each step. With them go the page, the language, the measured element, whether it was a phone or a computer, the site version, how the page was opened, whether it was still loading and whether you made a click, a tap or a key press. Each measurement also carries a random number of its own, so that one sent again because it changed counts only once. That number links neither two measurements nor two visits. Nothing in them says who visited. Vercel, which hosts the site, also counts visits: the page, where you came from, your rough location, device, system and browser.`,
       ],
     },
     {
@@ -119,7 +119,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'speed',
       heading: 'Medidas de velocidade',
       body: [
-        `O site guarda por até ${RETENTION_DAYS.speedRecord} dias medidas de velocidade de cada visita: quanto a página demora a carregar e a responder, quanto ela se mexe e o tempo de cada etapa. Junto vão a página, o idioma, o elemento medido, se era celular ou computador, a versão do site, como a página foi aberta, se ela ainda estava carregando e se houve um clique, um toque ou uma tecla. Nada disso diz quem visitou. A Vercel, que hospeda o site, também conta visitas: a página, de onde você veio, a região aproximada, o aparelho, o sistema e o navegador.`,
+        `O site guarda por até ${RETENTION_DAYS.speedRecord} dias medidas de velocidade de cada visita: quanto a página demora a carregar e a responder, quanto ela se mexe e o tempo de cada etapa. Junto vão a página, o idioma, o elemento medido, se era celular ou computador, a versão do site, como a página foi aberta, se ela ainda estava carregando e se houve um clique, um toque ou uma tecla. Cada medida também leva um número aleatório próprio, para que uma medida enviada de novo porque mudou conte uma só vez. Esse número não liga duas medidas nem duas visitas. Nada disso diz quem visitou. A Vercel, que hospeda o site, também conta visitas: a página, de onde você veio, a região aproximada, o aparelho, o sistema e o navegador.`,
       ],
     },
     {

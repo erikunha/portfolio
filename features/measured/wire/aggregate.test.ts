@@ -183,3 +183,41 @@ describe('summarizeVitals on the published numbers', () => {
     ]);
   });
 });
+
+describe('summarizeVitals with updated records', () => {
+  const newestFirst = (name: string, ...values: number[]) =>
+    values.map((value) => record(value, { name, id: '1111111111111' }));
+
+  it.each([
+    ['INP', [480, 120], 480],
+    ['INP', [120, 480], 120],
+    ['CLS', [0.3, 0.1], 0.3],
+    ['CLS', [0.1, 0.3], 0.3],
+    ['LCP', [900, 1200], 900],
+  ])('counts one %s from records %j, newest first, at %d', (name, values, kept) => {
+    const [group] = summarizeVitals(newestFirst(name, ...values));
+
+    expect(group).toMatchObject({ count: 1, p75: kept });
+  });
+
+  it('counts two names that carry one id as two measurements', () => {
+    const groups = summarizeVitals([...newestFirst('INP', 100), ...newestFirst('CLS', 0.1)]);
+
+    expect(groups.map((group) => group.count)).toEqual([1, 1]);
+  });
+
+  it('counts one measurement even when the viewport class changed between its updates', () => {
+    const groups = summarizeVitals([
+      record(200, { id: '1111111111111', device: 'desktop' }),
+      record(100, { id: '1111111111111', device: 'mobile' }),
+    ]);
+
+    expect(groups).toEqual([expect.objectContaining({ count: 1, device: 'desktop' })]);
+  });
+
+  it('keeps every record that has no id', () => {
+    const [group] = summarizeVitals([record(480), record(480)]);
+
+    expect(group).toMatchObject({ count: 2 });
+  });
+});
