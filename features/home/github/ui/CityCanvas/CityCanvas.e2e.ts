@@ -110,9 +110,9 @@ test.describe('city picture', () => {
     expect(requests).toHaveLength(1);
   });
 
-  test('holds one finished frame with motion off', async ({ page }) => {
+  test('holds one finished frame with motion off', async ({ page, isMobile }) => {
     await freezeMotion(page);
-    const stage = await open(page);
+    const stage = await open(page, screenOf(isMobile));
     await waitForPicture(page, stage);
     const canvas = stage.locator('canvas');
     const picture = async () => (await canvas.screenshot()).toString('base64');

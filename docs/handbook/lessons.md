@@ -343,9 +343,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     resolution. Keep screenshot checks for the finished scene. An element capture
     waits for stable frames and can scroll the scene before measuring it.
     See `waitForCityFrame` and the construction tests in `CityCanvas.e2e.ts`.
-    For the first gesture tip, use `screenOf(isMobile)` in each browser project.
-    A desktop canvas at phone pixel density can spend most of the observation
-    window drawing the city before the first tip appears.
+    For the first gesture tip and the still frame with motion off, use
+    `screenOf(isMobile)` in each browser project. At phone pixel density a
+    desktop canvas can take the whole observation window to draw or capture.
+    Compare the two finished screenshots at the device's native pixel density.
 
 ## Pre-push judgement list
 
