@@ -12,7 +12,15 @@ export interface ScanScope {
   exclude?: string;
 }
 
-export function scanAxeProfile(page: Page, { include, exclude }: ScanScope = {}) {
+const transitionsEnded = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((one) => !(one instanceof CSSTransition) || one.playState !== 'running'),
+  );
+
+export async function scanAxeProfile(page: Page, { include, exclude }: ScanScope = {}) {
+  await transitionsEnded(page);
   const builder = new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS);
   if (include !== undefined) builder.include(include);
   if (exclude !== undefined) builder.exclude(exclude);

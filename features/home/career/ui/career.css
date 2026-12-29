@@ -213,11 +213,10 @@
     color: var(--color-text-muted);
   }
 
-  .career-location,
   .career-place,
   .career-mode,
   .career-period {
-    white-space: nowrap;
+    display: inline-block;
   }
 
   .career-place svg,
@@ -231,10 +230,6 @@
   }
 
   @media (width < theme(--viewport-narrow)) {
-    .career-location {
-      white-space: normal;
-    }
-
     .career-separator {
       word-spacing: var(--separator-tighten);
     }
@@ -283,10 +278,6 @@
   /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-command span:first-child` rule sets `color`, which this rule does not set, so the order cannot change the cascade */
   .career-tag-list li > span {
     min-width: 0;
-  }
-
-  .career-tag-list li > span:not(:last-child) {
-    white-space: nowrap;
   }
 
   .career-tag-list .career-tag-key {

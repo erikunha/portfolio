@@ -256,8 +256,8 @@ describe('page spec selection', { timeout: TIMEOUT_MS }, () => {
   ])('treats a %s shard as not proven', async (_case, verdict) => {
     const result = await plan({
       second: {},
-      run: { verdicts: { [jobName('webkit-mobile', '3/3')]: verdict } },
-      shards: { 'webkit-mobile 3/3': [SPEC_A] },
+      run: { verdicts: { [jobName('webkit-mobile', '4/4')]: verdict } },
+      shards: { 'webkit-mobile 4/4': [SPEC_A] },
     });
 
     expect(selected(result, 'webkit-mobile')).toEqual([SPEC_A]);

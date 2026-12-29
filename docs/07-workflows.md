@@ -244,7 +244,7 @@ When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned versio
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
 Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) against `E2E_BASE_URL` set to the served port. A page project runs twice in its stage: every spec but `@timing` with `--workers=2`, then `--grep=@timing --workers=1`. A component project runs once with `--workers=2`.
-Each webkit project runs once instead of as three shards, and chromium once instead of as two.
+Each webkit project and chromium run once instead of in shards.
 The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
@@ -296,7 +296,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
 - **Lab INP (Playwright Event Timing):** `tests/inp/inp.spec.ts` interacts with the shell input, MOTION toggle, section menu, contact fields and mixer knob on the production build at the mobile Lighthouse CPU slowdown and fails when the 98th percentile interaction of a control is 200ms or more (doc 08).
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/inp`), after Lighthouse mobile, where only the `chromium` project matches it.
-- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two.
+- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-mobile runs as four shards, webkit-desktop as three and chromium as two.
   The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
   Playwright cuts file-ordered shards by test count, so the Chromium and WebKit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. A test that asserts a response time in milliseconds carries the `@timing` tag; a bound of several seconds that only catches a hang does not. CI runs those tests in their own step, in one worker, in shard 1 of each page project, after the sharded step, which excludes them. A policy test names the tagged tests and fails when one runs in neither step or in both. `PWTEST_SHARD_WEIGHTS` is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
@@ -419,7 +419,7 @@ Each job is described below. Every always-run job and every job the run requires
 | `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci` |
 | `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile`; then part 1 runs the axe scan and part 2 the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
-| `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
+| `e2e-functional` | push, or PR with `app` | the eight-project matrix, webkit-mobile in four shards, webkit-desktop in three and chromium in two, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |

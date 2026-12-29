@@ -124,7 +124,7 @@
 
   .project-stats dt {
     flex: none;
-    white-space: nowrap;
+    max-width: 100%;
   }
 
   .project-stats dd {

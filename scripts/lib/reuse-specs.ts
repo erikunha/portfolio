@@ -30,14 +30,11 @@ interface PageJob {
   weights: string;
 }
 
-const WEBKIT_SHARDS = ['1/3', '2/3', '3/3'] as const;
-const WEBKIT_WEIGHTS = '28:40:32';
-
 export const PAGE_JOBS: readonly PageJob[] = [
   { project: 'chromium', shards: ['1/2', '2/2'], weights: '46:54' },
   { project: 'chromium-mobile', shards: [null], weights: '' },
-  { project: 'webkit-desktop', shards: WEBKIT_SHARDS, weights: WEBKIT_WEIGHTS },
-  { project: 'webkit-mobile', shards: WEBKIT_SHARDS, weights: WEBKIT_WEIGHTS },
+  { project: 'webkit-desktop', shards: ['1/3', '2/3', '3/3'], weights: '28:40:32' },
+  { project: 'webkit-mobile', shards: ['1/4', '2/4', '3/4', '4/4'], weights: '29:22:29:20' },
 ];
 
 export interface ShardQuery {

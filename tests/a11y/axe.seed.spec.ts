@@ -53,6 +53,22 @@ for (const [tag, seed] of Object.entries(SEEDS)) {
   });
 }
 
+test('the axe scan reads the contrast of a fading text once the fade has ended', async ({
+  page,
+}) => {
+  await page.setContent(
+    documentWith({
+      rule: '',
+      head: '<style>p { color: #000; background: #fff; transition: color 1s linear; @starting-style { color: #fff } }</style>',
+      main: '<p>Text that fades in</p>',
+    }),
+  );
+  const results = await scanAxeProfile(page);
+
+  expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  expect(results.passes.map((pass) => pass.id)).toContain('color-contrast');
+});
+
 test('the label in name scan reports a name that drops the visible label', async ({ page }) => {
   await page.setContent(
     documentWith({

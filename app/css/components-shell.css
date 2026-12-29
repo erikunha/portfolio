@@ -176,10 +176,6 @@
     flex-wrap: wrap;
   }
 
-  .shell-prompt {
-    white-space: nowrap;
-  }
-
   .shell-input-wrap {
     position: relative;
     min-width: 0;

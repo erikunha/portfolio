@@ -358,6 +358,11 @@
     border-bottom-width: clamp(0px, -1 * var(--bars-loose), var(--border-width));
   }
 
+  .status-bar > div,
+  .status-bar > div > span {
+    flex-wrap: wrap;
+  }
+
   @container (max-width: 65.9375rem) {
     .desktop-topbar .topbar-link,
     .desktop-topbar .btn.topbar-action.topbar-action-toggle {
