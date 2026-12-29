@@ -2,7 +2,7 @@
 
 @layer components {
   .keep-together {
-    white-space: nowrap;
+    display: inline-block;
   }
 
   .cmd-word {
@@ -82,6 +82,8 @@
 
   .role-typer {
     display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: 100%;
     vertical-align: baseline;
   }
 
@@ -96,6 +98,14 @@
 
   .role-typer-sizer::before {
     content: attr(data-role-text);
+  }
+
+  .module-body-content [aria-hidden="true"] {
+    overflow-wrap: normal;
+  }
+
+  .module-body-content .role-typer > * {
+    overflow-wrap: anywhere;
   }
 
   .signal-glow {

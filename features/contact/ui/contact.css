@@ -307,7 +307,6 @@
     padding-inline: var(--spacing-3);
     border-radius: var(--radius-control);
     letter-spacing: var(--tracking-lg);
-    white-space: nowrap;
   }
 
   .contact-channel-link {

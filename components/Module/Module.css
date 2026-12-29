@@ -157,6 +157,7 @@
     padding: var(--spacing-panel);
     color: var(--color-text);
     background: var(--color-surface);
+    overflow-wrap: anywhere;
   }
 
   @media (min-width: theme(--viewport-md)) {

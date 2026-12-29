@@ -22,6 +22,7 @@ export const WIDTH = {
   PHONE_FIELD_REPORT: 443,
   BELOW_PHONE_WIDE: PHONE_WIDE_PX - LAST_PX_BELOW,
   PHONE_WIDE: PHONE_WIDE_PX,
+  BAR_STEP_EDGE: 527,
   PHONE_LANDSCAPE: 540,
   TABLET_SMALL: 600,
   SMALL_PHONE_SIDEWAYS: 667,
@@ -139,6 +140,7 @@ export const RESERVED_BAND_WIDTHS = [
 export const VIEWPORTS = {
   PHONE_NARROW: { width: WIDTH.PHONE_NARROW, height: 640 },
   PHONE: { width: WIDTH.PHONE, height: 844 },
+  BAR_STEP_EDGE: { width: WIDTH.BAR_STEP_EDGE, height: 639 },
   TABLET: { width: WIDTH.TABLET, height: 1024 },
   DESKTOP: { width: WIDTH.DESKTOP, height: 720 },
   A4_PRINT: { width: WIDTH.A4_PRINT, height: 1123 },

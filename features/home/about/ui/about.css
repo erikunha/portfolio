@@ -42,6 +42,7 @@
     flex-direction: column;
     gap: var(--spacing-8);
     min-width: 0;
+    container-type: inline-size;
   }
 
   .ab-body {
@@ -124,9 +125,33 @@
     max-width: var(--measure-read);
   }
 
+  @container (max-width: 10rem) {
+    .about-stack .ab-text {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ab-text > .ab-gutter {
+      display: none;
+    }
+
+    .ab-text > .ab-prose {
+      padding-left: 0;
+    }
+  }
+
   .ab-stack dl {
     align-items: start;
     gap: var(--spacing-2) var(--spacing-3);
+  }
+
+  .ab-stack {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 16rem) {
+    .ab-stack dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .ab-stack dt {
