@@ -143,7 +143,7 @@ export async function runSteps(
 ): Promise<StepOutcome[]> {
   assertNeedsResolve(steps);
   const outcomes = new Map<string, StepOutcome>();
-  const pending = [...steps];
+  const pending = new Set(steps);
   const running = new Set<Promise<void>>();
 
   const settle = (outcome: StepOutcome): void => {
@@ -158,7 +158,7 @@ export async function runSteps(
         return verdict === 'failed' || verdict === 'skipped';
       });
       if (blocker === undefined) continue;
-      pending.splice(pending.indexOf(entry), 1);
+      pending.delete(entry);
       settle({
         id: entry.id,
         command: entry.command,
@@ -173,7 +173,7 @@ export async function runSteps(
     for (const entry of [...pending]) {
       if (running.size >= options.concurrency) return;
       if (!entry.needs.every((need) => outcomes.get(need)?.verdict === 'passed')) continue;
-      pending.splice(pending.indexOf(entry), 1);
+      pending.delete(entry);
       const task: Promise<void> = attempt(entry, options.execute).then((outcome) => {
         running.delete(task);
         settle(outcome);
@@ -182,7 +182,7 @@ export async function runSteps(
     }
   };
 
-  while (pending.length > 0 || running.size > 0) {
+  while (pending.size > 0 || running.size > 0) {
     skipBlocked();
     launchReady();
     if (running.size === 0) break;
@@ -223,7 +223,8 @@ export function renderReport(
     outcomes.filter((outcome) => outcome.verdict === verdict).length;
   const reused = count('reused') > 0 ? `, ${count('reused')} reused` : '';
   const summary = `${count('passed')} passed, ${count('failed')} failed, ${count('skipped')} skipped${reused}`;
-  const ranStatic = outcomes.some((outcome) => STATIC_STEPS.some(({ id }) => id === outcome.id));
+  const staticIds = new Set(STATIC_STEPS.map(({ id }) => id));
+  const ranStatic = outcomes.some(({ id }) => staticIds.has(id));
   const notice = ranStatic && !outcomes.some(isSuite) ? [STATIC_ONLY_NOTICE] : [];
   return [...sections, [...rows, '', summary, ...notice].join('\n')].join('\n\n');
 }
