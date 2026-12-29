@@ -141,6 +141,8 @@ Rules for islands:
   A changed draft cancels replay. Pointer clicks keep their original target. Keyboard replay starts on the original button. Moving focus to another button before replay cancels the pending key. During replay, an arrow can move focus and change which command Enter selects.
   A late action preserves focus if the reader has moved to another part of the page. Retry brings the first filled field into view if it needs focus. A keyboard command survives this automatic focus change. Moving focus again cancels that restoration.
 - Offline, a polite notice appears once the reader uses the section. Loading resumes when the network returns.
+  Each loading update looks for the notice slot in the current section. Streamed HTML can supply it after the status component mounts.
+  The terminal places the notice below the prompt. Without a slot the notice appears after the section controls.
   In the contact form, the notice takes the place of the idle status to keep the pending action visible above the phone dock.
   If automatic chunk recovery leaves the document in place, a failed import keeps the server markup and offers a retry. A manual retry cancels pending automatic reloads. If the retry fails, the error box offers a reload and explains what the reader will lose.
   After a notice, the status region announces when the code arrives. Without server markup, the error boundary supplies the fallback.

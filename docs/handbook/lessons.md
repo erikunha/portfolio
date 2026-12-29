@@ -17,7 +17,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
@@ -349,6 +349,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `screenOf(isMobile)` in each browser project. At phone pixel density a
     desktop canvas can take the whole observation window to draw or capture.
     Compare the two finished screenshots at the device's native pixel density.
+
+87. A streamed section can mount its status before the HTML for its controls
+    arrives. Resolve the notice position when the loading state changes.
+    Check the reading order with a late slot and the retry action with no slot
+    in `components/LazyIsland/IslandStatus.test.tsx`. Check both sections' edges
+    in `tests/e2e/journeys/islands-on-demand.spec.ts`.
 
 ## Pre-push judgement list
 

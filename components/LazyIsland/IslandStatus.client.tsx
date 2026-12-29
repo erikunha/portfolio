@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { UnavailableBox } from '@/components/ErrorBoundary';
 import { errorsClientContent, type IslandName } from '@/content/errors-client';
@@ -21,10 +21,11 @@ export function IslandStatus({
   locale: SiteLocale;
 }) {
   const status = useSyncExternalStore(gate.subscribe, gate.status, onServer);
-  const [slot, setSlot] = useState<Element | null>(null);
-  useEffect(() => {
-    setSlot(document.getElementById(hostId)?.querySelector('.island-slot') ?? null);
-  }, [hostId]);
+  const slot = useSyncExternalStore(
+    gate.subscribe,
+    () => document.getElementById(hostId)?.querySelector('.island-slot') ?? null,
+    () => null,
+  );
   const copy = errorsClientContent[locale];
   const retrying = status === GATE_STATUS.Retrying;
   const stuck = status === GATE_STATUS.Stuck;
