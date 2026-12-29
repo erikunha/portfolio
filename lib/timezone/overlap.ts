@@ -134,16 +134,13 @@ export function projectToMap(lat: number, lon: number): MapPoint {
 const withinBox = (a: MapPoint, b: MapPoint, distance: number) =>
   Math.abs(a.x - b.x) < distance && Math.abs(a.y - b.y) < distance;
 
-export function layoutPins(visitor: { lat: number; lon: number } | null): PinLayout {
+export function layoutPins(visitor: MapPoint | null): PinLayout {
   const erik = projectToMap(ERIK_PIN.lat, ERIK_PIN.lon);
   if (!visitor) {
     return { erik, visitor, route: null };
   }
-  const projected = projectToMap(visitor.lat, visitor.lon);
-  const nudged = withinBox(projected, erik, PIN_NUDGE_DISTANCE);
-  const pin = nudged
-    ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y }
-    : projected;
+  const nudged = withinBox(visitor, erik, PIN_NUDGE_DISTANCE);
+  const pin = nudged ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y } : visitor;
   const route = nudged
     ? null
     : `M${roundCoordinate(erik.x)} ${roundCoordinate(erik.y)} Q${roundCoordinate((erik.x + pin.x) / 2)} ${roundCoordinate(Math.min(erik.y, pin.y) - ROUTE_LIFT)} ${roundCoordinate(pin.x)} ${roundCoordinate(pin.y)}`;

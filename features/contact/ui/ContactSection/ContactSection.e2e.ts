@@ -193,7 +193,7 @@ test.describe('ContactSection', () => {
     expect(tops.panel, 'the panel comes after the facts').toBeGreaterThan(tops.facts);
   });
 
-  test('every horizontal row stacks into a column on a phone', async ({ page }) => {
+  test('on a phone the rows stack into a column and the two clocks share one', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     await scrollToSelector(page, '.contact-timezone');
@@ -209,9 +209,8 @@ test.describe('ContactSection', () => {
       return {
         channelRows: below([...layout.querySelectorAll('.contact-channel-row')], 'dt', 'dd'),
         factRows: below([...layout.querySelectorAll('.contact-fact')], 'dt', 'dd'),
-        clocks:
-          rect(layout.querySelector('[data-testid="ctz-clock-you"]')).top >=
-          rect(layout.querySelector('[data-testid="ctz-clock-erik"]')).bottom - 1,
+        erik: rect(layout.querySelector('[data-testid="ctz-clock-erik"]')).toJSON(),
+        you: rect(layout.querySelector('[data-testid="ctz-clock-you"]')).toJSON(),
         slotButton:
           rect(layout.querySelector('.ctz-propose')).top >=
           rect(layout.querySelector('.ctz-slot-body')).bottom - 1,
@@ -223,7 +222,10 @@ test.describe('ContactSection', () => {
       true,
     );
     expect(stacked.factRows.every(Boolean), 'each fact label sits above its value').toBe(true);
-    expect(stacked.clocks, 'the two clocks stack').toBe(true);
+    expect(stacked.you.top, 'the two clocks share one row').toBeCloseTo(stacked.erik.top, 0);
+    expect(stacked.you.left, 'the visitor clock is on the right').toBeGreaterThanOrEqual(
+      stacked.erik.right,
+    );
     expect(stacked.slotButton, 'the propose button sits under the slot').toBe(true);
   });
 

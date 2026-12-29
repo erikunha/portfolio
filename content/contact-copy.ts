@@ -1,6 +1,7 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
 import { reloadLossNotice } from './reload-loss-notice';
+import { retryAction } from './retry-action';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
@@ -86,47 +87,86 @@ const timezoneStillFor = (locale: SiteLocale) => {
     } ${reloadLossNotice[locale]}`,
     reload: pt ? '[ CARREGAR A PÁGINA DE NOVO ]' : '[ LOAD THE PAGE AGAIN ]',
     loaded: pt ? 'O relógio ao vivo carregou.' : 'The live clock loaded.',
+    panelLabel: pt ? 'Fusos horários' : 'Time zones',
+  };
+};
+
+const timezoneLocationFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    auto: pt ? 'Seu fuso: {place}' : 'Time zone: {place}',
+    failed: pt ? 'A lista de cidades não carregou.' : 'The city list did not load.',
+    retry: retryAction[locale],
+    detectedAuto: pt ? 'detectado automaticamente' : 'auto-detected',
   };
 };
 
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
+    placeLocale: locale,
     title: 'DATE --TZ ~/OVERLAP',
     marker: '▌',
     loading: pt
       ? 'sincronizando relógios com seu fuso horário'
       : 'syncing clocks with your timezone',
     status: {
-      online: pt ? 'ONLINE AGORA · deve responder hoje' : 'ONLINE NOW · likely to reply today',
+      online: pt
+        ? 'ONLINE AGORA ·\u00a0deve responder hoje'
+        : 'ONLINE NOW ·\u00a0likely to reply today',
       offHours: pt
-        ? 'FORA DO HORÁRIO · volta em ~{hours}h, envie mesmo assim'
-        : 'OFF HOURS · back in ~{hours}h, message anyway',
+        ? 'FORA DO HORÁRIO ·\u00a0volta em ~{hours}h, envie mesmo assim'
+        : 'OFF HOURS ·\u00a0back in ~{hours}h, message anyway',
     },
-    clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '↔' },
+    clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '←' },
     map: {
       erikPlace: ERIK_PLACE,
-      erikLabel: 'erik · {code}',
-      youLabel: pt ? 'você · {code}' : 'you · {code}',
+      erikLabel: 'erik ·\u00a0{city}',
+      youLabel: pt ? 'você ·\u00a0{city}' : 'you ·\u00a0{city}',
       ariaLabel: pt
-        ? 'Mapa mundi. Erik em {erikPlace}, você em {place}, {overlap} de horário de trabalho compartilhado.'
-        : 'World map. Erik in {erikPlace}, you in {place}, {overlap} of shared working time.',
+        ? 'Mapa mundi. Erik em {erikPlace}, você: {place}, {overlap} de horário de trabalho compartilhado.'
+        : 'World map. Erik in {erikPlace}, you: {place}, {overlap} of shared working time.',
     },
-    location: {
-      youAre: pt ? 'Você está em' : 'You are in',
-      detectedAuto: pt ? 'detectado automaticamente · {zone}' : 'auto-detected · {zone}',
-      detectedManual: pt ? 'definido por você · {zone}' : 'set by you · {zone}',
-    },
-    search: {
-      label: pt
-        ? 'Não é esse? Busque sua cidade ou fuso horário'
-        : 'Not right? Search your city or timezone',
-      placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
-      listLabel: pt ? 'Fusos horários' : 'Timezones',
-      count: pt
-        ? '{matches} de {total} fusos · do seu navegador, sem download'
-        : '{matches} of {total} timezones · from your browser, no download',
-    },
+    location: timezoneLocationFor(locale),
+    search: timezoneSearchFor(locale),
+    preview: timezonePreviewFor(locale),
+  };
+};
+
+const timezoneSearchFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    label: pt ? 'Cidades' : 'Cities',
+    placeholder: pt ? 'buscar cidade' : 'search a city',
+    listLabel: pt ? 'Cidades' : 'Cities',
+    unit: pt ? 'cidades' : 'cities',
+    count: pt ? 'Cidades na lista: {matches}' : 'Cities in the list: {matches}',
+    countAll: pt ? '{total} cidades' : '{total} cities',
+    position: pt ? '{at} de {total}' : '{at} of {total}',
+    suggestions: pt ? 'Sugestões' : 'Suggestions',
+    results: pt ? 'Resultados' : 'Results',
+    back: pt ? 'voltar ao fuso detectado' : 'back to the detected zone',
+    loading: pt ? 'Carregando cidades…' : 'Loading cities…',
+    empty: pt
+      ? 'Nenhuma cidade. Tente a maior cidade perto de você.'
+      : 'No city found. Try the biggest city near you.',
+  };
+};
+
+const timezonePreviewFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    title: pt ? 'Prévia' : 'Preview',
+    lead: pt ? 'Prévia: {place}' : 'Preview: {place}',
+    use: pt ? 'usar' : 'use',
+    useThis: pt ? 'esta' : 'this',
+    today: pt ? 'hoje' : 'today',
+    tomorrow: pt ? 'amanhã' : 'tomorrow',
+    yesterday: pt ? 'ontem' : 'yesterday',
+    ahead: pt ? `{gap} à frente de ${ERIK_PLACE}` : `{gap} ahead of ${ERIK_PLACE}`,
+    behind: pt ? `{gap} atrás de ${ERIK_PLACE}` : `{gap} behind ${ERIK_PLACE}`,
+    same: pt ? `mesma hora de ${ERIK_PLACE}` : `same time as ${ERIK_PLACE}`,
+    shared: pt ? 'em comum' : 'in common',
   };
 };
 
@@ -140,7 +180,7 @@ const timezonePlannerFor = (locale: SiteLocale) => {
       you: pt ? 'você' : 'you',
       erik: 'erik',
       none: pt ? 'sem janela ao vivo, só assíncrono' : 'no live window, async only',
-      separator: ' · ',
+      separator: ' ·\u00a0',
     },
     propose: {
       label: pt ? 'PROPOR_NA_MENSAGEM ↙' : 'PROPOSE_IN_MESSAGE ↙',
@@ -165,7 +205,7 @@ const timezoneSummaryFor = (locale: SiteLocale) => {
       none: pt
         ? `assíncrono funciona, resposta ${REPLY_WINDOW.pt}`
         : `async works, reply ${REPLY_WINDOW.en}`,
-      separator: ' · ',
+      separator: ' ·\u00a0',
     },
     hours: {
       one: pt ? '{count} hora' : '{count} hour',
@@ -183,7 +223,7 @@ const timezoneSummaryFor = (locale: SiteLocale) => {
       replyValue: REPLY_WINDOW[locale],
     },
     announce: pt
-      ? 'Fuso definido para {place}. Horário local de Erik {erik}. Seu horário local {you}.'
+      ? 'Fuso definido: {place}. Horário local de Erik {erik}. Seu horário local {you}.'
       : 'Time zone set to {place}. Erik local time {erik}. Your local time {you}.',
   };
 };

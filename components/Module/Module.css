@@ -134,14 +134,14 @@
   }
 
   #sec-contact {
-    --module-estimate: 170.625rem;
+    --module-estimate: 165rem;
 
     @media (min-width: theme(--viewport-narrow)) {
-      --module-estimate: 164.375rem;
+      --module-estimate: 156.25rem;
     }
 
     @media (min-width: theme(--viewport-phone)) {
-      --module-estimate: 151.25rem;
+      --module-estimate: 148.125rem;
     }
 
     @media (min-width: theme(--viewport-md)) {

@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 import {
   CONTACT_FIELD,
   CONTACT_HONEYPOT_FIELD,
@@ -121,7 +121,7 @@ function renderErrorSummary({
   formId,
   onMount,
 }: {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   submission: Submission;
   message: string;
   formId: string;
@@ -182,7 +182,7 @@ function renderFields({
   formId,
   onChange,
 }: {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   values: FieldValues;
   submission: Submission;
   formId: string;
@@ -244,7 +244,7 @@ function renderFields({
   );
 }
 
-function renderSubmitRow(copy: ContactContent, submission: Submission) {
+function renderSubmitRow(copy: ContactFormCopy, submission: Submission) {
   const { busy, status, errorMsg } = submission;
   const failedLine = errorMsg ? copy.form.statusFailed : copy.form.statusInvalid;
   const settledLine = status === CONTACT_STATUS.ERROR ? failedLine : copy.form.waiting;
@@ -283,7 +283,7 @@ export function ContactForm({
   chrome,
   privacyNotice,
 }: {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   chrome: TerminalChrome;
   privacyNotice: ReactElement;
 }) {

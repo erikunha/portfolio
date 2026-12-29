@@ -6,7 +6,7 @@ import {
   typeThenLoop,
 } from '@/features/home/hero/model/boot-timing';
 import { HERO_SYSFAIL_HIDE, HERO_SYSFAIL_SHOW, SYSFAIL_END, SYSFAIL_START } from '@/lib/dom/events';
-import { createPauseControl } from '@/lib/motion/typewriter';
+import { createPauseControl } from '@/lib/motion/pause-control';
 
 type BootClassKey =
   | 'bootOk'

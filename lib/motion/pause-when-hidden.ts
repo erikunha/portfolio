@@ -1,5 +1,5 @@
 import { observeInView } from '../dom/in-view';
-import type { PauseControl } from './typewriter';
+import type { PauseControl } from './pause-control';
 
 export const PAUSE_REASON = { Tab: 'tab', Viewport: 'viewport' } as const;
 
