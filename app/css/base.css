@@ -13,7 +13,7 @@
     --cramped-rems: 10.5;
     --short-rems: 20;
     --step-gain: 10000;
-    --step-edge-rems: 0.03125;
+    --step-edge-rems: 0.015625;
     --separator-glyph: "·";
     --topbar-height: calc(var(--topbar-rems) * 1rem + var(--border-width));
     --position-line-thickness: var(--spacing-hair);

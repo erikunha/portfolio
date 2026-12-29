@@ -28,7 +28,7 @@ const fullRunSteps = (e2e?.steps ?? []).filter((step) => !SELECTED_STEPS.has(ste
 const SHARDED_PROJECTS: Record<string, string[]> = {
   chromium: ['1/2', '2/2'],
   'webkit-desktop': ['1/3', '2/3', '3/3'],
-  'webkit-mobile': ['1/3', '2/3', '3/3'],
+  'webkit-mobile': ['1/4', '2/4', '3/4', '4/4'],
 };
 
 const UNGATED_PROJECTS: readonly string[] = [];
@@ -231,11 +231,12 @@ describe('cross-browser spec selection', () => {
 
 const SHARD_WEIGHTS_VARIABLE = 'PWTEST_SHARD_WEIGHTS';
 const CHROMIUM_SHARD_WEIGHTS = '46:54';
-const WEBKIT_SHARD_WEIGHTS = '28:40:32';
+const WEBKIT_DESKTOP_SHARD_WEIGHTS = '28:40:32';
+const WEBKIT_MOBILE_SHARD_WEIGHTS = '29:22:29:20';
 const SHARD_WEIGHTS: Record<string, string> = {
   chromium: CHROMIUM_SHARD_WEIGHTS,
-  'webkit-desktop': WEBKIT_SHARD_WEIGHTS,
-  'webkit-mobile': WEBKIT_SHARD_WEIGHTS,
+  'webkit-desktop': WEBKIT_DESKTOP_SHARD_WEIGHTS,
+  'webkit-mobile': WEBKIT_MOBILE_SHARD_WEIGHTS,
 };
 const TEST_DIRECTORY = 'tests/';
 const PAGE_SPEC_DIRECTORY = `${TEST_DIRECTORY}e2e/`;
@@ -251,7 +252,7 @@ describe('weighted page shards', () => {
   it('gives every sharded project one weight per shard, and no other job any', () => {
     const steps = fullRunSteps.filter((step) => step.run?.includes('--shard='));
     expect(steps.map((step) => step.env[SHARD_WEIGHTS_VARIABLE])).toEqual([
-      `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || matrix.project == 'chromium' && '${CHROMIUM_SHARD_WEIGHTS}' || '' }}`,
+      `\${{ matrix.project == 'webkit-mobile' && '${WEBKIT_MOBILE_SHARD_WEIGHTS}' || matrix.project == 'webkit-desktop' && '${WEBKIT_DESKTOP_SHARD_WEIGHTS}' || matrix.project == 'chromium' && '${CHROMIUM_SHARD_WEIGHTS}' || '' }}`,
     ]);
     expect(job.split(SHARD_WEIGHTS_VARIABLE)).toHaveLength(2);
     expect(Object.keys(SHARD_WEIGHTS).sort()).toEqual(Object.keys(SHARDED_PROJECTS).sort());
