@@ -543,6 +543,9 @@
     block-size: var(--spacing-hair);
     overflow: hidden;
     background: var(--shell-receipt-danger-dim);
+    @variant motion-off {
+      --shell-receipt-progress-animation: none;
+    }
   }
 
   .shell-receipt-progress > span {
@@ -551,7 +554,7 @@
     inset-inline-start: 0;
     inline-size: 45%;
     background: var(--shell-receipt-danger);
-    animation: shell-receipt-progress 1.2s linear infinite;
+    animation: var(--shell-receipt-progress-animation, shell-receipt-progress 1.2s linear infinite);
   }
 
   @keyframes shell-receipt-progress {
@@ -560,13 +563,6 @@
     }
     to {
       transform: translateX(225%);
-    }
-  }
-
-  /* biome-ignore lint/suspicious/noDuplicateSelectors: `@variant motion-off` and `@variant motion-on` resolve to a `body` ancestor selector, so this rule has a different selector than the earlier one with the same class */
-  .shell-receipt-progress > span {
-    @variant motion-off {
-      animation: none;
     }
   }
 

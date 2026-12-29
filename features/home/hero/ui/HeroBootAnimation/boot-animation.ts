@@ -88,14 +88,16 @@ export function buildBootSlots(
   });
 }
 
-export function placeBootLine(container: HTMLElement, line: HTMLElement): void {
-  const slot = container.querySelector(`:scope > [${BOOT_SLOT_ATTR}]`);
-  if (!slot) {
-    container.appendChild(line);
-    return;
-  }
-  line.style.minHeight = `${slot.getBoundingClientRect().height}px`;
-  slot.replaceWith(line);
+export function placeBootLine(container: HTMLElement, placed: HTMLElement | HTMLElement[]): void {
+  const lines = [placed].flat();
+  const slots = container.querySelectorAll(`[${BOOT_SLOT_ATTR}]`);
+  lines.forEach((line, i) => {
+    if (slots[i]) line.style.minHeight = `${slots[i].getBoundingClientRect().height}px`;
+  });
+  lines.forEach((line, i) => {
+    if (slots[i]) slots[i].replaceWith(line);
+    else container.append(line);
+  });
 }
 
 const SYSFAIL_SHAKE_FRAME_1_MS = 40;
@@ -109,12 +111,12 @@ export function buildLine(parts: LinePart[], cls: BootClasses): HTMLElement {
   line.dataset.testid = 'boot-line';
   for (const p of parts) {
     if (typeof p === 'string') {
-      line.appendChild(document.createTextNode(p));
+      line.append(p);
     } else {
       const s = document.createElement('span');
       s.className = cls[p.cls];
       s.textContent = p.text;
-      line.appendChild(s);
+      line.append(s);
     }
   }
   return line;
@@ -155,8 +157,7 @@ function placeCommandLine(container: HTMLElement, cls: BootClasses) {
   cmdEl.className = cls.bootCmd;
   const cursor = buildCursor(cls);
   const line = buildLine([{ cls: 'bootPrompt', text: BOOT_PROMPT }, ' '], cls);
-  line.appendChild(cmdEl);
-  line.appendChild(cursor);
+  line.append(cmdEl, cursor);
   placeBootLine(container, line);
   return { cmdEl, cursor };
 }
@@ -166,8 +167,7 @@ function placeDialogLine(container: HTMLElement, cls: BootClasses): HTMLSpanElem
   out.className = cls.bootMatrixOut;
   const cursor = buildCursor(cls);
   const line = buildLine([{ cls: 'bootMatrixPrefix', text: BOOT_MATRIX_PREFIX }], cls);
-  line.appendChild(out);
-  line.appendChild(cursor);
+  line.append(out, cursor);
   placeBootLine(container, line);
   return out;
 }

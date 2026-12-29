@@ -93,10 +93,12 @@ function createDesktopScene(host: HTMLDivElement, copy: HeroClientContent) {
 
   function render() {
     if (!readMotion()) {
-      for (const s of desktopBootLines(copy)) placeBootLine(host, buildLine(s, bootCls));
-      placeBootLine(host, buildStaticCmdLine(bootCls));
-      placeBootLine(host, buildLine([BLANK_BOOT_LINE], bootCls));
-      placeBootLine(host, buildStaticDialogLine(copy.bootStaticDialogLine, bootCls));
+      placeBootLine(host, [
+        ...desktopBootLines(copy).map((s) => buildLine(s, bootCls)),
+        buildStaticCmdLine(bootCls),
+        buildLine([BLANK_BOOT_LINE], bootCls),
+        buildStaticDialogLine(copy.bootStaticDialogLine, bootCls),
+      ]);
       return;
     }
     beat = buildDesktopOnFirstLoop(host, ctrlRef, bootCls);
