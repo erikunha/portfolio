@@ -132,7 +132,6 @@
     @variant motion-off {
       animation: none;
       opacity: 0;
-      will-change: auto;
     }
   }
 
@@ -141,7 +140,6 @@
     @variant motion-off {
       animation: none;
       opacity: 0;
-      will-change: auto;
     }
   }
 
@@ -150,7 +148,6 @@
     @variant motion-off {
       animation: none;
       opacity: 0;
-      will-change: auto;
     }
   }
 

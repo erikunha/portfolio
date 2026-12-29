@@ -67,6 +67,25 @@ describe('boot slots', () => {
     expect(line.style.minHeight).toBe(`${RESERVED_HEIGHT_PX}px`);
   });
 
+  it('measures every slot before it replaces the first, so one placement forces one layout', () => {
+    const element = host();
+    const calls: string[] = [];
+    const slots = [...element.children].slice(0, 2) as HTMLElement[];
+    for (const slot of slots) {
+      vi.spyOn(slot, 'getBoundingClientRect').mockImplementation(() => {
+        calls.push('read');
+        return { height: RESERVED_HEIGHT_PX } as DOMRect;
+      });
+      const replace = slot.replaceWith.bind(slot);
+      vi.spyOn(slot, 'replaceWith').mockImplementation((...nodes) => {
+        calls.push('write');
+        replace(...nodes);
+      });
+    }
+    placeBootLine(element, [buildLine(['first'], cls), buildLine(['second'], cls)]);
+    expect(calls).toEqual(['read', 'read', 'write', 'write']);
+  });
+
   it('appends when the host holds no slot', () => {
     const element = document.createElement('div');
     const line = buildLine(['plain'], cls);

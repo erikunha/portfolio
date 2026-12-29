@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 262, which is the number of rows below.
+Run from the repository root. It prints 263, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -88,12 +88,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 250 |
+| keep | 251 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 262 |
+| total | 263 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -276,6 +276,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/vitest-projects.test.ts` | parseVitestListing: groups the listed files by project | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/zod-string-formats.test.ts` | Zod 4 top-level string formats keep the acceptance of the deprecated chains: z.url() accepts and rejects exactly what z.string().url() did | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/metric-consistency.test.ts` | performance metrics agree with the authoritative receipts: every swept surface has content, so none can degrade to a silent no-op | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/motion-restyle-scope.test.ts` | stylesheets: no rule under the motion switch ends in a selector that matches every element of a kind, so one click restyles only what it changes | keep | this test, run by `test:coverage` | the cases in the file |
 | `__tests__/css/motion-selector-spelling.test.ts` | motion selector spelling: spells every MOTION switch selector through a variant | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/motion-single-switch.test.ts` | the MOTION switch is the only motion control: finds the stylesheets and sources it guards | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/motion-variant.test.ts` | motion variants: resolves motion-off under the MOTION switch selector | keep | this test, run by `test:coverage` | not needed |
