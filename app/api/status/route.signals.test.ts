@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CITY_SNAPSHOT_KEY, windowStart } from '@/features/home/github/model/city-record';
 import { utcDay } from '@/lib/time/time';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
@@ -90,6 +91,12 @@ async function queueMessage(ageMs: number, msgId = MSG_ID): Promise<void> {
   await redis.hset('contact:outbox:attempts', { [msgId]: 1 });
 }
 
+async function publishCity(): Promise<void> {
+  const until = utcDay(new Date(Date.now() - 24 * HOUR_MS));
+  const current = { since: windowStart(until), until, repos: [], checks: [], items: [] };
+  await redis.set(CITY_SNAPSHOT_KEY, { current, previous: null });
+}
+
 const advanceHours = (hours: number) => vi.setSystemTime(Date.now() + hours * HOUR_MS);
 
 beforeEach(async () => {
@@ -104,6 +111,7 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', psi);
   redis.recover();
   await redis.flushall();
+  await publishCity();
   redis.clearCalls();
   logs = spyOnLog();
   send.mockReset().mockResolvedValue({ data: { id: 'mail-id' }, error: null });

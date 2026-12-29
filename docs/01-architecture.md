@@ -7,6 +7,7 @@
 A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server).
 The page `/` is partially prerendered (PPR).
 A static shell (the chrome and the Hero) is prerendered, and the ASK and PSI reads are `use cache` components, each in its own `<Suspense>` boundary, filled while the page prerenders.
+Both home pages also read the GitHub snapshot through `cityEditions` before rendering `SiteHome`.
 The CDN serves one finished document.
 Client islands hydrate for chrome, animation and interaction.
 
@@ -61,7 +62,7 @@ flowchart LR
 ```
 
 - Most sections render inside the `components/Module` RSC wrapper.
-- The main client islands are `InteractiveShell`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
+- The main client islands are `InteractiveShell`, `CityCanvasLazy`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
 - Motion state lives on the DOM; the animated islands read it through `lib/motion/motion.ts`.
 - `InteractiveShell` and `GlobalMotion` read the breakpoint through `useBreakpoint`, a `matchMedia` subscription with no context.
 - `pnpm validate-content` imports every content module, so each module-level Zod parse runs. `content/_validate-client-content.ts` parses the content that client islands import without Zod.
@@ -96,7 +97,9 @@ flowchart LR
     delivery --> mail["lib/mail sendMail"] --> resend["Resend"]
 ```
 
-Cron: every scheduled route, and the on-demand `measured-revalidate`, passes one auth check; the PageSpeed alert and the error digest use the same mail sender.
+Every scheduled route and the on-demand `measured-revalidate` use the same auth check.
+After retrying messages and recording the run, `contact-retry` checks the city snapshot if time permits.
+The check reads Redis directly and uses the same mail sender as the PageSpeed alert and the error digest.
 
 ```mermaid
 flowchart LR
@@ -104,6 +107,9 @@ flowchart LR
     psi["app/api/psi-refresh"] --> auth
     digest["app/api/error-digest"] --> auth
     measured["app/api/measured-revalidate"] --> auth
+    cronretry --> freshness["city-freshness · reportStaleCity"]
+    freshness --> redis[("Upstash · city:snapshot")]
+    freshness -->|stale or invalid snapshot| mail
     psi --> mail["lib/mail sendMail"] --> resend["Resend"]
     digest --> mail
 ```
@@ -148,7 +154,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `features/ask/server/system-prompt.ts`                | How the AI persona imports shared content                                                                                    |
 | `content/schemas.ts`                      | Defines the section schemas; a per-domain `*.schema.ts` file is imported from that file                     |
 | `content/site-locale.ts`                  | Locale codes, `<html lang>` values, localized paths and the hreflang alternates every page and the sitemap derive from       |
-| `content/section-registry.ts`             | The nine home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
+| `content/section-registry.ts`             | The ten home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
 | `components/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |
 
 ## Routing tree
@@ -216,6 +222,7 @@ flowchart LR
     api1["POST /api/ask (streaming)"]
     api2["POST /api/contact (defineHandler)"]
     api3["GET /api/healthz"]
+    api14["GET /api/city/[version]"]
     api13["GET /api/status (PSI freshness, job runs, contact give-ups)"]
     api4["GET /api/psi-refresh (cron)"]
     api5["POST /api/csp-report"]
@@ -240,17 +247,18 @@ Each group's `[...missing]/page.tsx` renders `features/errors/ui/ErrorPages/Miss
 
 ## Terminal sections and navigation
 
-`content/section-registry.ts` defines nine navigation destinations: Home (`bio`), About, Projects, Career, Interactive shell, Measured, Guitar and mixer, Opinions, and Contact.
-It holds the nine in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
+`content/section-registry.ts` defines ten navigation destinations: Home (`bio`), Interactive shell, About, Contact, Measured, Projects, GitHub, Career, Guitar and mixer, and Opinions.
+It holds the ten in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
 `content/section-labels.ts` exposes those labels and adds the scroll region labels; each module header shows its section label as a visible name beside the icon.
 
-The JSX order in `app/_composition/SiteHome.tsx` is Hero, Shell, About, Contact, Measured, Projects, GitLog, Guitar (the guitar rig with the DAW mixer below it) and HottestTakes (with Unknowns nested inside).
+The JSX order in `app/_composition/SiteHome.tsx` is Hero, Shell, About, Contact, Measured, Projects, GithubSection, GitLog, Guitar (the guitar rig with the DAW mixer below it) and HottestTakes (with Unknowns nested inside).
 Footer follows `PageMain` as its sibling.
-No CSS `order` reorders a top-level section, so the page reads in this order at every width; the navigation order in the registry is independent of it.
+The page follows this order at every width. The registry lists the same sections in the same order.
 
 About contains the Whoami, Now, Responsibilities, retry-code and Stack panels, in that order, so Contact follows the stack list.
 Responsibilities and retry code are named keyboard scroll regions inside About.
 Projects contains its receipts.
+GitHub (`sec-github`) shows the pull request totals, monthly chart and interactive city.
 Career contains certification, education and community tag groups.
 Measured contains independent ASK, desktop PSI and mobile PSI reads.
 These nested groups do not become separate navigation destinations.
@@ -272,6 +280,7 @@ flowchart LR
 4. The browser hydrates the chrome and the client islands:
    - the contact form and the shell load through `React.lazy` inside `LazyIsland`, already server-rendered;
    - the timezone panel loads through `React.lazy` near the viewport;
+   - `CityCanvasLazy` loads `CityCanvas` near the viewport and passes it the version rendered by the server;
    - Matrix Rain is a `React.lazy` chunk that mounts after hydration;
    - the footer islands mount directly.
 
@@ -292,6 +301,9 @@ An empty result shortens its own cache life (stale 30 seconds, revalidate 60 sec
 build time:  content/*.ts imported -> Zod parse (gate) -> typed data baked into RSC output
 eval run:    evals/ask/runner.ts -> Redis ask:eval:latest
 build:       AiMetricsData / PerfData read Redis inside use cache -> page revalidates on the shortest cacheLife
+city refresh: github-city-refresh.yml -> Redis city:snapshot
+home render: cityEditions -> SiteHome -> GithubSection (summary and version)
+city view:   CityCanvasLazy -> CityCanvas -> GET /api/city/[version]
 psi cron:    /api/psi-refresh stores scores -> revalidateTag(measured:psi-scores, 'max')
 on demand:   POST /api/measured-revalidate?target=ask|psi|all -> revalidateTag per tag, no Redis (ask-eval.yml, measured-refresh.yml)
 request:     static headers -> cached static document -> client hydrates islands
@@ -303,6 +315,15 @@ PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is miss
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) marks the `measured:ask-eval` or `measured:psi-scores` tag stale on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
 Projects does not read the user agent or wait on live data.
+
+`features/home/github/server/city-source.ts` caches the editions in `cityEditions`.
+The home pages take the first edition.
+If the published snapshot is valid and ends on or after the last day in `public/city.json`, the page uses it and revalidates on demand after an hour.
+Otherwise it serves the committed file and revalidates on demand after a minute.
+`GithubSection` renders the summary in HTML and passes the version and the camera instructions in the page language to `CityCanvasLazy`.
+The canvas requests that exact version so the picture matches the summary even after a refresh.
+The route checks the cached editions, then retries with `latestEditions` on a miss.
+It returns immutable JSON for a match and 404 for an unknown version.
 
 ## End-to-end data flow #2 - `/api/ask` (the streaming AI feature)
 

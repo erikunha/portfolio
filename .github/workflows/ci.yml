@@ -99,6 +99,9 @@ jobs:
       - name: Sitemap date gate (lastmod ledger matches the pages)
         run: pnpm check:lastmod
 
+      - name: City shader gate (minified shaders match their source)
+        run: pnpm check:city-shaders
+
       - name: No-dashes gate (no em or en dash in tracked text)
         run: pnpm check:no-dashes
 

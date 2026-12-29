@@ -1,3 +1,4 @@
+import { settleFrames } from '@/tests/e2e/_helpers/geometry';
 import type { Page } from '@/tests/e2e/_helpers/test';
 
 export const REPORTED_TEXT_CHARS = 40;
@@ -41,7 +42,7 @@ export async function waitForFiniteAnimations(page: Page): Promise<void> {
 
 export async function cutText(page: Page): Promise<string[]> {
   await waitForFiniteAnimations(page);
-  return page.evaluate(
+  const scan = await page.evaluateHandle(
     ([allowed, tolerance, textChars]) => {
       type Span = { start: number; end: number };
       const clips = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
@@ -173,23 +174,58 @@ export async function cutText(page: Page): Promise<string[]> {
       };
 
       const found = new Set<string>();
+      const rechecks: { subject: Element; report: string; cut: () => boolean }[] = [];
+      const record = (owner: Element, text: string, cut: () => boolean) => {
+        if (!shown(owner) || !cut()) return;
+        const report = label(owner, text);
+        for (let box: Element | null = owner; box; box = box.parentElement) {
+          for (const { timeline, effect } of box.getAnimations()) {
+            if (
+              typeof ViewTimeline !== 'undefined' &&
+              timeline instanceof ViewTimeline &&
+              effect instanceof KeyframeEffect &&
+              effect.getKeyframes().some((frame) => 'clipPath' in frame)
+            ) {
+              rechecks.push({ subject: timeline.subject, report, cut });
+              return;
+            }
+          }
+        }
+        found.add(report);
+      };
       for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
         'input[placeholder], textarea[placeholder]',
       )) {
-        if (field.value === '' && shown(field) && cutPlaceholder(field)) {
-          found.add(label(field, field.placeholder));
-        }
+        if (field.value === '') record(field, field.placeholder, () => cutPlaceholder(field));
       }
       const range = document.createRange();
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const owner = node.parentElement;
-        if (!owner || !node.textContent?.trim() || !shown(owner)) continue;
-        range.selectNodeContents(node);
-        if (![...range.getClientRects()].some((rect) => isCut(owner, rect))) continue;
-        found.add(label(owner, node.textContent));
+        if (!owner || !node.textContent?.trim()) continue;
+        record(owner, node.textContent, () => {
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].some((rect) => isCut(owner, rect));
+        });
       }
-      return [...found];
+      return (function* remeasure() {
+        for (const { subject, report, cut } of rechecks) {
+          const positions = [];
+          for (let box = subject.parentElement; box; box = box.parentElement) {
+            positions.push({ box, top: box.scrollTop, left: box.scrollLeft });
+          }
+          try {
+            subject.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            yield;
+            if (cut()) found.add(report);
+          } finally {
+            for (const { box, top, left } of positions) {
+              box.scrollTo({ top, left, behavior: 'instant' });
+            }
+          }
+        }
+        return [...found];
+      })();
     },
     [
       CUT_ON_PURPOSE.map(({ selector }) => selector),
@@ -197,4 +233,17 @@ export async function cutText(page: Page): Promise<string[]> {
       REPORTED_TEXT_CHARS,
     ] as const,
   );
+  try {
+    for (;;) {
+      const result = await scan.evaluate((iterator) => iterator.next());
+      if (result.done) return result.value;
+      await settleFrames(page);
+    }
+  } finally {
+    try {
+      await scan.evaluate((iterator) => iterator.return([]));
+    } finally {
+      await scan.dispose();
+    }
+  }
 }

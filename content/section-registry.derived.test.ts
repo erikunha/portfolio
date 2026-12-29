@@ -14,9 +14,10 @@ const PAGE_ORDER = [
   ['contact', 'sec-contact', 4, 'menu'],
   ['measured', 'sec-live-metrics', 5, 'shell'],
   ['projects', 'sec-projects', 6, 'work'],
-  ['career', 'sec-git-log', 7, 'work'],
-  ['guitar', 'sec-guitar', 8, 'menu'],
-  ['opinions', 'sec-hottest-takes', 9, 'menu'],
+  ['github', 'sec-github', 7, 'work'],
+  ['career', 'sec-git-log', 8, 'work'],
+  ['guitar', 'sec-guitar', 9, 'menu'],
+  ['opinions', 'sec-hottest-takes', 10, 'menu'],
 ] as const;
 
 describe('section registry derived from one table', () => {

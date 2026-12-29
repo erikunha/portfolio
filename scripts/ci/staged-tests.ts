@@ -23,13 +23,14 @@ async function main() {
     return;
   }
 
+  Object.assign(process.env, { NODE_ENV: 'test', TEST: 'true', VITEST: 'true' });
   delete process.env.UNIT_SHARD;
   const plan = process.argv.includes(PLAN);
   if (!plan) {
     const refusal = await createHeavyLock()(LABEL);
     if (refusal) throw new Error(refusal);
   }
-  const vitest = await createVitest('test', { root, run: true, watch: false });
+  const vitest = await createVitest({ root, run: true, watch: false });
   try {
     vitest.config.forceRerunTriggers = [];
     vitest.config.related = changed.map((file) => resolve(root, file));

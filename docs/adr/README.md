@@ -36,3 +36,5 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0029](./0029-retire-baseline-compare.md) | The baseline compare tool is retired | Accepted |
 | [0030](./0030-test-removal-rule.md) | A test assertion is removed only under a written rule | Accepted |
 | [0031](./0031-browser-router.md) | Only the browser build uses the smaller Next.js router | Accepted |
+| [0032](./0032-staged-checks.md) | Check the staged change locally and the full pull request in CI | Accepted |
+| [0033](./0033-github-city-snapshots.md) | The GitHub totals and the canvas share one public snapshot | Accepted |

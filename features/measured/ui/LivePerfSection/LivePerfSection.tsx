@@ -62,8 +62,8 @@ export function MeasuredTile({
     <div
       className="measured-tile"
       data-metric
-      data-placeholder={placeholder || unavailable || undefined}
-      data-unavailable={unavailable || undefined}
+      {...((placeholder || unavailable) && { 'data-placeholder': true })}
+      {...(unavailable && { 'data-unavailable': true })}
     >
       <div className="measured-label" data-reserve={reserve}>
         {reserve === undefined || reserve === '' ? label : <span>{label}</span>}

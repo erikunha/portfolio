@@ -8,6 +8,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
 import { About } from '@/features/home/about/ui/About';
 import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
+import { GithubSection } from '@/features/home/github/ui/GithubSection';
 import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
 import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
 import { HottestTakesSection } from '@/features/home/takes/ui/HottestTakesSection';
@@ -43,6 +44,7 @@ describe('Footer server output', () => {
       { label: 'Home', href: '#main-content' },
       { label: 'About', href: '#sec-readme' },
       { label: 'Projects', href: '#sec-projects' },
+      { label: 'GitHub', href: '#sec-github' },
       { label: 'Career', href: '#sec-git-log' },
       { label: 'Interactive shell', href: '#sec-shell' },
       { label: 'Measured', href: '#sec-live-metrics' },
@@ -75,6 +77,7 @@ describe('Footer server output', () => {
           <ShellSection locale={SITE_LOCALE.en} />
           <AiMetricsSection locale={SITE_LOCALE.en} />
           <ProjectsSection locale={SITE_LOCALE.en} />
+          <GithubSection locale={SITE_LOCALE.en} />
           <GitLogSection locale={SITE_LOCALE.en} />
           <GuitarSection locale={SITE_LOCALE.en} defer />
           <HottestTakesSection locale={SITE_LOCALE.en} defer />
@@ -142,7 +145,7 @@ describe('Footer server output', () => {
     ]);
     expect(folds.map((fold) => fold.querySelector('summary')?.textContent)).toEqual([
       './whoami/2 files',
-      './work/2 files',
+      './work/3 files',
       './measured/2 files',
       './off_hours/2 files',
       './contact/1 file',
@@ -338,7 +341,7 @@ describe('Footer reboot controls', () => {
     expect(key.defaultPrevented).toBe(false);
   });
 
-  it('tracks the nine logical sections once and keeps maximum scroll depth', () => {
+  it('tracks the ten logical sections once and keeps maximum scroll depth', () => {
     const frames = stubFrameQueue();
     const flushFrames = frames.flush;
     const observer = installIntersectionObserver();
@@ -346,6 +349,7 @@ describe('Footer reboot controls', () => {
       'bio',
       'sec-readme',
       'sec-projects',
+      'sec-github',
       'sec-git-log',
       'sec-shell',
       'sec-live-metrics',
@@ -365,7 +369,7 @@ describe('Footer reboot controls', () => {
         <Footer locale={SITE_LOCALE.en} />
       </>,
     );
-    expect(observer.latest().observed).toHaveLength(10);
+    expect(observer.latest().observed).toHaveLength(11);
     expect(observer.latest().observed).not.toContain(mounted.container.querySelector('#unrelated'));
     const targets = [
       mounted.container.querySelector('#bio'),

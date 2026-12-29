@@ -42,6 +42,7 @@
     "check:baseline-docs",
     "check:discovery",
     "check:lastmod",
+    "check:city-shaders",
     "check:no-dashes",
     "check:detect-changes-paths",
     "check:test-integrity",

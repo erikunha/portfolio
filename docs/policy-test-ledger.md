@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 270, which is the number of rows below.
+Run from the repository root. It prints 272, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -88,12 +88,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 258 |
+| keep | 260 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 270 |
+| total | 272 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -127,6 +127,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/checkout-credentials.test.ts` | workflow checkouts: none keeps the job token in the git config | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-history.test.ts` | workflow checkouts: only the secret scan downloads old file contents with the whole history | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-stall.test.ts` | workflows with a required check: git abandons a stalled fetch, so checkout can try again inside the job timeout | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/generate-github-city.test.ts` | the committed city file holds no title the publication rules refuse | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generated-files-check.test.ts` | discovery files and sitemap dates: a stale committed file fails its check before the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
@@ -210,6 +211,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `app/(en)/design-system/_components/ds-labelled-table-css.test.ts` | the labelled table on a phone: lets the label column grow to its longest word instead of breaking it | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/e2e-route-fetch-teardown.test.ts` | the scan reaches every e2e spec, at any depth | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/forced-colors-primary-btn.test.ts` | forced colors primary buttons: draws the double state border once, on the primary variant | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/github-city-refresh.test.ts` | the city refresh: runs once a day and by hand, can write nothing to the repository, and publishes with the built-in token and the two publish secrets in one step only | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/gitleaks-install.test.ts` | gitleaks install survives a release-host outage: caches the release files under a key that changes with the version and platform | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/hire-action-labels.test.tsx` | the LinkedIn hire action reads the same on every surface: gives the hero action the primary label and the shared accessible name | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/home-css-entry.test.ts` | home stylesheet entry: ends app/globals.css with forced-colors.css, so the forced-colors overrides come after every other partial | keep | this test, run by `test:coverage` | not needed |

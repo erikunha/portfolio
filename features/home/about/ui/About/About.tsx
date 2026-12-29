@@ -208,7 +208,7 @@ function ResponsibilitiesPanel({ c, locale }: { c: AboutContent; locale: SiteLoc
               <span className="ab-permissions">{row.perms}</span>
               <span className="ab-user">{row.user}</span>
               <span className="ab-group">{row.group}</span>
-              <span data-file="true" data-highlight={row.highlight || undefined}>
+              <span data-file="true" {...(row.highlight && { 'data-highlight': true })}>
                 {row.name}
               </span>
             </span>

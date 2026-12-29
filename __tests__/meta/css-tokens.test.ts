@@ -34,6 +34,7 @@ const RUNTIME_SET = new Set([
   '--font-mono-src',
   '--module-type-chars',
   '--mx-knob-angle',
+  '--now',
   '--posf',
   '--type-chars',
   '--wm-slide',

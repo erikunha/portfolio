@@ -48,6 +48,13 @@ export const SECTIONS = {
     dock: 'work',
     prominent: true,
   },
+  github: {
+    id: 'sec-github',
+    label: { en: 'GitHub', pt: 'GitHub' },
+    srLabel: { en: 'GitHub', pt: 'GitHub' },
+    icon: 'github',
+    dock: 'work',
+  },
   career: {
     id: 'sec-git-log',
     label: { en: 'Career', pt: 'Carreira' },

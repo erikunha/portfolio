@@ -10,8 +10,8 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 
 ### Functional
 
-- Static composition of terminal-module sections, in page order: Hero, the interactive shell, About, Contact, Measured, Projects (with performance receipts), Career, Guitar and mixer, Opinions, then the footer.
-  `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
+- Static composition of terminal-module sections, in page order: Hero, the interactive shell, About, Contact, Measured, Projects (with performance receipts), GitHub, Career, Guitar and mixer, Opinions, then the footer.
+  `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the ten navigation destinations.
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois` or `whoami`, each also with `--recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
   Any other input goes to the model.
@@ -70,7 +70,7 @@ The Lighthouse thresholds are gates in the `performance-desktop` and `performanc
 │       │   /api/vitals, /api/csp-report (Node POST sinks)    │
 │       ├── /api/mcp        (get_profile, ask_erik)           │
 │       ├── /api/lighthouse, /api/erik.json, /api/healthz,    │
-│       │   /api/status     (GET)                             │
+│       │   /api/status, /api/city/[version] (GET)            │
 │       ├── cron: /api/psi-refresh, /api/contact-retry,       │
 │       │   /api/error-digest (schedules in vercel.json)      │
 │       └── /api/measured-revalidate (POST, cron bearer)      │
@@ -80,7 +80,7 @@ The Lighthouse thresholds are gates in the `performance-desktop` and `performanc
 │   │ Upstash Redis  │  │ AI Gateway   │  │ Resend       │    │
 │   │ limits, spend, │  │ (model call) │  │ (contact and │    │
 │   │ logs, outbox,  │  │              │  │ alert mail)  │    │
-│   │ PSI cache      │  │              │  │              │    │
+│   │ PSI and city   │  │              │  │              │    │
 │   └────────────────┘  └──────────────┘  └──────────────┘    │
 │   Also read: PageSpeed Insights API, YouTube (/links)       │
 └─────────────────────────────────────────────────────────────┘
@@ -117,6 +117,7 @@ A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` direc
 | `FirstScript`                                   | The inline script of the document; its text is only in the server HTML                      |
 | `GlobalMotion`                                  | Scroll type reveal and Matrix Rain with the CRT overlay                                     |
 | Role and tagline typewriters                    | Text typing over server-rendered text                                                       |
+| City picture in the GitHub section              | WebGL2 drawing of the current pull request snapshot, loaded near the viewport                     |
 | Footer counters, `/links` controls              | Session counters, halt and reboot, copy and subscribe                                       |
 | Error boundaries and error pages                | Failure capture; a section boundary offers a reload, error pages use `retry`, never `reset` |
 | Design-system sidebar and `CopyButton`          | Page tree and clipboard feedback                                                            |
@@ -154,6 +155,16 @@ Pages inside the shell use `.page-container.page-main`. The safe zone is one con
 `/api/psi-refresh` marks the PSI tag stale with `revalidateTag(tag, 'max')` once new scores are stored.
 `POST /api/measured-revalidate?target=ask|psi|all` (cron bearer) marks tags stale the same way; `ask-eval.yml` calls it after a publishing eval.
 A failed ask read shows an error box with no retry link, because a prerendered page answers no request.
+
+### GitHub
+
+The GitHub section sits between Projects and Career. The server renders the totals, monthly chart and a list of recent titles for screen readers. Print and visitors without JavaScript or WebGL2 keep the text and figures. The page rain shows through the city. The engine dims the picture behind the heading, panel and labels.
+
+`features/home/github/server` reads the published snapshot from Redis and falls back to `public/city.json`. The [refresh workflow](docs/07-workflows.md) describes caching and recovery. The client island in `features/home/github/ui/CityCanvas` loads near the viewport. It requests the matching edition at `/api/city/{version}`. A failed request leaves the server content in place.
+
+The largest repository surrounds the crane plaza. Other repositories form a half ring of villages. Those with three or fewer pull requests share a village. The WebGL2 engine in `features/home/github/engine` uses one program and uploads one buffer per scene. It targets 30 frames per second, or 60 while dragging or moving the camera. Drawing pauses off screen and in hidden tabs. With MOTION off, the city starts fully built and redraws when the view or controls change.
+
+Drag to turn and tilt. Drag with Shift or the right button to move. Ctrl and the wheel zoom. One finger turns the city horizontally or scrolls the page vertically. A hold enables tilt. Two fingers move and zoom. The buttons and the focused picture offer the same camera controls. Home restores the opening view. The slider steps through pull requests, brings an off-screen building into view and announces its card. Enter opens the selected pull request on GitHub.
 
 ### Projects
 
@@ -227,6 +238,7 @@ app/api/contact-retry/route.ts       # cron: retry undelivered contact messages
 app/api/error-digest/route.ts        # cron: mail new or noisy client and server error fingerprints
 app/api/lighthouse/route.ts          # Node: reads the PSI cache
 app/api/erik.json/route.ts           # static profile, cached
+app/api/city/[version]/route.ts      # one city snapshot, by version
 app/api/healthz/route.ts             # liveness: function up, Redis reachable
 app/api/status/route.ts              # freshness: PSI age and scores, job runs, contact give-ups, SHA
 app/api/csp-report/route.ts          # CSP violation sink
@@ -252,7 +264,7 @@ design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
 content/projects.ts                   # five project cards
-content/section-registry.ts           # nine navigation destinations; ids, icons, labels and order derive from it
+content/section-registry.ts           # ten navigation destinations; ids, icons, labels and order derive from it
 content/schemas.ts                    # barrel of the per-domain schemas
 content/_validate-client-content.ts  # parse site for every client-read schema
 content/ask-facts.ts                  # facts about Erik the ask prompt states
@@ -655,6 +667,7 @@ Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filte
 
 - `reserveBudget` logs a warning at 80% of the month or day capacity and when the day slice is exhausted; each budget refusal logs `ask refused`. These are log lines, not mail.
 - `/api/psi-refresh` mails through Resend when a strategy has failed 3 runs in a row.
+- `/api/contact-retry` checks [city freshness](docs/07-workflows.md#refresh-the-pull-request-snapshot-now) when contact delivery leaves enough time.
 - `/api/error-digest` mails the daily error digest (see Error capture).
 - The production smoke workflow opens or updates one GitHub issue when a check fails, `/api/healthz` returns 503 or `/api/status` reports `stale: true` (the refresh timestamp, or either strategy score record, is missing or older than 25 hours).
 - `/api/status` reports each cron job's `lastSuccessAt` and `overdue` (2 hours past its interval) and the `contactGiveUps` count.
@@ -752,6 +765,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured sources (`stryker.config.mjs`) in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | manual                                               | `pnpm ask:eval` with publishing on, from `main` only, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
+| `github-city-refresh.yml`       | daily at 03:10 UTC, manual                           | Publishes the public pull request snapshot to Redis on `main` |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data on the live site: runs the PSI refresh, marks the ask eval tag stale, or both      |
 | `menu-shots.yml`                | successful Production deployment, daily, manual      | Takes the section menu pictures from the live site and uploads them, then `manifest.json`, to the release `menu-shots` |
 | `menu-shots-freshness.yml`      | daily, manual                                        | Fails when the menu pictures are older than 36 hours or behind the deployed commit                             |
@@ -814,6 +828,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |
 | `/design-system/*`                                                           | MDX documentation: tokens, components, enforcement, changelog, foundations and primitives, all listed in `ds-nav.ts`            |
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
+| `/api/city/[version]`                                                        | GET for the exact snapshot named by the home page |
 | `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
 | `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three have a per-IP route limit that fails open, and the edge limit covers all four        |

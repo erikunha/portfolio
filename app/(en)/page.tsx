@@ -3,6 +3,7 @@ import { SiteHome } from '@/app/_composition/SiteHome';
 import { localizedPageMetadata } from '@/app/_lib/locale-metadata';
 import { profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { cityEditions } from '@/features/home/github/server/city-source';
 
 export const ensureStatic = 'navigation';
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = localizedPageMetadata({
   description: profilePresentation[locale].metaDescription,
 });
 
-export default function Home() {
-  return <SiteHome locale={locale} />;
+export default async function Home() {
+  const [city] = await cityEditions();
+  return <SiteHome locale={locale} city={city} />;
 }

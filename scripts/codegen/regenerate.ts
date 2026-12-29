@@ -12,6 +12,7 @@ export const DERIVED_STEPS: readonly DerivedStep[] = [
   { command: 'changelog:sync', writes: 'the design-system changelog page' },
   { command: 'docs:feature-map', writes: 'docs/feature-map.md' },
   { command: 'generate:discovery', writes: 'public/llms.txt and its siblings' },
+  { command: 'generate:city-shaders', writes: 'features/home/github/engine/shaders.ts' },
   { command: 'generate:lastmod', writes: 'lib/discovery/sitemap-lastmod.json' },
   {
     command: 'baseline:docs --only client-boundaries,gate-scan-counts',

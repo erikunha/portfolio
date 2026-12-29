@@ -44,6 +44,7 @@ export function Module({
   children,
 }: ModuleProps) {
   const commandDecorative = Boolean(name) || undefined;
+  const seeThrough = variant === 'see-through';
   return (
     <section
       id={id}
@@ -51,13 +52,14 @@ export function Module({
       aria-labelledby={moduleHeaderId(id)}
       {...deferProps(
         defer,
-        'mb-(--space-section) border border-(color:--color-border-strong) bg-(color:--color-surface) md:bg-transparent overflow-hidden md:overflow-visible md:border-0',
+        `mb-(--space-section) ${seeThrough ? '' : 'border border-(color:--color-border-strong) bg-(color:--color-surface) md:bg-transparent md:border-0 overflow-hidden md:overflow-visible'}`,
       )}
     >
       <header
         className={[
           'flex items-center gap-2 w-full',
-          'px-4 py-3 min-h-11 bg-signal-glow-04 border-b border-signal-quiet',
+          'px-4 py-3 min-h-11 border-b border-signal-quiet',
+          seeThrough ? '' : 'bg-signal-glow-04',
           'md:px-0 md:py-0 md:min-h-0 md:bg-transparent md:border-b-0 md:mb-2',
         ].join(' ')}
       >

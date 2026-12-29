@@ -51,7 +51,7 @@ function ChannelStrip({ ch }: { ch: DawMixerChannel }) {
             ? 'border-(color:--color-accent) py-hair font-bold text-(color:--color-accent) tracking-2xl'
             : 'py-px',
         )}
-        data-channel={isMaster ? 'master' : undefined}
+        {...(isMaster && { 'data-channel': 'master' })}
       >
         {ch.id}
       </span>
@@ -114,8 +114,8 @@ function ChannelDesktop({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy 
         ch.focused && ['channel-row-focused', 'bg-(color:--color-accent-tint-faint)'],
         isMaster && ['mx-master-gradient-desktop', 'border-t border-t-(color:--color-accent)'],
       )}
-      data-focused={ch.focused || undefined}
-      data-channel={isMaster ? 'master' : undefined}
+      {...(ch.focused && { 'data-focused': true })}
+      {...(isMaster && { 'data-channel': 'master' })}
       data-testid={`channel-${ch.id}`}
     >
       <ChannelStrip ch={ch} />

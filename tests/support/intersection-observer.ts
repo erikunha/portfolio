@@ -93,7 +93,9 @@ export function installIntersectionObserver(
     intersectAll: (target, isIntersecting) => {
       for (const observer of instances) {
         if (!observer.disconnected && observer.observed.includes(target)) {
-          observer.intersect([{ target, isIntersecting }]);
+          const intersectionRatio = Number(isIntersecting);
+          const intersectionRect = { height: 0 } as DOMRectReadOnly;
+          observer.intersect([{ target, isIntersecting, intersectionRatio, intersectionRect }]);
         }
       }
     },

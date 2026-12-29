@@ -167,6 +167,15 @@
     }
   }
 
+  .module-body-content[data-variant="see-through"] {
+    border: 0;
+    background: transparent;
+
+    @media (min-width: theme(--viewport-lg)) {
+      padding-inline: 0;
+    }
+  }
+
   .module-body-content[data-variant="green"] {
     background: var(--color-surface);
   }

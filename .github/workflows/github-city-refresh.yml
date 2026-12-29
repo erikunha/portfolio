@@ -1,0 +1,43 @@
+name: GitHub City Refresh
+
+# Read the public pull requests once a day and publish one Redis key, which the site reads.
+# Nothing is committed or deployed. A run that fails leaves the value of the day before.
+# GitHub turns a schedule off after 60 days without repository activity: run it by hand then.
+on:
+  schedule:
+    - cron: "10 3 * * *"
+  workflow_dispatch:
+    inputs:
+      accept_missing:
+        description: "Accept missing merged pull requests or lost check counts and discard the previous snapshot."
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: github-city-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Publish the snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.EVAL_PUBLISH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.EVAL_PUBLISH_REDIS_REST_TOKEN }}
+          EVAL_PUBLISH: "1"
+          ACCEPT: ${{ inputs.accept_missing && '--accept-missing' || '' }}
+        run: pnpm publish:github-city "$ACCEPT"

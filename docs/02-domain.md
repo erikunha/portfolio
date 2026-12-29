@@ -9,7 +9,7 @@ A personal portfolio for one author (Erik Cunha) with two audiences:
 1. Human visitors read credentials, projects and opinions in a terminal interface.
 2. AI agents and engineers can ask questions about Erik through `/api/ask`, an LLM grounded in the site's own content. They can also read a machine-readable hiring profile at `/api/erik.json` and through a read-only MCP server (`/api/mcp`).
 
-The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `app/_composition/SiteHome.tsx` also renders the footer, which sits outside the registry.
+The terminal page has ten navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `app/_composition/SiteHome.tsx` also renders the footer, which sits outside the registry.
 
 `/summary` and `/cv` reuse professional content through `content/reading-views.ts`. The summary stack rows come from `profileStack.core` and `profileStack.ai`. The CV skills are `{ label, items }` groups, one `dl` row per category. `/links` and `/links/en` share localized link content.
 
@@ -58,7 +58,7 @@ It also keeps the ask conversation and the time of the last chunk-load reload. A
 
 ## Content is the domain model
 
-A typed module in `content/` drives every section of the page, and those types are the domain entities. The terminal metaphor maps professional data onto filesystem and Unix concepts:
+Typed modules in `content/` supply the page copy and professional data. GitHub also reads a versioned snapshot of public pull requests.
 
 | Terminal surface               | Real-world meaning                                       | Content module        | Entity                                 |
 | ------------------------------ | -------------------------------------------------------- | --------------------- | -------------------------------------- |
@@ -66,6 +66,7 @@ A typed module in `content/` drives every section of the page, and those types a
 | `GIT LOG --ONELINE --DECORATE --GRAPH` | Career timeline with nested tag groups           | `git-log.ts`          | `GitCommit[]` (`companyUrl`, `type`)   |
 | `LS -LA ./PROJECTS`            | Five projects with shared desktop/mobile content        | `projects.ts`         | `Project[]`                            |
 | `PERF_RECEIPTS --HARD-NUMBERS` | Six impact receipts nested under Projects                | `perf-receipts.ts`    | `projectReceipts` from `PerfReceipt[]` |
+| `GH PR LIST --STATE ALL`      | Public pull requests merged in the past year or still open | `github-city.ts`      | `CitySnapshot` with `CityPull[]`         |
 | `MEASURED.JSON`                | ASK evaluation and desktop/mobile PSI                    | `measured.ts`         | `Measured` presentation metadata       |
 | About responsibilities panel   | Scope, as Unix permission bits                           | `responsibilities.ts` | `Responsibility[]` (`perms` regex)     |
 | `git tag --list 'cert/*'`      | Certifications inside Career                             | `credentials.ts`      | `Credential[]`                         |
@@ -78,6 +79,10 @@ A typed module in `content/` drives every section of the page, and those types a
 
 Opinions renders five ordered home takes and both Unknowns lists in one deferred module.
 The design-system take renders at `/design-system#opinion-07`; `placement` selects its surface.
+
+GitHub (`sec-github`) sits between Projects and Career.
+`features/home/github/model/city-record.ts` defines the snapshot, its pull requests and the check counts by repository.
+The largest repository surrounds the crane plaza. Other repositories form villages, with a shared village for those with up to three pull requests. Each pull request has a building.
 
 Career (`sec-git-log`) contains the `cert/*`, `edu/*`, and `community/*` tag groups.
 Every `GitCommit` may carry a `companyUrl` (https, validated by `CompanyUrlSchema`). The Confidential entry names no client and carries none, so its name renders as plain text.
@@ -166,6 +171,9 @@ erDiagram
     CAREER_VIEW ||--o{ COMMUNITY_EVENT : "community tags"
     PERSON ||--o{ PROJECT : authored
     PROJECT ||--o{ STAT : "has metrics"
+    PERSON ||--o{ CITY_SNAPSHOT : "public GitHub activity"
+    CITY_SNAPSHOT ||--o{ CITY_PULL : "includes"
+    CITY_PULL }o--|| REPOSITORY : "belongs to"
     PERSON ||--o{ PERF_RECEIPT : claims
     PERSON ||--o{ HOTTEST_TAKE : holds
     PERSON ||--o{ RESPONSIBILITY : owns

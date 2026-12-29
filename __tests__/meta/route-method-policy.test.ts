@@ -10,6 +10,7 @@ const POLICY: Policy = {
   'api/contact-retry/route.ts': ['GET'],
   'api/contact/route.ts': ['POST'],
   'api/csp-report/route.ts': ['POST'],
+  'api/city/[version]/route.ts': ['GET'],
   'api/erik.json/route.ts': ['GET'],
   'cities/[locale]/route.ts': ['GET'],
   'api/error-digest/route.ts': ['GET'],

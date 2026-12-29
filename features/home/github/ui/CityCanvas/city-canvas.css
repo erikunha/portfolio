@@ -1,0 +1,495 @@
+@layer components {
+  .city-canvas {
+    --city-tag-veil: color-mix(in srgb, var(--color-surface) 85%, transparent);
+    --city-month-line: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .city-canvas-surface,
+  .city-canvas-surface canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .city-canvas-layer {
+    position: absolute;
+    inset: 0;
+    contain: strict;
+    pointer-events: none;
+  }
+
+  .city-canvas-layer > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform, opacity;
+  }
+
+  .city-canvas-line {
+    width: calc(100 * var(--border-width));
+    height: var(--border-width);
+    background: var(--color-text);
+    transform-origin: 0 0;
+  }
+
+  .city-canvas-box {
+    box-sizing: border-box;
+    padding: var(--spacing-2) var(--spacing-3);
+    border: var(--border-width) solid var(--color-accent);
+    background: var(--color-surface);
+    font-size: var(--text-xs);
+    --leading: 1.5;
+    contain: content;
+  }
+
+  .city-canvas-box > :first-child {
+    color: var(--color-accent);
+    font-weight: 700;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .city-canvas-box > :nth-child(2) {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-text);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .city-canvas-box > :last-child {
+    color: var(--color-text-secondary);
+  }
+
+  .city-canvas-step {
+    position: absolute;
+    top: var(--spacing-3);
+    left: 50%;
+    translate: -50% 0;
+    z-index: var(--z-local);
+    width: min(12rem, 100cqw - 3.25rem);
+    scroll-margin-bottom: min(45vh, 12rem);
+    min-height: var(--spacing-target);
+    appearance: none;
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .city-canvas:has(.city-canvas-step:focus-visible) .city-canvas-layer {
+    z-index: var(--z-content);
+  }
+
+  .city-canvas-step:focus-visible {
+    opacity: 1;
+    background: var(--color-surface);
+    pointer-events: auto;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .city-canvas-step::-webkit-slider-runnable-track {
+    height: var(--border-width);
+    background: var(--color-accent);
+  }
+
+  .city-canvas-step::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--spacing-3);
+    height: var(--spacing-6);
+    margin-top: calc(var(--spacing-3) * -1);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-accent);
+  }
+
+  .city-canvas-step::-moz-range-track {
+    height: var(--border-width);
+    background: var(--color-accent);
+  }
+
+  .city-canvas-step::-moz-range-thumb {
+    width: var(--spacing-3);
+    height: var(--spacing-6);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-accent);
+  }
+
+  .city-canvas[data-city="none"] :is(.city-canvas-surface, .city-overlay, input) {
+    display: none;
+  }
+
+  .city-overlay {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc((100% - 100cqw) / 2);
+    z-index: var(--z-local-above);
+    pointer-events: none;
+  }
+
+  .city-canvas:has(> .city-canvas-surface:focus-visible) .city-overlay {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .city-nav {
+    position: absolute;
+    top: 0.75rem;
+    right: 0;
+    z-index: var(--z-local);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .city-nav button {
+    display: grid;
+    place-items: center;
+    width: var(--spacing-target);
+    height: var(--spacing-target);
+    padding: 0;
+    border: var(--border-width) solid var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-accent);
+    pointer-events: auto;
+  }
+
+  .city-nav button:is(:hover, [data-away]) {
+    background: var(--color-accent);
+    color: var(--color-surface);
+  }
+
+  .city-nav button:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .city-nav button[hidden],
+  .city-pad[hidden],
+  .city-tips[hidden] {
+    display: none;
+  }
+
+  .city-nav svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .city-nav .city-back {
+    visibility: hidden;
+  }
+
+  .city-nav .city-back[data-away] {
+    visibility: visible;
+  }
+
+  .city-nav[data-row] {
+    top: 0;
+    flex-direction: row;
+  }
+
+  @container (width < 12rem) {
+    .github-city .city-overlay .city-nav {
+      --spacing-target: max(1.375rem, 14vw);
+      top: var(--spacing-3);
+      right: calc(-1 * var(--spacing-4));
+      flex-direction: column;
+    }
+  }
+
+  .city-pad {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0.375rem;
+    border: var(--border-width) solid var(--color-accent);
+    background: var(--color-surface);
+    pointer-events: auto;
+  }
+
+  .city-cross {
+    display: grid;
+    grid-template-areas:
+      ". n ."
+      "w . e"
+      ". s .";
+    grid-template-columns: repeat(3, var(--spacing-target));
+    gap: 0.125rem;
+  }
+
+  .city-cross [data-at="n"] {
+    grid-area: n;
+  }
+
+  .city-cross [data-at="w"] {
+    grid-area: w;
+  }
+
+  .city-cross [data-at="e"] {
+    grid-area: e;
+  }
+
+  .city-cross [data-at="s"] {
+    grid-area: s;
+  }
+
+  @container (width < 19rem) {
+    .city-pad {
+      top: 0;
+      right: calc(var(--spacing-target) + 0.5rem);
+      flex-direction: column;
+    }
+  }
+
+  @media (width >= theme(--viewport-md)) {
+    .city-pad {
+      top: 0;
+      right: calc(var(--spacing-target) + 0.5rem);
+    }
+
+    .city-nav[data-row] .city-pad {
+      top: calc(100% + 0.5rem);
+      right: 0;
+    }
+  }
+
+  .city-tags {
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s linear;
+  }
+
+  .city-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: var(--spacing-target);
+    min-height: var(--spacing-target);
+    padding: 0 0.25rem;
+    border: 0;
+    border-bottom: var(--border-width) solid var(--color-accent);
+    background: none;
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    pointer-events: auto;
+    transition:
+      opacity 0.2s linear,
+      visibility 0.2s;
+  }
+
+  .city-tag:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .city-tag b {
+    color: var(--color-accent);
+    font-size: 1rem;
+  }
+
+  .city-tag[data-off] {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .city-tag-quiet {
+    background: var(--city-tag-veil);
+    opacity: 0;
+  }
+
+  .city-tag-quiet:is(:hover, :focus, [aria-pressed="true"]) {
+    opacity: 1;
+  }
+
+  .city-tag-repo {
+    border-bottom-width: 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .city-tag-month {
+    border-bottom-color: var(--city-month-line);
+    color: var(--color-text-secondary);
+  }
+
+  .city-tag-month b {
+    color: var(--color-signal-400);
+    font-size: 0.8125rem;
+  }
+
+  .city-tag[aria-pressed="true"] {
+    border-bottom: 0.1875rem solid var(--color-text);
+  }
+
+  @media (width < 22.5rem) {
+    .city-tag-repo,
+    .city-tag-repo b {
+      font-size: var(--text-xs);
+    }
+  }
+
+  .city-tips {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: min(92vw, 40rem);
+    color: var(--color-text);
+  }
+
+  .city-tip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .city-tips[data-still] {
+    flex-direction: row;
+  }
+
+  .city-tips[data-still] .city-tip {
+    flex-direction: column;
+    gap: 0;
+    min-width: 8.5rem;
+    font-size: var(--text-xs);
+  }
+
+  @container (width < 19rem) {
+    .city-tips[data-still] {
+      flex-direction: column;
+    }
+
+    .city-tips[data-still] .city-tip {
+      flex-direction: row;
+    }
+  }
+
+  .city-tip svg {
+    width: 4rem;
+    height: 3.5rem;
+    overflow: visible;
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .city-tip path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .city-tip .press {
+    fill: var(--color-accent);
+  }
+
+  .city-tips:not([data-still]) [data-gesture="turn"] .hand {
+    animation: city-tip-turn 1.9s ease-in-out both;
+  }
+
+  .city-tips:not([data-still]) [data-gesture="tilt"] .hand {
+    animation: city-tip-tilt 1.9s ease-in-out both;
+  }
+
+  .city-tips:not([data-still]) [data-gesture="move"] .hand {
+    animation: city-tip-move 1.9s ease-in-out both;
+  }
+
+  .city-tips:not([data-still]) [data-gesture="zoom"] .wheel {
+    animation: city-tip-wheel 1.9s ease-in-out both;
+  }
+
+  .city-tips:not([data-still]) .hold {
+    animation: city-tip-hold 1.9s ease-out both;
+  }
+
+  .city-tips:not([data-still]) .pinch.near {
+    animation: city-tip-near 1.9s ease-in-out both;
+  }
+
+  .city-tips:not([data-still]) .pinch.far {
+    animation: city-tip-far 1.9s ease-in-out both;
+  }
+
+  @keyframes city-tip-turn {
+    50% {
+      transform: translateX(0.5rem);
+    }
+  }
+
+  @keyframes city-tip-tilt {
+    50% {
+      transform: translateY(-0.375rem);
+    }
+  }
+
+  @keyframes city-tip-move {
+    25% {
+      transform: translateY(-0.375rem);
+    }
+
+    50% {
+      transform: translate(0, 0);
+    }
+
+    75% {
+      transform: translateX(0.5rem);
+    }
+  }
+
+  @keyframes city-tip-wheel {
+    50% {
+      transform: translateY(-0.25rem);
+    }
+  }
+
+  @keyframes city-tip-hold {
+    from {
+      opacity: 0;
+    }
+
+    30% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes city-tip-near {
+    50% {
+      transform: translateX(-0.375rem);
+    }
+  }
+
+  @keyframes city-tip-far {
+    50% {
+      transform: translateX(0.375rem);
+    }
+  }
+}

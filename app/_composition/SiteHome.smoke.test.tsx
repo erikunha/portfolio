@@ -29,6 +29,8 @@ function firstOf<T>(arr: readonly T[]): T {
   return first;
 }
 
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+
 vi.mock('@/features/contact/ui/ContactForm', () => ({
   ContactFormLazy: () => null,
 }));
@@ -100,17 +102,14 @@ describe('Home page', () => {
 
   it('renders exactly one h1 element', async () => {
     installMatchMedia(false);
-    const doc = new DOMParser().parseFromString(
-      renderToStaticMarkup(createElement(Home)),
-      'text/html',
-    );
+    const doc = new DOMParser().parseFromString(renderToStaticMarkup(await Home()), 'text/html');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
   });
 
   it('opens with the shell, then About, then Contact', async () => {
     installMatchMedia(false);
     const page = document.createElement('div');
-    page.innerHTML = renderToStaticMarkup(createElement(Home));
+    page.innerHTML = renderToStaticMarkup(await Home());
     const ids = within(page)
       .getAllByRole('region')
       .map(({ id }) => id)
@@ -120,10 +119,7 @@ describe('Home page', () => {
 
   it('resolves every in-page topbar link to a rendered section id', async () => {
     installMatchMedia(false);
-    const page = new DOMParser().parseFromString(
-      renderToStaticMarkup(createElement(Home)),
-      'text/html',
-    );
+    const page = new DOMParser().parseFromString(renderToStaticMarkup(await Home()), 'text/html');
     const topbar = document.createElement('div');
     topbar.innerHTML = renderToStaticMarkup(
       createElement(

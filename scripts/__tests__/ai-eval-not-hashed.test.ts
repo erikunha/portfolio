@@ -214,7 +214,9 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
       'publishOutcomeError',
     ],
   },
-  'evals/ask/redis-publish.ts': { [PUBLISH]: ['publishAggregate', 'publishWithCredentials'] },
+  'evals/ask/redis-publish.ts': {
+    [PUBLISH]: ['publishAggregate', 'publishWithCredentials', 'readAggregate'],
+  },
   'evals/ask/retired-claims.ts': {
     [REPORTED]: [
       'wordDigest',

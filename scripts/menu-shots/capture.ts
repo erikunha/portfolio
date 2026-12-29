@@ -352,7 +352,11 @@ async function plan(view: View, size: ShotSize) {
 }
 
 type Run = { blank: Page; result: Capture; patience: Patience; sections: readonly string[] };
-type Options = { pause?: Patience['pause']; sections?: readonly string[] };
+type Options = {
+  locales?: readonly SiteLocale[];
+  pause?: Patience['pause'];
+  sections?: readonly string[];
+};
 type Visit = { page: Page; view: View; size: ShotSize; id: string };
 
 async function photograph(
@@ -421,6 +425,7 @@ export async function captureShots(
   browser: Browser,
   baseUrl: string,
   {
+    locales = SITE_LOCALES,
     pause = () => sleep(UNAVAILABLE_PAUSE_MS),
     sections = SECTION_REGISTRY.map(({ id }) => id),
   }: Options = {},
@@ -434,7 +439,7 @@ export async function captureShots(
   const patience = { retries: UNAVAILABLE_RETRIES, pause };
   const blank = await browser.newPage();
   try {
-    for (const locale of SITE_LOCALES) {
+    for (const locale of locales) {
       for (const size of SHOT_SIZES) {
         const run = { blank, result, patience, sections };
         await captureView({ browser, baseUrl, locale }, size, run);
