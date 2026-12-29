@@ -11,7 +11,7 @@ export const STAGE = '#sec-github .github-city-stage';
 export const DRAW_TIMEOUT_MS = 15_000;
 const LIT_GREEN = 60;
 const LEAST_LIT_PIXELS = 200;
-export const CANVAS_ALONE = `body * { visibility: hidden !important; transition: none !important }
+const CANVAS_ALONE = `body * { visibility: hidden !important; transition: none !important }
   #sec-github .city-canvas-surface, #sec-github .city-canvas canvas { visibility: visible !important }
   #sec-github .city-canvas-step:focus { visibility: visible !important; opacity: 0 !important }`;
 export const COUNTING = '#sec-github [data-tally]';
@@ -38,7 +38,7 @@ export async function open(
   return stage;
 }
 
-export async function litPixels(page: Page, picture: Buffer): Promise<number> {
+async function litPixels(page: Page, picture: Buffer): Promise<number> {
   return page.evaluate(
     async ([encoded, green]) => {
       const bytes = Uint8Array.from(atob(encoded), (letter) => letter.charCodeAt(0));
@@ -55,7 +55,11 @@ export async function litPixels(page: Page, picture: Buffer): Promise<number> {
   );
 }
 
-export async function waitForPicture(page: Page, stage: Locator): Promise<void> {
+export async function waitForPicture(
+  page: Page,
+  stage: Locator,
+  least = LEAST_LIT_PIXELS,
+): Promise<void> {
   const canvas = stage.locator('canvas');
   await expect(canvas).toBeAttached({ timeout: DRAW_TIMEOUT_MS });
   await expect
@@ -67,7 +71,7 @@ export async function waitForPicture(page: Page, stage: Locator): Promise<void> 
       },
       { timeout: DRAW_TIMEOUT_MS },
     )
-    .toBeGreaterThan(LEAST_LIT_PIXELS);
+    .toBeGreaterThan(least);
 }
 
 export const step = (page: Page) => page.getByRole('slider', { name: WORDS.step });

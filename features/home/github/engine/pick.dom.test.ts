@@ -62,12 +62,26 @@ afterEach(() => {
 });
 
 describe('city pointer', () => {
-  it('selects a building on a primary click and leaves opening to its card', async () => {
+  it('opens the selected building on a primary click', async () => {
     const { user, at, picked, open, play } = setup();
     await user.pointer({ ...at(), keys: '[MouseLeft]' });
     expect(picked).toHaveBeenCalledExactlyOnceWith(building);
     expect(city.all[play.step]).toBe(building);
-    expect(open).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      `https://github.com/erikunha/portfolio/pull/${building?.pull.number}`,
+      '_blank',
+      'noopener',
+    );
+  });
+
+  it('opens a primary click even immediately after a secondary click', async () => {
+    const { user, at, open } = setup();
+    await user.pointer({ ...at(), keys: '[MouseRight][MouseLeft]' });
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      `https://github.com/erikunha/portfolio/pull/${building?.pull.number}`,
+      '_blank',
+      'noopener',
+    );
   });
 
   it('opens nothing for the secondary and middle buttons', async () => {
@@ -254,7 +268,11 @@ describe('city pointer', () => {
     input.hot = building ?? null;
     await user.pointer({ ...at(300), keys: '[MouseLeft]' });
     expect(picked).toHaveBeenCalledExactlyOnceWith(other);
-    expect(open).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      `https://github.com/erikunha/portfolio/pull/${other?.pull.number}`,
+      '_blank',
+      'noopener',
+    );
   });
 
   it('selects another building than the card shows on a quick tap without opening it', async () => {

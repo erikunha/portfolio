@@ -2,14 +2,12 @@ import { layout } from '@/features/home/github/engine/layout';
 import { type CityPull, readCity } from '@/features/home/github/model/city-record';
 import {
   button,
-  CANVAS_ALONE,
   COUNTING,
   DRAW_TIMEOUT_MS,
   expectBackAt,
   expectMovedFrom,
   expectViewBack,
   freePoint,
-  litPixels,
   open,
   openStill,
   repoPlaces,
@@ -195,14 +193,10 @@ test.describe('city construction', () => {
 
     const stage = page.locator(STAGE);
     await scrollToCenter(stage);
-    await stage.locator('canvas').hover();
+    const { x, y } = await freePoint(page);
+    await page.mouse.move(x, y);
     await expect(counting).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
-    const canvas = stage.locator('canvas');
-    await expect
-      .poll(async () => litPixels(page, await canvas.screenshot({ style: CANVAS_ALONE })), {
-        timeout: DRAW_TIMEOUT_MS,
-      })
-      .toBeGreaterThan(LEAST_BUILT_PIXELS);
+    await expectBuildings(page, stage);
   });
 
   test('runs once, also after the city leaves the screen and changes size', async ({ page }) => {
@@ -255,13 +249,7 @@ const hasBegunToCount = () => {
 };
 
 async function expectBuildings(page: Page, stage: Locator): Promise<void> {
-  await expect
-    .poll(
-      async () =>
-        litPixels(page, await stage.locator('canvas').screenshot({ style: CANVAS_ALONE })),
-      { timeout: DRAW_TIMEOUT_MS },
-    )
-    .toBeGreaterThan(LEAST_BUILT_PIXELS);
+  await waitForPicture(page, stage, LEAST_BUILT_PIXELS);
 }
 
 async function expectTheCityBuilt(page: Page, stage: Locator): Promise<void> {
@@ -378,6 +366,16 @@ test.describe('city picture under a finger', () => {
   });
 });
 
+async function expectPullFromCard(page: Page, card: Locator, act: () => Promise<void>) {
+  const text = await card.locator(':first-child').first().innerText();
+  const [, repo, number] = /^(\S+) #(\d+)/.exec(text) ?? [];
+  if (!repo || !number) throw new Error(text);
+  const path = repo.includes('/') ? repo : `erikunha/${repo}`;
+  const [popup] = await Promise.all([page.waitForEvent('popup'), act()]);
+  await expect(popup).toHaveURL(`https://github.com/${path}/pull/${number}`);
+  await popup.close();
+}
+
 async function tapBuilding(page: Page, stage: Locator) {
   await expect(page.locator(COUNTING)).toHaveCount(0, { timeout: DRAW_TIMEOUT_MS });
   const canvas = stage.locator('canvas');
@@ -404,6 +402,14 @@ async function tapBuilding(page: Page, stage: Locator) {
 
 test.describe('a building chosen by touch', () => {
   test.use({ hasTouch: true, isMobile: true });
+
+  test('opens the displayed pull request by tapping the card', async ({ page }) => {
+    await page.context().route('https://github.com/**', (route) => route.fulfill({ body: '' }));
+    const stage = await open(page, VIEWPORTS.PHONE);
+    await waitForPicture(page, stage);
+    const { card } = await tapBuilding(page, stage);
+    await expectPullFromCard(page, card, () => card.tap());
+  });
 
   test('keeps its card after the finger leaves and opens from its button', async ({ page }) => {
     await page.context().route('https://github.com/**', (route) => route.abort());
@@ -696,6 +702,41 @@ async function restOnBuilding(page: Page, stage: Locator): Promise<void> {
 test.describe('city tour under a pointer', () => {
   test.slow();
 
+  for (const target of ['building', 'card'] as const) {
+    test(`opens the displayed pull request from the ${target}`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'the mouse opens a building directly');
+      await page.context().route('https://github.com/**', (route) => route.fulfill({ body: '' }));
+      const stage = await openStill(page, VIEWPORTS.DESKTOP);
+      await settledView(stage);
+      await restOnBuilding(page, stage);
+      const card = stage.locator('.city-canvas-box');
+      await expectPullFromCard(page, card, async () => {
+        if (target === 'card') {
+          const box = await card.boundingBox();
+          if (!box) throw new Error('The card needs a visible box');
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 16 });
+          expect(await card.evaluate((node) => node.matches(':hover'))).toBe(true);
+        }
+        await page.mouse.down();
+        await page.mouse.up();
+      });
+    });
+  }
+
+  test('resumes the tour a minute after zooming', async ({ page }) => {
+    await page.clock.install();
+    const stage = await open(page);
+    await waitForPicture(page, stage);
+    await button(page, WORDS.closer).click();
+    const home = stage.locator('.city-back');
+    await expect(home).toBeVisible();
+    await page.clock.fastForward(55_000);
+    await expect(home).toBeVisible();
+    await page.clock.fastForward(5_000);
+    await expect(home).toBeHidden({ timeout: DRAW_TIMEOUT_MS });
+    await expect(stage.locator('.city-canvas-box')).toBeVisible({ timeout: DRAW_TIMEOUT_MS });
+  });
+
   test('a hover leaves the slider choice on the card until a click', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a touch device has no pointer to rest');
     await page.context().route('https://github.com/**', (route) => route.fulfill({ body: '' }));
@@ -738,9 +779,11 @@ test.describe('city tour under a pointer', () => {
   test('losing WebGL mid-drag restores the heading and totals', async ({ page, isMobile }) => {
     test.skip(isMobile, 'this case holds a mouse button down');
     const stage = await openStill(page, VIEWPORTS.DESKTOP);
+    await settledView(stage);
     const { x, y } = await freePoint(page);
     await page.mouse.move(x, y);
     await page.mouse.down();
+    await expect(stage.locator('canvas')).toHaveCSS('cursor', 'grabbing');
     await page.mouse.move(x + DRAG_PX, y, { steps: DRAG_STEPS });
     const section = page.locator('#sec-github .github-city');
     await expect(section).toHaveAttribute('data-moving', '');

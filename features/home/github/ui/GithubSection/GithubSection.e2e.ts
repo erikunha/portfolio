@@ -61,7 +61,7 @@ test.describe('city section on a narrow screen', () => {
     test(`${path} keeps its lines whole on small phones`, async ({ page }) => {
       await open(page, path, VIEWPORTS.PHONE_NARROW);
       expect(await lines(page, `${SECTION} h3`)).toBe(2);
-      expect(await lines(page, `${SECTION} .github-city a`)).toBe(1);
+      expect(await lines(page, `${SECTION} .github-city-copy a`)).toBe(1);
       for (const half of RANGE_HALVES) expect(await lines(page, half)).toBe(1);
       await page.setViewportSize(VIEWPORTS.PHONE);
       expect(await lines(page, `${SECTION} .github-city-range`)).toBe(1);

@@ -1,6 +1,7 @@
 import { type Camera, type Lens, project } from './camera';
 import { cardDay } from './card-day';
 import { type Building, FLOOR_HEIGHT } from './layout';
+import { pullUrl } from './pick';
 
 const BOX = {
   wide: 300,
@@ -81,6 +82,7 @@ function write(setup: CardSetup, building: Building): number {
   const when = pull.open
     ? `${words.open} ${cardDay(locale, until, until)}`
     : cardDay(locale, pull.day, until);
+  box.setAttribute('href', pullUrl(building));
   head.textContent = `${pull.repo} #${pull.number}  ${when}`;
   title.textContent = pull.title;
   title.hidden = pull.title === null;
@@ -247,6 +249,7 @@ export function card(setup: CardSetup): CardShow {
     const opacity = Math.round(alpha * HUNDREDTH) / HUNDREDTH;
     if (opacity === fade) return;
     fade = opacity;
+    box.style.visibility = fade ? '' : 'hidden';
     box.style.opacity = String(fade);
     line.style.opacity = String(fade);
   };

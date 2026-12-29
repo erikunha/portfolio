@@ -1,7 +1,7 @@
 import { MS_PER_SECOND } from '@/lib/time/time';
 import type { Flown } from '../city';
 import type { Building } from '../layout';
-import type { Pointer } from '../pick';
+import { type Pointer, visit } from '../pick';
 
 const RADIANS_PER_PIXEL = 0.0045;
 const CLICK_SLOP = 6;
@@ -15,6 +15,7 @@ const LINE_PIXELS = 16;
 const FLING_LEAST_MS = 8;
 const FLING_STALE_MS = 90;
 const FASTEST_FLING = 4;
+const PRIMARY_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
 const SECONDARY_BUTTON = 2;
 export const AWAY = { x: -1, y: -1 } as const;
@@ -165,15 +166,24 @@ function presser(hands: Hands, held: Held, [start, , calm]: Drag, [pinch]: Pinch
 
 function tapper(hands: Hands) {
   const { input, scene } = hands;
-  let last = { at: 0, x: 0, y: 0 };
+  let last: (Spot & { at: number }) | null = null;
   return (event: PointerEvent) => {
     const spot = spotOf(scene, event);
     point(input, spot);
     const building = input.aim();
+    if (event.pointerType === 'mouse') {
+      last = null;
+      if (event.button === PRIMARY_BUTTON && !event.shiftKey) {
+        hands.select(building);
+        visit(building);
+      }
+      return;
+    }
     const again =
+      last &&
       event.timeStamp - last.at < DOUBLE_MS &&
       Math.hypot(spot.x - last.x, spot.y - last.y) < DOUBLE_REACH;
-    last = { at: again ? 0 : event.timeStamp, ...spot };
+    last = again ? null : { at: event.timeStamp, ...spot };
     if (again) hands.dive(spot, building);
     else hands.select(building);
   };

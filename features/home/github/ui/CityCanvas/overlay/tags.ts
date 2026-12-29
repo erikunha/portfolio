@@ -53,7 +53,9 @@ export type Tag = {
   light?: Light | undefined;
 };
 
-const grouped = (buildings: readonly Building[], key: (one: Building) => string) => {
+type Group = [string, Building[]];
+
+const grouped = (buildings: readonly Building[], key: (one: Building) => string): Group[] => {
   const groups = new Map<string, Building[]>();
   for (const one of buildings) {
     const own = groups.get(key(one));
@@ -120,35 +122,46 @@ function made({ locale, press }: TagSetup, { name, count, ...rest }: Named): Tag
 const monthName = (month: string, locale: string) =>
   new Date(month).toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }).replace('.', '');
 
-function monthsOf(scene: Flown, setup: TagSetup, main: string | undefined): Tag[] {
+const shortName = (repo: string) => repo.slice(repo.lastIndexOf('/') + 1);
+
+function nameOf(repo: string, repos: Group[]): string {
+  const name = shortName(repo);
+  return repos.some(([other]) => other !== repo && shortName(other) === name) ? repo : name;
+}
+
+function monthsOf(scene: Flown, setup: TagSetup, repos: Group[]): Tag[] {
   const { merged, done } = scene.city;
-  return grouped(done, (one) => one.pull.day.slice(0, MONTH_KEY_LENGTH)).map(([month, own]) => {
-    const inMain = own.filter((one) => one.pull.repo === main);
-    const from = merged.findIndex((pull) => pull.day.startsWith(month));
+  const main = repos[0]?.[0];
+  return grouped(done, (one) => one.pull.day.slice(0, MONTH_KEY_LENGTH)).map(([month, all]) => {
+    const active = grouped(all, (one) => one.pull.repo);
+    const [repo, own] = active.find(([name]) => name === main) ?? (active[0] as Group);
+    const date = monthName(month, githubCityCanvas[setup.locale].dates);
+    const from = merged.findIndex((pull) => pull.repo === repo && pull.day.startsWith(month));
     return made(setup, {
       level: 'month',
       rank: 'month',
-      name: monthName(month, githubCityCanvas[setup.locale].dates),
+      name: repos.length > 1 ? `${nameOf(repo, repos)} · ${date}` : date,
       count: own.length,
       buildings: own,
-      spots: spotsOf(inMain.length ? inMain : own),
+      spots: spotsOf(own),
       light: [from, from + own.length],
     });
   });
 }
 
 export function tagsOf(scene: Flown, setup: TagSetup): Tag[] {
-  const repos = grouped(scene.city.done, (one) => one.pull.repo).map(([repo, own]) =>
+  const groups = grouped(scene.city.done, (one) => one.pull.repo);
+  const repos = groups.map(([repo, own]) =>
     made(setup, {
       level: 'repo',
       rank: own.length > 1 ? 'first' : 'quiet',
-      name: repo.slice(repo.lastIndexOf('/') + 1),
+      name: nameOf(repo, groups),
       count: own.length,
       buildings: own,
       spots: wallsOf(own),
     }),
   );
-  const months = monthsOf(scene, setup, repos[0]?.buildings[0]?.pull.repo);
+  const months = monthsOf(scene, setup, groups);
   return [
     ...repos.filter((tag) => tag.rank === 'first').reverse(),
     ...(months.length > 1 ? months : []),

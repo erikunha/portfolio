@@ -20,11 +20,11 @@ const scene = () =>
   ({ city: { done: built, merged: built.map((one) => one.pull) } }) as unknown as Flown;
 
 describe('names over the city', () => {
-  it('names each repository and month with its count in the page language', () => {
+  it('names each repository and its monthly merges in the page language', () => {
     const tags = tagsOf(scene(), { locale: 'pt', press: () => undefined });
     expect(tags.map((tag) => tag.element.getAttribute('aria-label')).sort()).toEqual([
-      'jun: 2 pull requests integrados',
-      'mai: 1 pull request integrado',
+      'portfolio · jun: 1 pull request integrado',
+      'portfolio · mai: 1 pull request integrado',
       'portfolio: 2 pull requests integrados',
       'solo: 1 pull request integrado',
     ]);

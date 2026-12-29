@@ -17,8 +17,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
@@ -322,6 +322,14 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 83. Check which tests read changed files from disk. A source scan can cover a file
     without importing it. Use the [extra checks](../06-ai-development.md#choosing-extra-tests)
     for browser helpers, stylesheets and the lesson index.
+
+84. Move the pointer from a building to its card in several steps. Check that the
+    opened URL matches the repository and number read before the move. A direct
+    click can skip buildings along the way. Exercise slow frames in WebKit. For a
+    canvas gesture, pick a point clear of the moving labels with `freePoint`.
+    Check a second click after a secondary
+    button and a resize while the camera returns home. See the city pointer tests,
+    `CityCanvas.e2e.ts` and `overlay/idle.dom.test.ts`.
 
 ## Pre-push judgement list
 

@@ -39,6 +39,8 @@
   }
 
   .city-canvas-box {
+    pointer-events: auto;
+    text-decoration: none;
     box-sizing: border-box;
     padding: var(--spacing-2) var(--spacing-3);
     border: var(--border-width) solid var(--color-accent);

@@ -23,7 +23,7 @@ const CITY_ROUTES = ['/', '/pt'];
 const CITY_PARTS = [
   '[data-city-copy]',
   '.github-city-total',
-  '.github-city a',
+  '.github-city-copy a',
   '.github-city-months',
 ];
 

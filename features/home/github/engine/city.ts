@@ -1,7 +1,7 @@
 import type { CityPull } from '@/features/home/github/model/city-snapshot';
 import { MS_PER_SECOND } from '@/lib/time/time';
 import { type Lens, lens } from './camera';
-import { type CardParts, type CardWords, type Clash, card } from './card';
+import { type CardParts, type CardShow, type CardWords, type Clash, card } from './card';
 import { framePainter, type Pilot } from './frame';
 import { type Engine, engine, type View } from './gl';
 import { bindRange, type RangeSetup } from './keyboard';
@@ -11,6 +11,8 @@ import { type Pointer, picker } from './pick';
 import { shadesOf } from './shade';
 import { tally } from './tally';
 
+const CARD_REST_MS = 180;
+const CARD_REST_FRAMES = 3;
 const SETTLE_MS = 200;
 const MAX_RATIO = 1.5;
 const MAX_PIXELS = 1_800_000;
@@ -145,6 +147,55 @@ function bindStep(
   }
 }
 
+function readableCard(
+  { root, layer, box }: CityParts,
+  signal: AbortSignal,
+  repaint: () => void,
+  show: CardShow,
+): CardShow {
+  let frame = 0;
+  let previous: PointerEvent | null = null;
+  const cancel = () => {
+    window.cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const release = () => {
+    previous = null;
+    cancel();
+    repaint();
+  };
+  const crossing = (event: PointerEvent) => {
+    const from = previous;
+    previous = event;
+    if (!from || layer.hidden || event.buttons || event.pointerType !== 'mouse') return;
+    const { left, top, width, height } = box.getBoundingClientRect();
+    const distance = (point: PointerEvent) =>
+      Math.hypot(point.clientX - left - width / 2, point.clientY - top - height / 2);
+    cancel();
+    if (distance(event) >= distance(from)) return;
+    const deadline = performance.now() + CARD_REST_MS;
+    let remaining = CARD_REST_FRAMES;
+    const rest = (now: number) => {
+      remaining--;
+      if (remaining > 0 || now < deadline) frame = window.requestAnimationFrame(rest);
+      else {
+        frame = 0;
+        repaint();
+      }
+    };
+    frame = window.requestAnimationFrame(rest);
+  };
+  root.addEventListener('pointermove', crossing, { signal });
+  root.addEventListener('pointerdown', release, { signal });
+  root.addEventListener('pointerleave', release, { signal });
+  box.addEventListener('pointerleave', release, { signal });
+  signal.addEventListener('abort', cancel);
+  return (building, alpha, cam, announce) => {
+    if (cam && !announce && !layer.hidden && (frame || box.matches(':hover'))) return;
+    show(building, alpha, cam, announce);
+  };
+}
+
 function run(parts: CityParts, options: CityOptions, ready: Ready): Run {
   const { canvas, city, view, gpu, signal } = ready;
   const { state, until, locale } = options;
@@ -164,7 +215,7 @@ function run(parts: CityParts, options: CityOptions, ready: Ready): Run {
     stage,
     gpu,
     pick,
-    showCard,
+    showCard: readableCard(parts, signal, flown.repaint, showCard),
     input,
     play,
     count,

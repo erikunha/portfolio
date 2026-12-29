@@ -93,6 +93,7 @@ const nextConfig: NextConfig = {
     agentFeedback: false,
     turbopackMinifyBeforeChunking: false,
     turbopackCjsTreeShaking: true,
+    turbopackChunking: { minChunkSize: 32_000 },
     turbopackCrossModuleConstants: true,
   },
   turbopack: {
