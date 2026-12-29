@@ -50,3 +50,26 @@ describe('VitalsPayload release', () => {
     expect(VitalsPayload.parse({ ...base, release }).release).toBeUndefined();
   });
 });
+
+describe('VitalsPayload metric id', () => {
+  const idOf = async (id: unknown) => {
+    const { VitalsPayload } = await schema();
+    const parsed = VitalsPayload.parse({ ...base, metrics: [{ name: 'CLS', value: 0.1, id }] });
+    return parsed.metrics.map((metric) => metric.id);
+  };
+
+  it('keeps an id of exactly 13 digits', async () => {
+    expect(await idOf('1234567890123')).toEqual(['1234567890123']);
+  });
+
+  it.each([
+    '123456789012',
+    '12345678901234',
+    '123456789012a',
+    'v6-1700000000000-1234567890123',
+    1234567890123,
+    null,
+  ])('drops the id %s and keeps the record', async (id) => {
+    expect(await idOf(id)).toEqual([undefined]);
+  });
+});

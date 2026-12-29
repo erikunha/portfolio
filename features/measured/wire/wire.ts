@@ -5,6 +5,7 @@ import { VITAL_NAME } from '@/features/measured/wire/metrics';
 const CLS_DECIMALS = 10_000;
 
 interface WireBase extends ElementLabel {
+  id?: string;
   value: number;
   nav?: string;
   loadState?: string;
@@ -45,14 +46,17 @@ function optional<K extends string, V>(key: K, value: V | undefined): { [P in K]
 }
 
 export function toWireMetric(metric: MetricWithAttribution): WireMetric | undefined {
-  const nav = optional('nav', metric.navigationType);
+  const base = {
+    id: metric.id.slice(metric.id.lastIndexOf('-') + 1),
+    ...optional('nav', metric.navigationType),
+  };
   switch (metric.name) {
     case VITAL_NAME.lcp: {
       const { attribution } = metric;
       return {
         name: VITAL_NAME.lcp,
         value: Math.round(metric.value),
-        ...nav,
+        ...base,
         ...elementLabel(attribution.target),
         ttfb: Math.round(attribution.timeToFirstByte),
         loadDelay: Math.round(attribution.resourceLoadDelay),
@@ -65,7 +69,7 @@ export function toWireMetric(metric: MetricWithAttribution): WireMetric | undefi
       return {
         name: VITAL_NAME.inp,
         value: Math.round(metric.value),
-        ...nav,
+        ...base,
         ...elementLabel(attribution.interactionTarget),
         ...optional('input', attribution.interactionType),
         loadState: attribution.loadState,
@@ -79,7 +83,7 @@ export function toWireMetric(metric: MetricWithAttribution): WireMetric | undefi
       return {
         name: VITAL_NAME.cls,
         value: Math.round(metric.value * CLS_DECIMALS) / CLS_DECIMALS,
-        ...nav,
+        ...base,
         ...elementLabel(attribution.largestShiftTarget),
         ...optional('loadState', attribution.loadState),
       };
