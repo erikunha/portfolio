@@ -69,8 +69,14 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     if (!drawerOpen || !panel) return;
     settleExitRef.current?.();
     markCurrentPage(panel);
-    panel.showModal();
-    document.documentElement.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    const root = document.documentElement;
+    root.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
+    try {
+      panel.showModal();
+    } catch (error) {
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      throw error;
+    }
     const current = panel.querySelector<HTMLElement>(CURRENT_STOP_SELECTOR);
     (current ?? closeRef.current)?.focus();
     let follower: Follower | undefined;
@@ -83,11 +89,11 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
       }, reportError);
     return () => {
       closed = true;
-      document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
+      root.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
       follower?.stop();
       panel.setAttribute(EXITING_ATTRIBUTE, '');
-      panel.close();
       panel.inert = true;
+      panel.close();
       settleDrawer();
       const done = () => {
         if (settleExitRef.current !== done) return;
