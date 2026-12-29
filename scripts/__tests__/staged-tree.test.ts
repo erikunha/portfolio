@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/staged-tree.ts')).href;
 const file = ' leading space.txt';
 let root: string;
@@ -52,35 +53,36 @@ function run(callback: string) {
   return JSON.parse(output);
 }
 
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'staged-fixture-'));
-  env = hermeticEnv();
-  git('init', '--quiet');
-  git('config', 'user.name', 'Fixture');
-  git('config', 'user.email', 'fixture@example.com');
-  mkdirSync(join(root, 'node_modules'));
-  writeFileSync(join(root, 'node_modules', 'dependency'), 'installed');
-});
+describe('the staged tree', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'staged-fixture-'));
+    env = hermeticEnv();
+    git('init', '--quiet');
+    git('config', 'user.name', 'Fixture');
+    git('config', 'user.email', 'fixture@example.com');
+    mkdirSync(join(root, 'node_modules'));
+    writeFileSync(join(root, 'node_modules', 'dependency'), 'installed');
+  });
 
-afterEach(() => rmSync(root, { recursive: true }));
+  afterEach(() => rmSync(root, { recursive: true }));
 
-it('reads the alternate index and isolates Git writes from both source indexes', () => {
-  stage('committed');
-  git('commit', '--quiet', '-m', 'base');
-  const head = git('rev-parse', 'HEAD');
-  stage('default index');
-  const defaultEnv = env;
-  env = {
-    ...env,
-    GIT_DIR: join(root, '.git'),
-    GIT_WORK_TREE: root,
-    GIT_INDEX_FILE: join(root, 'alternate'),
-  };
-  stage('alternate index');
-  writeFileSync(join(root, file), 'unstaged');
+  it('reads the alternate index and isolates Git writes from both source indexes', () => {
+    stage('committed');
+    git('commit', '--quiet', '-m', 'base');
+    const head = git('rev-parse', 'HEAD');
+    stage('default index');
+    const defaultEnv = env;
+    env = {
+      ...env,
+      GIT_DIR: join(root, '.git'),
+      GIT_WORK_TREE: root,
+      GIT_INDEX_FILE: join(root, 'alternate'),
+    };
+    stage('alternate index');
+    writeFileSync(join(root, file), 'unstaged');
 
-  expect(
-    run(`
+    expect(
+      run(`
     const content = readFileSync(join(cwd, file), 'utf8');
     const head = git(cwd, env, 'rev-parse', 'HEAD');
     const tracked = execFileSync('git', ['ls-files', '-z'], { cwd, env, encoding: 'utf8' });
@@ -91,50 +93,51 @@ it('reads the alternate index and isolates Git writes from both source indexes',
     return { content, head, tracked, dependency, nodeEnv: env.NODE_ENV,
       index: git(cwd, env, 'show', ':' + file), gitVars };
   `),
-  ).toEqual({
-    result: {
-      content: 'alternate index',
-      head,
-      tracked: `${file}\0`,
-      dependency: 'installed',
-      nodeEnv: 'test',
-      index: 'local change',
-      gitVars: [],
-    },
-    cleaned: true,
+    ).toEqual({
+      result: {
+        content: 'alternate index',
+        head,
+        tracked: `${file}\0`,
+        dependency: 'installed',
+        nodeEnv: 'test',
+        index: 'local change',
+        gitVars: [],
+      },
+      cleaned: true,
+    });
+    expect(git('show', `:${file}`)).toBe('alternate index');
+    env = defaultEnv;
+    expect(git('show', `:${file}`)).toBe('default index');
+    expect(readFileSync(join(root, file), 'utf8')).toBe('unstaged');
+    expect(existsSync(join(root, 'node_modules', 'dependency'))).toBe(true);
   });
-  expect(git('show', `:${file}`)).toBe('alternate index');
-  env = defaultEnv;
-  expect(git('show', `:${file}`)).toBe('default index');
-  expect(readFileSync(join(root, file), 'utf8')).toBe('unstaged');
-  expect(existsSync(join(root, 'node_modules', 'dependency'))).toBe(true);
-});
 
-it('exposes staged files in an unborn repository with no commit', () => {
-  stage('first');
-  expect(
-    run(`
+  it('exposes staged files in an unborn repository with no commit', () => {
+    stage('first');
+    expect(
+      run(`
     return { content: readFileSync(join(cwd, file), 'utf8'), refs: git(cwd, env, 'log', '--all', '--oneline') };
   `),
-  ).toEqual({ result: { content: 'first', refs: '' }, cleaned: true });
-});
+    ).toEqual({ result: { content: 'first', refs: '' }, cleaned: true });
+  });
 
-it('removes the temporary repository and propagates a callback failure', () => {
-  stage('first');
-  expect(run("throw new Error('test failed')")).toEqual({ error: 'test failed', cleaned: true });
-});
+  it('removes the temporary repository and propagates a callback failure', () => {
+    stage('first');
+    expect(run("throw new Error('test failed')")).toEqual({ error: 'test failed', cleaned: true });
+  });
 
-it.each([
-  [
-    'index',
-    "writeFileSync(join(source, file), 'new'); git(source, process.env, 'add', '--', file)",
-  ],
-  ['HEAD', "git(source, process.env, 'commit', '--quiet', '--allow-empty', '-m', 'new')"],
-])('rejects a result when the source %s changes during the callback', (_, change) => {
-  stage('first');
-  git('commit', '--quiet', '-m', 'base');
-  expect(run(`${change}; return 'stale'`)).toEqual({
-    error: expect.stringMatching(/HEAD or staged tree changed/),
-    cleaned: true,
+  it.each([
+    [
+      'index',
+      "writeFileSync(join(source, file), 'new'); git(source, process.env, 'add', '--', file)",
+    ],
+    ['HEAD', "git(source, process.env, 'commit', '--quiet', '--allow-empty', '-m', 'new')"],
+  ])('rejects a result when the source %s changes during the callback', (_, change) => {
+    stage('first');
+    git('commit', '--quiet', '-m', 'base');
+    expect(run(`${change}; return 'stale'`)).toEqual({
+      error: expect.stringMatching(/HEAD or staged tree changed/),
+      cleaned: true,
+    });
   });
 });

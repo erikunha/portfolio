@@ -20,7 +20,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74 |
 
 ## Rules
 
@@ -277,6 +277,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 73. Resolve the test selector inside the staged snapshot. An absolute path into the working
     copy can hide an error in the staged selector. The divergent entry points in
     `__tests__/meta/pre-commit-hook.test.ts` check which version runs.
+
+74. Check the readers of contributor files. A test can execute a guide as a shell script or scan
+    a new test for subprocesses without importing it. Use the [examples](../06-ai-development.md#choosing-extra-tests)
+    to find these checks when the Git hook lists no direct consumer.
 
 ## Pre-push judgement list
 
