@@ -262,7 +262,16 @@ export function renderIndex(archives: readonly ArchiveFile[], adrs: readonly Adr
     .concat(LINE_BREAK);
 }
 
-function adrProblems(adr: AdrRecord, archives: readonly ArchiveFile[]): string[] {
+function anchorsByMonth(archives: readonly ArchiveFile[]): Map<string, ReadonlySet<string>> {
+  return new Map(
+    archives.map(({ month, markdown }) => [
+      month,
+      new Set(parseDecisions(markdown).map((entry) => entry.anchor)),
+    ]),
+  );
+}
+
+function adrProblems(adr: AdrRecord, anchors: ReadonlyMap<string, ReadonlySet<string>>): string[] {
   const where = adrPath(adr);
   const found: string[] = [];
   const missing = REQUIRED_SECTIONS.filter((name) => !adr.sections.includes(name));
@@ -275,9 +284,7 @@ function adrProblems(adr: AdrRecord, archives: readonly ArchiveFile[]): string[]
     found.push(`${where}: ${adr.bytes} bytes, over the ${MAX_ADR_BYTES} byte record limit`);
   }
   for (const link of adr.log) {
-    const archive = archives.find((candidate) => candidate.month === link.month);
-    const anchors = archive === undefined ? [] : parseDecisions(archive.markdown);
-    if (!anchors.some((entry) => entry.anchor === link.anchor)) {
+    if (!anchors.get(link.month)?.has(link.anchor)) {
       found.push(`${where}: log link ${link.month}.md#${link.anchor} names no archive entry`);
     }
   }
@@ -351,10 +358,11 @@ export function findProblems(
   current: IndexFiles | undefined,
 ): string[] {
   const expected = renderFiles(archives, adrs);
+  const anchors = anchorsByMonth(archives);
   const found = [
     ...archives.flatMap(archiveProblems),
     ...duplicateProblems(entriesOf(archives)),
-    ...adrs.flatMap((adr) => adrProblems(adr, archives)),
+    ...adrs.flatMap((adr) => adrProblems(adr, anchors)),
   ];
   const bytes = Buffer.byteLength(expected.index);
   if (bytes > MAX_INDEX_BYTES) {
