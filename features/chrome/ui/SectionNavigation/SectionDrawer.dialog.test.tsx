@@ -112,18 +112,17 @@ describe('the section drawer as a modal dialog', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('closes when the dialog itself is clicked, which is where a backdrop click lands', async () => {
+  it('stays open when an empty part of it is clicked, since the menu covers the whole screen', async () => {
     const user = setupUser();
     render(<Page />);
-    const trigger = await open(user);
+    await open(user);
     await user.click(
       screen.getByRole('button', { name: NAVIGATION[LOCALE].copy.closeDrawer })
         .parentElement as HTMLElement,
     );
     expect(panel().open, 'a click inside the panel keeps it open').toBe(true);
     await user.click(panel());
-    expect(panel().open).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    expect(panel().open).toBe(true);
   });
 
   it('follows a native close, such as a second Escape the platform will not let a page cancel', async () => {

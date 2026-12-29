@@ -84,26 +84,21 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     return () => {
       closed = true;
       document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
-      const leaving = follower?.leave();
       follower?.stop();
-      panel.close();
-      if (!leaving) {
-        settleDrawer();
-        return;
-      }
       panel.setAttribute(EXITING_ATTRIBUTE, '');
+      panel.close();
       panel.inert = true;
-      panel.show();
       settleDrawer();
       const done = () => {
         if (settleExitRef.current !== done) return;
         settleExitRef.current = null;
         panel.removeAttribute(EXITING_ATTRIBUTE);
         panel.inert = false;
-        panel.close();
       };
       settleExitRef.current = done;
-      leaving.then(done, done);
+      const fading = panel.getAnimations?.() ?? [];
+      if (fading.length === 0) done();
+      else Promise.all(fading.map(({ finished }) => finished)).then(done, done);
     };
   }, [panelRef, closeRef, drawerOpen, settleDrawer, viewSource]);
 
@@ -250,7 +245,6 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
   const onPanelClick = (event: MouseEvent<HTMLDialogElement>) => {
     const link = (event.target as Element).closest<HTMLElement>(SECTION_LINK);
     if (link?.dataset.sec) jump(event, link.dataset.sec as SectionId);
-    else if (event.target === event.currentTarget) closeDrawer(true);
   };
 
   return (

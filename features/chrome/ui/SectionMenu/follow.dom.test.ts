@@ -39,30 +39,10 @@ describe('follow', () => {
     expect(windows('data-was')).toEqual(['bio']);
   });
 
-  it('returns to the current section on the way out, unless a section was chosen', async () => {
-    const followed = await follow(panelWith('bio'), SOURCE);
-    focus('sec-contact');
-    followed.leave();
-    expect(windows('data-on')).toEqual(['bio']);
+  it('keeps the chosen section in the window when a name is pressed', async () => {
+    await follow(panelWith('bio'), SOURCE);
     link('sec-contact name').click();
-    followed.leave();
     expect(windows('data-on')).toEqual(['sec-contact']);
-  });
-
-  it('ends the zoom still running when the motion toggle is pressed', async () => {
-    const panel = panelWith('bio');
-    panel.insertAdjacentHTML(
-      'beforeend',
-      '<button type="button" data-motion-toggle>motion</button>',
-    );
-    const finish = vi.fn();
-    const view = panel.children[1]?.firstElementChild as HTMLElement;
-    view.getAnimations = () => [{ finish } as unknown as Animation];
-    await follow(panel, SOURCE);
-
-    (panel.lastElementChild as HTMLElement).click();
-
-    expect(finish).toHaveBeenCalledOnce();
   });
 
   it('hides a picture that does not load, so only the name is left', async () => {

@@ -36,7 +36,6 @@ const RUNTIME_SET = new Set([
   '--mx-knob-angle',
   '--posf',
   '--type-chars',
-  '--wm-share',
   '--wm-slide',
   '--wm-travel',
 ]);
