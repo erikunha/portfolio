@@ -91,6 +91,13 @@ describe('detect-changes on paths no selector matches', {
     'brand-new-folder/file.ts',
     'brand-new.config.ts',
     'docs/diagram.tsx',
+    'docs/diagram.svg',
+    'docs/figures/nested/diagram.svg',
+    'docs/figures/diagram.ts',
+    'docs/figures/Diagram.svg',
+    'docs/figures/diagram_name.svg',
+    'docs/figures/diagram--name.svg',
+    'docs/figures/diagram.svg.ts',
     '.claude/hooks/run.sh',
     '__tests__/fixtures/payload.bin',
     '.github/actions/new-action/action.yml',
@@ -121,6 +128,7 @@ describe('detect-changes on paths no selector matches', {
 
   it.for([
     'docs/adr/note.md',
+    'docs/figures/ask-budget.svg',
     '__tests__/meta/rule.test.ts',
     '__tests__/fixtures/prompt.txt',
     '__tests__/meta/folders.json',

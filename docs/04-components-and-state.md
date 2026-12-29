@@ -37,7 +37,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
-| Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `GuitarSection` (with the DAW mixer), `HottestTakesSection`, then `Footer`; the section ids and labels come from `content/section-registry.ts` |
+| Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GithubSection`, `GitLogSection` (Career), `GuitarSection` (with the DAW mixer), `HottestTakesSection`, then `Footer`; the section ids and labels come from `content/section-registry.ts` |
 | Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
@@ -49,42 +49,21 @@ The hierarchy reads in three parts: the shell chain, the chrome and the global m
 
 The shell chain:
 
-```mermaid
-flowchart LR
-    page["page frame"] --> site["SiteShell (RSC)"] --> app["AppShell.client"]
-    app --> main["PageMain (RSC)"] --> hero["Hero (RSC)"]
-    app --> footer["Footer (RSC)"]
-```
+![SiteShell renders AppShell. Home sections and the footer have separate error boundaries.](./figures/frame.svg)
 
 - Page frames: `SiteHome`, `ReadingShell`, `LinksPage`, the design-system layout, `NotFoundPage`, `RouteErrorPage`.
 - `PageMain` renders `main#main-content`; the Hero sits inside an `ErrorBoundary` and owns its section. `HeroIdentity` holds the shared desktop and mobile identity, actions and `HeroStats` props; the boot and system-failure islands read typed hero-client copy.
 
 The chrome and the global motion:
 
-```mermaid
-flowchart LR
-    app["AppShell.client"] --> nav["SectionNavigationProvider"]
-    nav --> drawer["SectionNavigation"]
-    nav --> meter["PositionMeter"]
-    nav --> chrome["chrome"]
-    app --> offline["OfflineNotice"]
-    root["RootShell (RSC)"] --> gm["GlobalMotion"]
-    root --> vitals["VitalsReporter"]
-```
+![AppShell provides navigation to its children. RootShell mounts motion effects and vitals reporting.](./figures/navigation.svg)
 
 - The chrome is `CRTOverlay` (6 layers), `DesktopTopbar`, `StatusBar`, `MobileTitleBar`, `Dock`, `ToTopButton` and `OfflineNotice`.
 - `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. `VitalsReporter` is mounted beside it and renders nothing.
 
 The sections inside the error boundary:
 
-```mermaid
-flowchart LR
-    eb["ErrorBoundary"] --> sec["terminal section (RSC)"] --> mod["Module (RSC)"]
-    sec --> ds["design-system primitives"]
-    sec -.->|some host| isl["client islands"]
-    eb --> career["Career (GitLogSection)"]
-    eb --> about["About (RSC)"]
-```
+![Each section has an error boundary. Terminal sections use Module and can host client islands.](./figures/boundary.svg)
 
 - `Module` wraps a section with its CSS typing header.
 - Primitives: `Badge`, `Button`, `CmdLine`, `NavItem`, `Panel`, `StatTile`, `TerminalPanel`, `WindowChrome`, `KbdKey`, `BrandIcon`, `Field`.
@@ -193,13 +172,10 @@ The state model has four mechanisms:
 1. **React contexts.** `SectionNavigationProvider` (`useSectionNavigation`) holds stable actions, copy and chrome. The current section, drawer and motion live in a store read with `useSyncExternalStore`. Consumers: `SectionDrawer`, `DesktopTopbar`, `Dock`, `MenuTrigger`, `LanguageSwitch`, `ToTopButton`.
 2. **DOM as motion state.** `lib/motion/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
 
-```mermaid
-flowchart LR
-    writers["MOTION switches"] --> motion["lib/motion/motion.ts"] --> subs["motion subscribers"]
-```
+![The motion switches update the store and notify subscribers. The typed answer reads the setting on each frame.](./figures/motion.svg)
 
    - Writers: the `DesktopTopbar` MOTION toggle (xl tier) and the `SectionNavigation` drawer row (every width).
-   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, the CRT frame governor, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`, `TaglineTyper` and the `InteractiveShell` placeholder (`AnimatedPlaceholder`). The typed shell answer reads the switch on every frame.
+   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, the CRT frame governor, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`, `TaglineTyper`, `CityCanvas`, `WaterCanvasLazy` and the `InteractiveShell` placeholder (`AnimatedPlaceholder`). The typed shell answer reads the switch on every frame.
 3. **Window CustomEvent bus** (`lib/dom/events.ts`, with `motionchange` in `lib/motion/motion-change.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 

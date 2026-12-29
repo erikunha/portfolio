@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="742" viewBox="0 0 960 742" role="img" aria-labelledby="title desc">
+  <title id="title">What runs at each handoff</title>
+  <desc id="desc">Project files guide the work. Local hooks check commits and pushes. A pull request to main starts CI and the required AI Eval check. Review runs on request.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="742" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DEVELOPMENT / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">What runs at each handoff</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="120" width="896" height="122" fill="#102219" stroke="none"/>
+    <text x="52" y="148" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">PROJECT CONTEXT</text>
+    <text x="52" y="179" font-size="18" fill="#e6ffe6" text-anchor="start">CLAUDE.md imports AGENTS.md</text>
+    <text x="52" y="211" font-size="18" fill="#e6ffe6" text-anchor="start">.claude/rules/*.md</text>
+    <text x="440" y="179" font-size="18" fill="#e6ffe6" text-anchor="start">STANDARDS.md, ARCHITECTURE.md, DECISIONS.md</text>
+    <text x="440" y="211" font-size="18" fill="#e6ffe6" text-anchor="start">.agents/skills/* for matching CI reviews</text>
+    <path d="M80 242 V289" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="99" y="272" font-size="16" fill="#a6bdad" text-anchor="start">Guides the work</text>
+    <text x="115" y="309" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">pre-commit</text>
+    <text x="310" y="309" font-size="18" fill="#e6ffe6" text-anchor="start">verify:staged</text>
+    <path d="M80 318 V342" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="115" y="363" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">commit-msg</text>
+    <text x="310" y="363" font-size="18" fill="#e6ffe6" text-anchor="start">commitlint</text>
+    <path d="M80 372 V396" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="115" y="417" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">pre-push</text>
+    <text x="310" y="417" font-size="18" fill="#e6ffe6" text-anchor="start">Block pushes to main. Check branch name and whitespace.</text>
+    <path d="M80 426 V450" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="115" y="471" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">Pull request</text>
+    <path d="M80 479 L80 676" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M80 530 H145" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="165" y="530" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">ci.yml</text>
+    <text x="165" y="557" font-size="16" fill="#a6bdad" text-anchor="start">Static checks, tests, build, secret scan and eligible browser jobs</text>
+    <path d="M80 603 H145" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="165" y="603" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">ai-eval.yml</text>
+    <text x="165" y="630" font-size="16" fill="#a6bdad" text-anchor="start">Required for main. The ai-eval label can trigger a paid run.</text>
+    <path d="M80 676 H145" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="165" y="676" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">claude-review.yml</text>
+    <text x="165" y="703" font-size="16" fill="#a6bdad" text-anchor="start">Optional review on an authorized /claude-review comment</text>
+  </g>
+</svg>

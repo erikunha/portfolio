@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="401" viewBox="0 0 960 401" role="img" aria-labelledby="title desc">
+  <title id="title">The design system index has two parts</title>
+  <desc id="desc">The index renders OnThisPage and DesignSystemOpinion. The opinion component imports its take and configuration from content/hottest-takes.ts.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="401" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 07</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The design system index has two parts</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="142" width="336" height="100" fill="#102219" stroke="none"/>
+    <text x="200" y="181" font-size="19" fill="#00ff41" text-anchor="middle" font-weight="bold">design-system/page.mdx</text>
+    <text x="200" y="211" font-size="16" fill="#a6bdad" text-anchor="middle">Index</text>
+    <path d="M368 192 L408 192" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M408 150 L408 245" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M408 150 H454" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="478" y="156" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">OnThisPage</text>
+    <text x="478" y="183" font-size="16" fill="#a6bdad" text-anchor="start">Links to Sections and Principles</text>
+    <path d="M408 245 H454" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="478" y="251" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">DesignSystemOpinion</text>
+    <text x="478" y="278" font-size="16" fill="#a6bdad" text-anchor="start">Renders the design system take</text>
+    <path d="M478 292 V332" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="501" y="321" font-size="16" fill="#a6bdad" text-anchor="start">Imports the take and its configuration</text>
+    <text x="478" y="367" font-size="19" fill="#00ff41" text-anchor="start" font-weight="bold">content/hottest-takes.ts</text>
+  </g>
+</svg>

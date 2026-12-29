@@ -21,13 +21,7 @@ Stored messages stay queued when delivery fails.
 
 ## Architectural layers
 
-```mermaid
-flowchart LR
-    edge["Edge<br/>next.config.ts"] --> pres["Presentation<br/>features · components · design-system"]
-    pres --> content["Content<br/>content/*.ts · Zod schemas"]
-    pres -->|"/api/* fetch"| bff["BFF<br/>app/api · features/*/server · lib"]
-    bff --> ext[("External services")]
-```
+![The edge sets headers. Page components read typed content and reach server services through the API.](./figures/system.svg)
 
 | Layer | What lives there |
 | --- | --- |
@@ -51,15 +45,7 @@ The repository map is in [README.md](./README.md) and the verified directory tre
 
 The rendering chain:
 
-```mermaid
-flowchart LR
-    home["SiteHome (RSC)"] --> site["SiteShell (RSC)"] --> app["AppShell.client"]
-    app --> main["PageMain (RSC)"] --> sections["Feature sections (RSC)"]
-    app --> footer["Footer (RSC)"]
-    sections --> content["content/*"]
-    sections --> ds["design-system/*"]
-    sections -.->|hosts| islands["client islands"]
-```
+![SiteHome passes PageMain and Footer through SiteShell to AppShell. Sections host the interactive islands.](./figures/home.svg)
 
 - Most sections render inside the `components/Module` RSC wrapper.
 - The main client islands are `InteractiveShell`, `CityCanvasLazy`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
@@ -71,48 +57,17 @@ The API paths, one flow per diagram.
 
 Ask: the shell island and MCP agents reach the same in-process pipeline.
 
-```mermaid
-flowchart LR
-    shell["InteractiveShell"] -->|HTTP| ask["app/api/ask"]
-    mcp["app/api/mcp"] --> tools["lib/agent/mcp-tools"]
-    mcp -->|passes askOnce| once["features/ask/server/ask-once"]
-    tools -->|calls| once
-    ask --> start["features/ask/server/stream startAsk"]
-    once --> start
-    start --> pre["features/ask/server/preflight"] --> rl["lib/rate-limit"]
-    start --> gw["AI Gateway"]
-    rl --> redis[("Upstash")]
-```
+![The shell and MCP tool share startAsk, which checks requests before calling the AI Gateway.](./figures/ask.svg)
 
 Contact: the route saves, sends and queues on failure; the cron retries the queue.
 
-```mermaid
-flowchart LR
-    form["ContactForm"] -->|HTTP| contact["app/api/contact"] --> submit["features/contact/server/submit"]
-    cronretry["app/api/contact-retry"] --> retry["features/contact/server/retry"]
-    submit --> outbox["features/contact/server/outbox"] --> redis[("Upstash")]
-    retry --> outbox
-    submit --> delivery["features/contact/server/delivery"]
-    retry --> delivery
-    delivery --> mail["lib/mail sendMail"] --> resend["Resend"]
-```
+![Submission and retries share a Redis outbox and send email through Resend.](./figures/contact.svg)
 
 Every scheduled route and the on-demand `measured-revalidate` use the same auth check.
 After retrying messages and recording the run, `contact-retry` checks the city snapshot if time permits.
 The check reads Redis directly and uses the same mail sender as the PageSpeed alert and the error digest.
 
-```mermaid
-flowchart LR
-    cronretry["app/api/contact-retry"] --> auth["lib/server/cron-auth requireCron"]
-    psi["app/api/psi-refresh"] --> auth
-    digest["app/api/error-digest"] --> auth
-    measured["app/api/measured-revalidate"] --> auth
-    cronretry --> freshness["city-freshness · reportStaleCity"]
-    freshness --> redis[("Upstash · city:snapshot")]
-    freshness -->|stale or invalid snapshot| mail
-    psi --> mail["lib/mail sendMail"] --> resend["Resend"]
-    digest --> mail
-```
+![Four routes require cron authorization. Three can send alerts, including a warning about stale city data.](./figures/cron.svg)
 
 The main dependency direction is `app → {features, components} → {content, design-system}` and `app/api → {features/*/server, lib}`.
 
@@ -159,28 +114,9 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 
 ## Routing tree
 
-Three views make up the routing tree.
+Both root layouts render the shared shell. The English group carries the home, reading, links and error routes.
 
-The shared shell renders both root layouts; the English group carries the home, reading, links and error routes:
-
-```mermaid
-flowchart TD
-    shell["app/_composition/RootShell.tsx (RSC)<br/>fonts · JSON-LD · motion bootstrap · analytics"]
-    layout["app/(en)/layout.tsx · html lang en-US"]
-    layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
-    shell --> layout
-    shell --> layoutPt
-    layout --> home["/ -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
-    layoutPt --> homePt["/pt -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
-    layout --> cv["/cv -> app/(en)/cv/page.tsx"]
-    layout --> summary["/summary -> app/(en)/summary/page.tsx"]
-    layout --> privacy["/privacy -> app/(en)/privacy/page.tsx"]
-    layout --> linksEn["/links/en -> localized RSC + cached YouTube feed"]
-    layout --> errors["error.tsx -> route error recovery"]
-    layout --> nf["unmatched address (404) -> app/(en)/[...missing]/not-found.tsx"]
-    app["app/sitemap.ts"] --> sm["/sitemap.xml"]
-    globalError["global-error.tsx -> replaces the root layout on root failure"]
-```
+![The English and Portuguese layouts share RootShell. Both home pages use SiteHome.](./figures/routes.svg)
 
 The design-system layout hangs off the English group. Its routes:
 
@@ -197,44 +133,15 @@ The design-system layout hangs off the English group. Its routes:
 
 `_components/ds-nav.ts` holds the page tree, the pager and the sitemap entries. The index page composes two parts:
 
-```mermaid
-flowchart LR
-    page["design-system/page.mdx (index)"] --> toc["OnThisPage"]
-    page --> opinion["DesignSystemOpinion"] --> takes["content/hottest-takes.ts"]
-```
+![The design system index renders OnThisPage and an opinion drawn from the hottest takes.](./figures/design-system.svg)
 
 The pt-BR group mirrors the English one.
 
-```mermaid
-flowchart TD
-    layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
-    layoutPt --> ptReading["/pt/cv · /pt/summary · /pt/privacy -> app/(pt)/pt/"]
-    layoutPt --> linksPt["/links -> localized RSC + cached YouTube feed"]
-    layoutPt --> errorsPt["error.tsx -> route error recovery"]
-    layoutPt --> nfPt["unmatched /pt address (404) -> app/(pt)/pt/[...missing]/not-found.tsx"]
-```
+![The Portuguese layout serves the home and reading pages under /pt, plus the links page at /links.](./figures/pt.svg)
 
 API handlers in `app/api/**` sit outside both route groups.
 
-```mermaid
-flowchart LR
-    subgraph api["API handlers"]
-    api1["POST /api/ask (streaming)"]
-    api2["POST /api/contact (defineHandler)"]
-    api3["GET /api/healthz"]
-    api14["GET /api/city/[version]"]
-    api13["GET /api/status (PSI freshness, job runs, contact give-ups)"]
-    api4["GET /api/psi-refresh (cron)"]
-    api5["POST /api/csp-report"]
-    api6["GET /api/erik.json"]
-    api7["GET /api/lighthouse"]
-    api8["POST /api/log · POST /api/log/forget · POST /api/vitals"]
-    api9["GET · POST /api/mcp (stateless handler; POST body limit 4096 bytes)"]
-    api10["GET /api/contact-retry (cron, twice a day)"]
-    api11["GET /api/error-digest (cron, daily)"]
-    api12["POST /api/measured-revalidate (CRON_SECRET bearer, on demand)"]
-    end
-```
+![The API groups reads, writes and scheduled jobs by HTTP method, including the MCP handler and its body limit.](./figures/endpoints.svg)
 
 The user-facing routes are `/`, `/summary`, `/cv`, `/privacy`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv`, `/pt/summary` and `/pt/privacy`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
 `app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `lib/discovery/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt`, `og.png` and `og-pt.png` are static files in `public/`.
@@ -269,10 +176,7 @@ Every page renders through `SiteShell` (composed in `app/_composition` and wrapp
 
 `cacheComponents: true` turns on Partial Prerendering. In this codebase the pages prerender whole:
 
-```mermaid
-flowchart LR
-    build["Build or revalidation:<br/>prerender the shell and run the use cache reads"] --> cdn["CDN serves one finished HTML document"] --> hydrate["Browser hydrates the chrome and the islands"]
-```
+![The server builds the page, the CDN serves HTML and the browser hydrates interactive components.](./figures/render.svg)
 
 1. `next.config.ts` `headers()` puts the CSP, the report-only probe and `Reporting-Endpoints` on every response as static headers.
 2. The prerendered shell holds the `AppShell` chrome, the Hero (outside Suspense) and the above-the-fold sections.
@@ -329,88 +233,23 @@ It returns immutable JSON for a match and 404 for an unknown version.
 
 Transport is **plain `fetch` reading a raw `ReadableStream` of `text/plain`** - not SSE, and the AI SDK runs server-side only.
 
-The sequence runs in four parts, with the same participants throughout.
+The route checks the request, reserves the budget, streams the answer and settles the charge.
 
 First the preflight chain - everything that has to pass before the model is called:
 
-```mermaid
-sequenceDiagram
-    participant U as InteractiveShell
-    participant R as /api/ask
-    participant RL as Rate limit
-
-    U->>R: POST /api/ask { question, conversationId }
-    R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
-    R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
-    R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
-    R->>RL: getAskLimit().limit(ipHash)  (8/h and 20/UTC day, per-instance fallback on outage, 429 + Retry-After)
-    R->>R: content type must be application/json (415)
-    R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
-    R->>R: parse + validate (question, locale, conversationId - trim, model sees <=500 chars)
-    R->>R: isInjectionAttempt reject (400)
-```
+![The ask route checks availability, origin, rate limits and the request body before starting a model call.](./figures/ask-entry.svg)
 
 Then the dedup check, the budget reservation and the sentinel:
 
-```mermaid
-sequenceDiagram
-    participant U as InteractiveShell
-    participant R as /api/ask
-    participant D as dedup
-    participant B as budget
-    participant H as History
-
-    R->>H: readHistory(conversationId), in parallel, 500ms
-    R->>D: checkIdenticalQuestion (60s dedup, 429)
-    R->>B: reserveBudget(512), counting a full history window
-    Note over R,B: 503 when a cap is spent or the store is down, and the dedup lock is released
-    H-->>R: last 6 usable turns within 2,500 tokens, or none
-    R->>R: screenHistory over the earlier turns and the new question<br/>(send, drop the history, or 400 refunded)
-    R->>R: mint 128-bit sentinel, wrap every visitor message as data-only
-```
+![History loads alongside duplicate and budget checks. Screening can keep history, drop it or reject the question.](./figures/ask-budget.svg)
 
 Then the model call and the streaming loop, with the egress guard on every delta:
 
-```mermaid
-sequenceDiagram
-    participant U as InteractiveShell
-    participant R as /api/ask
-    participant G as Output guard
-    participant AI as AI Gateway
-
-    R->>AI: streamText(ASK_MODEL, cached system instructions, earlier turns, new question)
-    loop each delta (raced vs 12s stall limit)
-        AI-->>R: text chunk
-        R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
-        alt leak/runaway
-            G-->>R: abort -> append STREAM_ERR_SENTINEL
-        else clean
-            R-->>U: enqueue chunk
-        end
-    end
-    alt provider failure, watchdog, interrupted finish or 30s deadline
-        R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
-    else finishReason content-filter (model refusal)
-        R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
-    else finishReason length (output cap)
-        R-->>U: append the truncation notice
-    end
-```
+![The guard checks each chunk before release. A refusal, interruption or length limit changes how the stream ends.](./figures/ask-stream.svg)
 
 And finally the client-side rendering and the server-side settlement:
 
-```mermaid
-sequenceDiagram
-    participant U as InteractiveShell
-    participant R as /api/ask
-    participant KV as Upstash Redis
-
-    U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
-    R->>KV: before close: a completed turn of a conversation is logged and joins ask:turns:{id}, lock released (750ms)
-    R->>KV: after(): settleReservation refunds the unused part
-    R->>KV: after(): Layer-2 audit, ask-log write unless written before close, ask:conv:{id} index, guard counters
-    U->>U: publishTurn() writes into history the answer,<br/>or the line that says why it ended
-```
+![The shell renders once per frame at most. The server waits up to 750 ms for a turn write before closing.](./figures/ask-close.svg)
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
@@ -425,90 +264,32 @@ A defect while React renders the shell is not one of these endings: the error bo
 When the newest question limit ends, the shell says so once through its status region. A wait that ended while the shell was hidden is not announced.
 
 **Server timeouts.** 30s whole-request `AbortSignal`, 12s stall limit, 1s usage-resolve.
-A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
+Closing the tab or navigating away during an answer aborts the upstream call. The server still settles usage and logs the `aborted` status in `after()`.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
-If usage cannot be resolved, the spend budget keeps the reservation.
-Two cases differ: an upstream failure with no output and no usage gives it all back, and an answer that ends before the first token keeps only the input share.
+When the provider reports usage, the server charges that amount.
+If the provider fails before any output and its usage promise rejects, the server refunds the full reservation.
+Without reported usage, other upstream failures and guard aborts cost the full reservation.
+For a server stop or an empty answer, the charge covers reserved input and estimated output, capped at the output limit.
+Other answers with unknown usage keep the full reservation.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
 The rate limiters and dedup fail open, except the contact and ask limiters: when the shared one throws or times out, each server instance enforces the same limit in memory. That bounds abuse during an outage and is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
 
 ## End-to-end data flow #3 - `/api/contact` (the write path via `defineHandler`)
 
-The sequence runs in three parts, with the same participants throughout.
+The contact route checks the request, attempts delivery and queues messages that need another attempt.
 
 First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema, the honeypot and the message id - all before any work is done:
 
-```mermaid
-sequenceDiagram
-    participant F as ContactForm
-    participant H as defineHandler
-
-    F->>H: POST /api/contact { name, email, message, hp_check }
-    H->>H: isForeignRequest (403 forbidden_origin)
-    H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt<br/>after 500 ms without the shared one
-    H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
-    H->>H: content type must be application/json (415)
-    H->>H: readBoundedBody (16 KiB, 413 payload_too_large)<br/>400 invalid_body when the body is not in after 5s
-    H->>H: JSON.parse (400 invalid_json)
-    H->>H: ContactSchema.safeParse (400 validation_failed)
-    H->>H: honeypot hp_check filled? (400 rejected)
-    H->>H: contactMessageId(name, email, message)<br/>keyed digest, the same message gets the same id
-```
+![The contact handler checks origin and rate limits before reading the message, then validates it and assigns an ID.](./figures/contact-entry.svg)
 
 Then the durability-first write and the delivery attempt:
 
-```mermaid
-sequenceDiagram
-    participant F as ContactForm
-    participant H as defineHandler
-    participant KV as Upstash Redis
-    participant RS as Resend
-
-    H->>KV: write contact:msg:id (durability-first, 2s deadline)<br/>a second send of the same message overwrites the record
-    alt no time left to send
-        H->>H: queue the message (next diagram)
-    else write not confirmed and 20 such sends spent in this instance
-        H-->>F: 502 storage_unavailable
-    else write confirmed, or one more such send allowed
-        H->>RS: send with Idempotency-Key contact:id<br/>10s, or what the 18s budget leaves
-        alt Resend accepts
-            H->>KV: drop a pending entry and a give-up mark (1s, best effort)
-            H-->>F: 200 { ok: true, requestId: id }
-        else error, timeout or missing key
-            H->>H: queue the message (next diagram)
-        end
-    end
-```
+![A successful send returns 200. A failed send leads to the queue. Exhausting the allowance for unconfirmed writes returns 502.](./figures/contact-send.svg)
 
 And the other branch of the delivery attempt - the send did not succeed, so the message goes to the outbox, whether or not the write was confirmed:
 
-```mermaid
-sequenceDiagram
-    participant F as ContactForm
-    participant H as defineHandler
-    participant KV as Upstash Redis
-
-    Note over H,KV: all queue steps share a 3s deadline
-    H->>KV: admit the id, scored by this arrival, failed sends = 0<br/>refused when the record is not stored
-    opt that write threw
-        H->>KV: renew the entry, only if it is already pending
-    end
-    alt admitted or renewed
-        H-->>F: 202 { ok: false, requestId: id, error: { code: queued, message } }
-        F->>F: show saved, send not confirmed + LinkedIn link
-    else both writes threw, or the deadline passed
-        H-->>F: 502
-    else outbox full or id confirmed not pending
-        H->>KV: discard the record unless pending or given up
-        alt id now pending
-            H-->>F: 202 queued
-        else discarded or cleanup failed
-            H-->>F: 502
-        end
-    end
-    Note over F,H: the 502 is delivery_unavailable after a confirmed write,<br/>storage_unavailable otherwise
-```
+![A confirmed pending message returns 202. Otherwise the initial storage result determines which 502 error the form receives.](./figures/contact-queue.svg)
 
 The ordering is a security property.
 Refuse cross-site requests first.
@@ -523,11 +304,4 @@ See doc 05 for the full `defineHandler` contract and the other routes.
 
 ## Request lifecycle summary (every request)
 
-```mermaid
-flowchart LR
-    e["Edge"] --> n["next.config.ts static headers<br/>CSP + Reporting-Endpoints · COOP · XFO · HSTS · nosniff"]
-    n --> route{route type}
-    route -->|page| ppr["prerendered document from the CDN"]
-    route -->|api| handler["defineHandler or the route's own handler"]
-    handler --> failopen["rate limits fail open, contact and ask keep a per-instance limit; ask budget reservation fails closed<br/>defineHandler responses carry X-Request-Id"]
-```
+![Static headers cover both paths. Pages come from the CDN and API routes handle their own request checks.](./figures/edge.svg)

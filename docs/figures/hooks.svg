@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">What Git checks locally</title>
+  <desc id="desc">The staged snapshot and commit message must pass before Git creates the commit. Push checks the destination, branch name and outgoing diff.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="560" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DELIVERY / 02</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">What Git checks locally</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="155" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">COMMIT</text>
+    <path d="M170 150 L170 230" stroke="#40674e" stroke-width="2" fill="none"/>
+    <rect x="164" y="144" width="12" height="12" fill="#00ff41" stroke="none"/>
+    <text x="208" y="156" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">pre-commit</text>
+    <text x="208" y="183" font-size="18" fill="#a6bdad" text-anchor="start">Biome, Gitleaks and related tests on the staged snapshot</text>
+    <path d="M170 230 L170 332" stroke="#40674e" stroke-width="2" fill="none"/>
+    <rect x="164" y="224" width="12" height="12" fill="#e6ffe6" stroke="none"/>
+    <text x="208" y="236" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">commit-msg</text>
+    <text x="208" y="263" font-size="18" fill="#a6bdad" text-anchor="start">Check the message and its scope with commitlint</text>
+    <text x="32" y="337" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">PUSH</text>
+    <path d="M170 332 L170 412" stroke="#40674e" stroke-width="2" fill="none"/>
+    <rect x="164" y="326" width="12" height="12" fill="#00ff41" stroke="none"/>
+    <text x="208" y="338" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">pre-push</text>
+    <text x="208" y="365" font-size="18" fill="#a6bdad" text-anchor="start">Reject any update targeting main</text>
+    <path d="M170 412 L170 492" stroke="#40674e" stroke-width="2" fill="none"/>
+    <rect x="164" y="406" width="12" height="12" fill="#e6ffe6" stroke="none"/>
+    <text x="208" y="418" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Branch name</text>
+    <text x="208" y="445" font-size="18" fill="#a6bdad" text-anchor="start">Require &lt;type&gt;/&lt;description&gt;</text>
+    <rect x="164" y="486" width="12" height="12" fill="#e6ffe6" stroke="none"/>
+    <text x="208" y="498" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Outgoing changes</text>
+    <text x="208" y="525" font-size="18" fill="#a6bdad" text-anchor="start">Run git diff --check on the pushed ranges</text>
+    <path d="M32 285 L136 285" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M208 285 L928 285" stroke="#40674e" stroke-width="1" fill="none"/>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="844" viewBox="0 0 960 844" role="img" aria-labelledby="title desc">
+  <title id="title">Who uses each part of the portfolio</title>
+  <desc id="desc">Recruiters and engineers read the home page. Recruiters can print the summary, CV and privacy page. Engineers inspect the site and read the design system and repository guides. Visitors open links, ask questions and send messages. AI clients use the profile JSON and MCP tools.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="844" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DOMAIN / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Who uses each part of the portfolio</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="122" width="896" height="115" fill="#102219" stroke="none"/>
+    <text x="50" y="155" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Recruiter</text>
+    <text x="50" y="215" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Engineer peer</text>
+    <text x="292" y="155" font-size="18" fill="#a6bdad" text-anchor="start">reads</text>
+    <text x="292" y="215" font-size="18" fill="#a6bdad" text-anchor="start">reads and inspects</text>
+    <path d="M530 149 H610 L658 166" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M530 209 H610 L658 192" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="682" y="186" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">/   Home page</text>
+    <path d="M32 253 L928 253" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="290" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Recruiter</text>
+    <text x="292" y="290" font-size="18" fill="#a6bdad" text-anchor="start">reads or prints</text>
+    <path d="M478 284 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="290" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/summary   /cv   /privacy</text>
+    <path d="M32 330 L928 330" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="367" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Engineer peer</text>
+    <path d="M273 361 L273 421" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="292" y="367" font-size="18" fill="#a6bdad" text-anchor="start">reads</text>
+    <path d="M478 361 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="367" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/design-system/*</text>
+    <text x="292" y="427" font-size="18" fill="#a6bdad" text-anchor="start">reads</text>
+    <path d="M478 421 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="427" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GitHub</text>
+    <path d="M32 481 L928 481" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="518" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Any visitor</text>
+    <path d="M273 512 L273 632" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="292" y="518" font-size="18" fill="#a6bdad" text-anchor="start">opens</text>
+    <path d="M478 512 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="518" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/links   /links/en</text>
+    <text x="292" y="578" font-size="18" fill="#a6bdad" text-anchor="start">asks a question</text>
+    <path d="M478 572 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="578" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">InteractiveShell</text>
+    <text x="292" y="638" font-size="18" fill="#a6bdad" text-anchor="start">sends a message</text>
+    <path d="M478 632 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="638" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">ContactForm</text>
+    <path d="M32 685 L928 685" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="722" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">AI agent / LLM client</text>
+    <path d="M273 716 L273 776" stroke="#40674e" stroke-width="2" fill="none"/>
+    <text x="292" y="722" font-size="18" fill="#a6bdad" text-anchor="start">GET</text>
+    <path d="M478 716 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="722" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/erik.json</text>
+    <text x="292" y="782" font-size="18" fill="#a6bdad" text-anchor="start">MCP</text>
+    <path d="M478 776 H515" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="536" y="782" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/mcp</text>
+    <text x="536" y="454" font-size="16" fill="#a6bdad" text-anchor="start">ARCHITECTURE / STANDARDS / DECISIONS</text>
+    <path d="M728 572 H770" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="787" y="578" font-size="18" fill="#00ff41" text-anchor="start">/api/ask</text>
+    <path d="M728 632 H762" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="781" y="638" font-size="18" fill="#00ff41" text-anchor="start">/api/contact</text>
+    <text x="536" y="810" font-size="18" fill="#00ff41" text-anchor="start">get_profile   ask_erik</text>
+  </g>
+</svg>

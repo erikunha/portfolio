@@ -36,19 +36,7 @@ The eval corpus carries `locale: 'pt'` items so that path is graded.
 
 ## Users and how they move through the system
 
-```mermaid
-flowchart LR
-    rec["Recruiter"] -->|reads| page["/ (the page)"]
-    eng["Engineer peer"] -->|reads + inspects| page
-    rec -->|reads or prints| reading["/summary · /cv · /privacy"]
-    visitor -->|opens| links["/links · /links/en"]
-    eng -->|reads| ds["/design-system/*"]
-    eng -->|reads| docs["GitHub: ARCHITECTURE/STANDARDS/DECISIONS"]
-    agent["AI agent / LLM client"] -->|GET| erikjson["/api/erik.json"]
-    agent -->|MCP| mcp["/api/mcp (get_profile, ask_erik)"]
-    visitor["Any visitor"] -->|asks a question| shell["InteractiveShell -> /api/ask"]
-    visitor -->|sends a message| contact["ContactForm -> /api/contact"]
-```
+![Recruiters read and print pages. Engineers explore projects and the design system. Visitors can ask questions or send messages.](./figures/readers.svg)
 
 There is no authentication, no accounts and no multi-tenancy. The user is anonymous. Rate-limit keys and dedup use the salted hash of the client IP, never the raw address, and the monthly and daily spend budgets are shared. Contact records and ask logs have retention periods.
 
@@ -166,31 +154,7 @@ The route order, the outbox cap and the retry cron are in [`ARCHITECTURE.md`](..
 
 ## Domain entity model
 
-```mermaid
-erDiagram
-    PERSON ||--|| SOCIAL : has
-    PERSON ||--o{ CAREER_VIEW : "viewed-as"
-    CAREER_VIEW ||--o{ GIT_COMMIT : "git-log view"
-    CAREER_VIEW ||--o{ CREDENTIAL : "certification and education tags"
-    CAREER_VIEW ||--o{ COMMUNITY_EVENT : "community tags"
-    PERSON ||--o{ PROJECT : authored
-    PROJECT ||--o{ STAT : "has metrics"
-    PERSON ||--o{ CITY_SNAPSHOT : "public GitHub activity"
-    CITY_SNAPSHOT ||--o{ CITY_PULL : "includes"
-    CITY_PULL }o--|| REPOSITORY : "belongs to"
-    PERSON ||--o{ PERF_RECEIPT : claims
-    PERSON ||--o{ HOTTEST_TAKE : holds
-    PERSON ||--o{ RESPONSIBILITY : owns
-    PERSON ||--o{ CREDENTIAL : holds
-    PERSON ||--|| GUITAR_RIG : plays
-    GUITAR_RIG ||--|| GUITAR_PRESENTATION : "projects content"
-    GUITAR_PRESENTATION ||--|| EQ_SPECTRUM : "one strip: bands, axis, groove"
-    GUITAR_PRESENTATION ||--|| SIGNAL_CHAIN : "INPUT->AMP->OUT (3-node tuple)"
-    PERSON ||--|| DAW_MIXER : mixes
-    DAW_MIXER ||--o{ CHANNEL : "3, last=MASTER"
-    PERSON ||--|| UNKNOWNS : "is-learning"
-    ASK_EVAL_ITEM }o--|| PERSON : "grounds-truth-in"
-```
+![The person record links to career, projects, GitHub activity and other content. The model shows each relationship and its cardinality.](./figures/entities.svg)
 
 Three invariants the schema enforces:
 

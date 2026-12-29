@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="483" viewBox="0 0 960 483" role="img" aria-labelledby="title desc">
+  <title id="title">From an idea to a failing test</title>
+  <desc id="desc">The engineer writes a spec. When plan-review applies, it checks scope, JavaScript budget, API limits and Lighthouse floors. A block sends the spec back. Each failure mode in the plan becomes a task with a test first.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="483" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DEVELOPMENT / 02</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">From an idea to a failing test</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="175" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Engineer’s intent</text>
+    <path d="M230 169 H284" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="303" y="175" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Spec</text>
+    <path d="M363 169 H430" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="431" y="125" width="497" height="143" fill="#102219" stroke="none"/>
+    <text x="452" y="154" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">plan-review  /  WHEN TRIGGERED</text>
+    <text x="452" y="186" font-size="18" fill="#e6ffe6" text-anchor="start">Scope and JavaScript budget</text>
+    <text x="452" y="214" font-size="18" fill="#e6ffe6" text-anchor="start">API limits and Lighthouse floors</text>
+    <text x="452" y="244" font-size="16" fill="#a6bdad" text-anchor="start">Stop at the first blocking issue.</text>
+    <path d="M500 268 V310 H326 V188" stroke="#a6bdad" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="355" y="297" font-size="16" fill="#a6bdad" text-anchor="start" font-weight="bold">BLOCK</text>
+    <path d="M790 268 V361 H720" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="811" y="319" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">PASS</text>
+    <text x="436" y="368" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Plan for failure modes</text>
+    <path d="M425 361 H339" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="32" y="368" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">One task per failure mode</text>
+    <path d="M148 383 V434 H228" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="247" y="441" font-size="20" fill="#00ff41" text-anchor="start" font-weight="bold">Start each task with a failing test.</text>
+  </g>
+</svg>

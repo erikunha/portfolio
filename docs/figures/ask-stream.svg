@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="955" viewBox="0 0 960 955" role="img" aria-labelledby="title desc">
+  <title id="title">The guard scans every delta</title>
+  <desc id="desc">The model streams text to the route. The guard checks each delta for leaks and excessive length. The route buffers unfinished words and sends safe text to the shell. Each ending determines the final bytes.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="955" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 13</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">The guard scans every delta</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="131" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">InteractiveShell</text>
+    <path d="M131 153 L131 547" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="127" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="361" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">/api/ask</text>
+    <path d="M361 153 L361 547" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="357" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="591" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Output guard</text>
+    <path d="M591 153 L591 547" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="587" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="837" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">AI gateway</text>
+    <path d="M837 153 L837 547" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="833" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <rect x="475" y="170" width="249" height="25" fill="#060d0a" stroke="none"/>
+    <text x="599" y="189" font-size="17" fill="#e6ffe6" text-anchor="middle">streamText(ASK_MODEL)</text>
+    <path d="M361 199 H837" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="366" y="209" width="466" height="22" fill="#060d0a" stroke="none"/>
+    <text x="599" y="226" font-size="16" fill="#a6bdad" text-anchor="middle">Cached instructions, prior turns, new question</text>
+    <rect x="361" y="234" width="476" height="22" fill="#060d0a" stroke="none"/>
+    <text x="599" y="251" font-size="16" fill="#a6bdad" text-anchor="middle">30 s deadline. Stall after 12 s without a send.</text>
+    <path d="M46 278 H919 V548 H46 Z" stroke="#40674e" fill="none" stroke-width="2"/>
+    <rect x="49" y="266" width="225" height="28" fill="#102219" stroke="none"/>
+    <text x="60" y="286" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">Repeat per delta</text>
+    <rect x="508" y="297" width="183" height="25" fill="#060d0a" stroke="none"/>
+    <text x="599" y="316" font-size="17" fill="#a6bdad" text-anchor="middle">Next text chunk</text>
+    <path d="M837 326 H361" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <rect x="401" y="349" width="150" height="25" fill="#060d0a" stroke="none"/>
+    <text x="476" y="368" font-size="17" fill="#e6ffe6" text-anchor="middle">Layer 1 scan</text>
+    <path d="M361 378 H591" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="388" y="389" width="426" height="22" fill="#060d0a" stroke="none"/>
+    <text x="601" y="406" font-size="16" fill="#a6bdad" text-anchor="middle">Leak markers or more than 4,000 characters</text>
+    <rect x="396" y="416" width="161" height="25" fill="#060d0a" stroke="none"/>
+    <text x="476" y="435" font-size="17" fill="#a6bdad" text-anchor="middle">Pass or abort</text>
+    <path d="M591 445 H361" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <rect x="138" y="471" width="216" height="25" fill="#060d0a" stroke="none"/>
+    <text x="246" y="490" font-size="17" fill="#a6bdad" text-anchor="middle">If safe, send text</text>
+    <path d="M361 500 H131" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <text x="248" y="527" font-size="16" fill="#a6bdad" text-anchor="middle">Hold the trailing word</text>
+    <rect x="32" y="570" width="896" height="38" fill="#102219" stroke="none"/>
+    <text x="42" y="595" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">Final bytes sent to the shell</text>
+    <path d="M32 620 L928 620" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="645" font-size="17" fill="#e6ffe6" text-anchor="start">Guard abort</text>
+    <text x="506" y="645" font-size="17" fill="#00ff41" text-anchor="start">Error marker + guard reason</text>
+    <path d="M32 660 L928 660" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="685" font-size="17" fill="#e6ffe6" text-anchor="start">Provider failure or interrupted finish</text>
+    <text x="506" y="685" font-size="17" fill="#00ff41" text-anchor="start">Error marker + interrupted message</text>
+    <path d="M32 700 L928 700" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="725" font-size="17" fill="#e6ffe6" text-anchor="start">Stall or deadline interrupts the call</text>
+    <text x="506" y="725" font-size="17" fill="#00ff41" text-anchor="start">Error marker + interrupted message</text>
+    <path d="M32 740 L928 740" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="765" font-size="17" fill="#e6ffe6" text-anchor="start">content-filter</text>
+    <text x="506" y="765" font-size="17" fill="#00ff41" text-anchor="start">Marker + refusal prefix + message</text>
+    <path d="M32 780 L928 780" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="805" font-size="17" fill="#e6ffe6" text-anchor="start">length (output cap)</text>
+    <text x="506" y="805" font-size="17" fill="#00ff41" text-anchor="start">Truncation notice</text>
+    <path d="M32 820 L928 820" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="845" font-size="17" fill="#e6ffe6" text-anchor="start">Normal completion</text>
+    <text x="506" y="845" font-size="17" fill="#00ff41" text-anchor="start">Flush held text and close</text>
+    <text x="42" y="890" font-size="17" fill="#a6bdad" text-anchor="start">Marker: STREAM_ERR_SENTINEL. Refusal prefix: REFUSAL_PREFIX.</text>
+    <text x="42" y="918" font-size="17" fill="#a6bdad" text-anchor="start">Flush held text before an interruption or refusal. Drop it on guard abort or cap.</text>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1044" viewBox="0 0 960 1044" role="img" aria-labelledby="title desc">
+  <title id="title">What can stop an Ask request?</title>
+  <desc id="desc">The shell posts a question, locale and conversation ID. The route checks availability, origin, rate limits and the JSON body in order. A failed check returns its HTTP status to the shell.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1044" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 11</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">What can stop an Ask request?</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="132" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">InteractiveShell</text>
+    <path d="M132 153 L132 716" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="128" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="395" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">/api/ask</text>
+    <path d="M395 153 L395 716" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="391" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="826" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Rate limit</text>
+    <path d="M826 153 L826 716" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="822" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <rect x="183" y="164" width="161" height="25" fill="#060d0a" stroke="none"/>
+    <text x="263" y="183" font-size="17" fill="#e6ffe6" text-anchor="middle">POST /api/ask</text>
+    <path d="M132 193 H395" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="145" y="205" width="327" height="22" fill="#060d0a" stroke="none"/>
+    <text x="150" y="222" font-size="16" fill="#a6bdad" text-anchor="start">question, locale, conversationId</text>
+    <path d="M395 251 h24 v24 H395" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="431" y="244" width="198" height="24" fill="#060d0a" stroke="none"/>
+    <text x="435" y="263" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Check ASK_ENABLED</text>
+    <rect x="430" y="271" width="267" height="22" fill="#060d0a" stroke="none"/>
+    <text x="435" y="288" font-size="16" fill="#a6bdad" text-anchor="start">Allow true, blank or unset</text>
+    <rect x="183" y="296" width="161" height="25" fill="#060d0a" stroke="none"/>
+    <text x="263" y="315" font-size="17" fill="#a6bdad" text-anchor="middle">Otherwise 503</text>
+    <path d="M395 325 H132" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <path d="M395 349 h24 v24 H395" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="431" y="342" width="231" height="24" fill="#060d0a" stroke="none"/>
+    <text x="435" y="361" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Check Sec-Fetch-Site</text>
+    <rect x="430" y="369" width="258" height="22" fill="#060d0a" stroke="none"/>
+    <text x="435" y="386" font-size="16" fill="#a6bdad" text-anchor="start">Allow same-origin or none</text>
+    <text x="435" y="411" font-size="16" fill="#a6bdad" text-anchor="start">If absent, check Origin when supplied</text>
+    <rect x="161" y="421" width="205" height="25" fill="#060d0a" stroke="none"/>
+    <text x="263" y="440" font-size="17" fill="#a6bdad" text-anchor="middle">Foreign site: 403</text>
+    <path d="M395 450 H132" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <path d="M395 476 h24 v24 H395" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="431" y="469" width="341" height="24" fill="#060d0a" stroke="none"/>
+    <text x="435" y="488" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Hash the IP bucket with a salt</text>
+    <rect x="458" y="506" width="304" height="25" fill="#060d0a" stroke="none"/>
+    <text x="610" y="525" font-size="17" fill="#e6ffe6" text-anchor="middle">8 per hour, 20 per UTC day</text>
+    <path d="M395 535 H826" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="613" y="563" font-size="16" fill="#a6bdad" text-anchor="middle">On outage, each instance uses</text>
+    <text x="613" y="586" font-size="16" fill="#a6bdad" text-anchor="middle">rolling 1 h and 24 h windows</text>
+    <rect x="530" y="596" width="161" height="25" fill="#060d0a" stroke="none"/>
+    <text x="610" y="615" font-size="17" fill="#a6bdad" text-anchor="middle">Allow or deny</text>
+    <path d="M826 625 H395" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <rect x="194" y="648" width="139" height="25" fill="#060d0a" stroke="none"/>
+    <text x="263" y="667" font-size="17" fill="#a6bdad" text-anchor="middle">Denied: 429</text>
+    <path d="M395 677 H132" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <text x="145" y="704" font-size="15" fill="#a6bdad" text-anchor="start">Retry-After if known</text>
+    <rect x="32" y="732" width="896" height="38" fill="#102219" stroke="none"/>
+    <text x="42" y="757" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">If the rate check passes, validate the body in order</text>
+    <path d="M32 780 L928 780" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="805" font-size="17" fill="#e6ffe6" text-anchor="start">Require application/json for a body</text>
+    <text x="506" y="805" font-size="17" fill="#00ff41" text-anchor="start">415  Unsupported media type</text>
+    <path d="M32 820 L928 820" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="845" font-size="17" fill="#e6ffe6" text-anchor="start">Body exceeds 8 KiB</text>
+    <text x="506" y="845" font-size="17" fill="#00ff41" text-anchor="start">413  payload_too_large</text>
+    <path d="M32 860 L928 860" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="885" font-size="17" fill="#e6ffe6" text-anchor="start">Read fails or exceeds 5 seconds</text>
+    <text x="506" y="885" font-size="17" fill="#00ff41" text-anchor="start">400  invalid_body</text>
+    <path d="M32 900 L928 900" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="925" font-size="17" fill="#e6ffe6" text-anchor="start">Parse JSON and trim the question</text>
+    <text x="506" y="925" font-size="17" fill="#00ff41" text-anchor="start">400  Invalid JSON or blank question</text>
+    <path d="M32 940 L928 940" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="965" font-size="17" fill="#e6ffe6" text-anchor="start">Check conversationId if supplied</text>
+    <text x="506" y="965" font-size="17" fill="#00ff41" text-anchor="start">400  Invalid ID</text>
+    <text x="42" y="1008" font-size="17" fill="#a6bdad" text-anchor="start">Use the page locale if needed. Keep the first 500 characters for the model.</text>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="845" viewBox="0 0 960 845" role="img" aria-labelledby="title desc">
+  <title id="title">Two callers share startAsk</title>
+  <desc id="desc">InteractiveShell posts to app/api/ask. The MCP route supplies askOnce to mcp-tools. The ask_erik tool calls it in process. Both paths run startAsk, preflight and rate limiting before an accepted request reaches the AI gateway.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="845" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 03</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Two callers share startAsk</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="124" width="405" height="244" fill="#102219" stroke="none"/>
+    <rect x="523" y="124" width="405" height="244" fill="#102219" stroke="none"/>
+    <text x="235" y="158" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">InteractiveShell</text>
+    <path d="M235 175 V230" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="293" y="210" font-size="16" fill="#a6bdad" text-anchor="middle">HTTP POST</text>
+    <text x="235" y="256" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/api/ask</text>
+    <path d="M235 272 V404 H386 V430" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="726" y="158" font-size="20" fill="#e6ffe6" text-anchor="middle" font-weight="bold">app/api/mcp</text>
+    <path d="M726 175 V214" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="805" y="201" font-size="16" fill="#a6bdad" text-anchor="middle">registers</text>
+    <text x="726" y="240" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">lib/agent/mcp-tools</text>
+    <path d="M726 254 V309" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="822" y="289" font-size="16" fill="#a6bdad" text-anchor="middle">ask_erik calls</text>
+    <path d="M630 166 H560 V328 H647" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="576" y="195" font-size="16" fill="#a6bdad" text-anchor="start">passes</text>
+    <text x="576" y="216" font-size="16" fill="#a6bdad" text-anchor="start">askOnce</text>
+    <text x="726" y="335" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">askOnce</text>
+    <text x="726" y="357" font-size="16" fill="#a6bdad" text-anchor="middle">ask-once.ts</text>
+    <path d="M726 368 V404 H574 V430" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="280" y="431" width="400" height="72" fill="#102219" stroke="#00ff41"/>
+    <text x="480" y="463" font-size="19" fill="#00ff41" text-anchor="middle" font-weight="bold">startAsk</text>
+    <text x="480" y="488" font-size="16" fill="#a6bdad" text-anchor="middle">features/ask/server/stream.ts</text>
+    <path d="M480 503 V550" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="280" y="551" width="400" height="72" fill="#102219" stroke="#40674e"/>
+    <text x="480" y="583" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">preflightAsk</text>
+    <text x="480" y="608" font-size="16" fill="#a6bdad" text-anchor="middle">features/ask/server/preflight.ts</text>
+    <path d="M280 587 H168 V656" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M680 467 H792 V656" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="792" y="435" font-size="16" fill="#a6bdad" text-anchor="middle">If preflight passes</text>
+    <rect x="32" y="657" width="272" height="72" fill="#102219" stroke="#40674e"/>
+    <text x="168" y="689" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Rate limit</text>
+    <text x="168" y="714" font-size="16" fill="#a6bdad" text-anchor="middle">lib/rate-limit</text>
+    <path d="M168 729 V776" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="168" y="804" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Redis</text>
+    <rect x="656" y="657" width="272" height="72" fill="#102219" stroke="#40674e"/>
+    <text x="792" y="689" font-size="19" fill="#e6ffe6" text-anchor="middle" font-weight="bold">AI gateway</text>
+    <text x="792" y="714" font-size="16" fill="#a6bdad" text-anchor="middle">Answer stream</text>
+  </g>
+</svg>

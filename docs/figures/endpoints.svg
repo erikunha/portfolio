@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1038" viewBox="0 0 960 1038" role="img" aria-labelledby="title desc">
+  <title id="title">API handlers by HTTP method</title>
+  <desc id="desc">The API exposes five GET-only routes, three scheduled GET jobs and seven POST-only routes. The stateless MCP handler accepts POST and normally returns 405 for GET.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1038" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 09</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">API handlers by HTTP method</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="110" width="896" height="36" fill="#102219" stroke="none"/>
+    <text x="48" y="134" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">GET</text>
+    <path d="M354 146 L354 336" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="172" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/healthz</text>
+    <text x="376" y="172" font-size="18" fill="#e6ffe6" text-anchor="start">Health check</text>
+    <path d="M32 184 L928 184" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="210" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/city/[version]</text>
+    <text x="376" y="210" font-size="18" fill="#e6ffe6" text-anchor="start">Versioned city data</text>
+    <path d="M32 222 L928 222" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="248" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/status</text>
+    <text x="376" y="248" font-size="18" fill="#e6ffe6" text-anchor="start">PSI freshness, job runs and contact give-ups</text>
+    <path d="M32 260 L928 260" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="286" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/erik.json</text>
+    <text x="376" y="286" font-size="18" fill="#e6ffe6" text-anchor="start">Hiring profile</text>
+    <path d="M32 298 L928 298" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="324" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/lighthouse</text>
+    <text x="376" y="324" font-size="18" fill="#e6ffe6" text-anchor="start">Lighthouse scores</text>
+    <path d="M32 336 L928 336" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="368" width="896" height="36" fill="#102219" stroke="none"/>
+    <text x="48" y="392" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">GET / Scheduled jobs (cron)</text>
+    <path d="M354 404 L354 518" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="430" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/psi-refresh</text>
+    <text x="376" y="430" font-size="18" fill="#e6ffe6" text-anchor="start">Daily</text>
+    <path d="M32 442 L928 442" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="468" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/contact-retry</text>
+    <text x="376" y="468" font-size="18" fill="#e6ffe6" text-anchor="start">Twice a day</text>
+    <path d="M32 480 L928 480" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="506" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/error-digest</text>
+    <text x="376" y="506" font-size="18" fill="#e6ffe6" text-anchor="start">Daily</text>
+    <path d="M32 518 L928 518" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="550" width="896" height="36" fill="#102219" stroke="none"/>
+    <text x="48" y="574" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">POST</text>
+    <path d="M354 586 L354 852" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="612" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/ask</text>
+    <text x="376" y="612" font-size="18" fill="#e6ffe6" text-anchor="start">Streams the answer</text>
+    <path d="M32 624 L928 624" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="650" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/contact</text>
+    <text x="376" y="650" font-size="18" fill="#e6ffe6" text-anchor="start">Uses defineHandler</text>
+    <path d="M32 662 L928 662" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="688" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/csp-report</text>
+    <text x="376" y="688" font-size="18" fill="#e6ffe6" text-anchor="start">CSP reports</text>
+    <path d="M32 700 L928 700" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="726" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/log</text>
+    <text x="376" y="726" font-size="18" fill="#e6ffe6" text-anchor="start">Error reports</text>
+    <path d="M32 738 L928 738" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="764" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/log/forget</text>
+    <text x="376" y="764" font-size="18" fill="#e6ffe6" text-anchor="start">Deletion requests</text>
+    <path d="M32 776 L928 776" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="802" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/vitals</text>
+    <text x="376" y="802" font-size="18" fill="#e6ffe6" text-anchor="start">Field performance data</text>
+    <path d="M32 814 L928 814" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="840" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/measured-revalidate</text>
+    <text x="376" y="840" font-size="18" fill="#e6ffe6" text-anchor="start">On demand with a CRON_SECRET bearer token</text>
+    <path d="M32 852 L928 852" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="884" width="896" height="36" fill="#102219" stroke="none"/>
+    <text x="48" y="908" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">GET and POST</text>
+    <path d="M354 920 L354 958" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="48" y="946" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/mcp</text>
+    <text x="376" y="946" font-size="18" fill="#e6ffe6" text-anchor="start">Stateless handler</text>
+    <path d="M32 958 L928 958" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="376" y="982" font-size="16" fill="#a6bdad" text-anchor="start">POST body limit is 4096 bytes.</text>
+    <text x="376" y="1008" font-size="16" fill="#a6bdad" text-anchor="start">The handler returns 405 for GET.</text>
+  </g>
+</svg>

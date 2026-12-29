@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="564" viewBox="0 0 960 564" role="img" aria-labelledby="title desc">
+  <title id="title">Restore service, then repair main</title>
+  <desc id="desc">Roll back to the last working deployment and verify it. Merge a revert through a PR. Promote that build and verify its SHA and the home page.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="564" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DELIVERY / 04</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">Restore service, then repair main</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="155" font-size="26" fill="#00ff41" text-anchor="start" font-weight="bold">01</text>
+    <path d="M48 173 v92" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="105" y="155" font-size="21" fill="#e6ffe6" text-anchor="start" font-weight="bold">Restore the previous deployment</text>
+    <text x="105" y="194" font-size="20" fill="#00ff41" text-anchor="start">vercel rollback &lt;previous-url&gt;</text>
+    <text x="105" y="229" font-size="18" fill="#a6bdad" text-anchor="start">Check the previous SHA and a 200 response on /.</text>
+    <path d="M105 253 L928 253" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="305" font-size="26" fill="#00ff41" text-anchor="start" font-weight="bold">02</text>
+    <path d="M48 323 v92" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="105" y="305" font-size="21" fill="#e6ffe6" text-anchor="start" font-weight="bold">Revert the faulty change on main</text>
+    <text x="105" y="344" font-size="20" fill="#00ff41" text-anchor="start">git revert &lt;sha&gt;</text>
+    <text x="105" y="379" font-size="18" fill="#a6bdad" text-anchor="start">Open a PR, wait for CI and squash-merge the revert.</text>
+    <path d="M105 403 L928 403" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="455" font-size="26" fill="#00ff41" text-anchor="start" font-weight="bold">03</text>
+    <text x="105" y="455" font-size="21" fill="#e6ffe6" text-anchor="start" font-weight="bold">Promote the build of the revert</text>
+    <text x="105" y="494" font-size="20" fill="#00ff41" text-anchor="start">vercel promote &lt;new-url&gt;</text>
+    <text x="105" y="529" font-size="18" fill="#a6bdad" text-anchor="start">Check the new SHA at /api/healthz and a 200 response on /.</text>
+  </g>
+</svg>

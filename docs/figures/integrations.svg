@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1564" viewBox="0 0 960 1564" role="img" aria-labelledby="title desc">
+  <title id="title">How the site connects to services</title>
+  <desc id="desc">Handlers, the ask pipeline, contact delivery, city data, error reporting and PageSpeed use Redis. Contact and cron jobs also use Resend. MCP calls the ask pipeline in process. The links feed queries YouTube. RootShell enables Web Analytics when VERCEL equals 1.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1564" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">API &amp; INTEGRATIONS / 01</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">How the site connects to services</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="32" y="121" width="896" height="52" fill="#102219" stroke="none"/>
+    <text x="48" y="153" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Caller</text>
+    <text x="575" y="153" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Upstash Redis</text>
+    <text x="740" y="153" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Resend</text>
+    <text x="730" y="197" font-size="15" fill="#a6bdad" text-anchor="start">Contact + cron alerts</text>
+    <path d="M560 173 L560 713" stroke="#40674e" stroke-width="1" fill="none"/>
+    <path d="M717 173 L717 713" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="222" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">app/api/** handlers</text>
+    <text x="255" y="222" font-size="15" fill="#a6bdad" text-anchor="start">contact, log, log/forget, vitals</text>
+    <path d="M47 232 V248 H79" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="95" y="253" font-size="16" fill="#a6bdad" text-anchor="start">defineHandler / lib</text>
+    <path d="M575 233 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 265 L928 265" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="286" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/ask pipeline</text>
+    <text x="32" y="317" font-size="16" fill="#a6bdad" text-anchor="start">features/ask</text>
+    <path d="M575 297 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 329 L928 329" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="367" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/contact</text>
+    <path d="M575 361 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M740 361 H904" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 385 L928 385" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="417" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/contact-retry</text>
+    <path d="M575 411 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M740 411 H904" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 435 L928 435" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="467" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GitHub City Refresh</text>
+    <text x="575" y="467" font-size="16" fill="#a6bdad" text-anchor="start">publish</text>
+    <path d="M654 461 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 485 L928 485" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="514" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">GET /api/city/[version]</text>
+    <path d="M47 524 V540 H79" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="95" y="545" font-size="16" fill="#a6bdad" text-anchor="start">Cached city editions</text>
+    <path d="M575 525 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 557 L928 557" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="595" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">instrumentation.ts onRequestError</text>
+    <path d="M575 589 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 613 L928 613" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="645" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/error-digest</text>
+    <path d="M575 639 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M740 639 H904" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 663 L928 663" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="695" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/psi-refresh</text>
+    <path d="M575 689 H691" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M740 689 H904" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M32 713 L928 713" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="754" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Other connections</text>
+    <text x="32" y="804" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/mcp</text>
+    <text x="32" y="830" font-size="16" fill="#a6bdad" text-anchor="start">mcp-handler</text>
+    <path d="M390 798 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="804" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/ask pipeline</text>
+    <text x="509" y="830" font-size="16" fill="#a6bdad" text-anchor="start">ask_erik calls askOnce in process</text>
+    <text x="32" y="885" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/ask pipeline</text>
+    <text x="32" y="911" font-size="16" fill="#a6bdad" text-anchor="start">features/ask</text>
+    <path d="M390 879 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="885" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Vercel AI Gateway</text>
+    <text x="509" y="911" font-size="16" fill="#a6bdad" text-anchor="start">anthropic/claude-haiku-5.5</text>
+    <text x="509" y="937" font-size="16" fill="#a6bdad" text-anchor="start">Ephemeral prompt cache</text>
+    <text x="32" y="977" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Cached city editions</text>
+    <path d="M390 971 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="977" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">public/city.json</text>
+    <text x="32" y="1038" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/api/psi-refresh</text>
+    <path d="M390 1032 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="1038" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Google PageSpeed Insights</text>
+    <text x="32" y="1109" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">/links   /links/en</text>
+    <path d="M390 1103 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="1109" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Cached feed</text>
+    <text x="509" y="1135" font-size="16" fill="#a6bdad" text-anchor="start">features/links/server/feed.ts</text>
+    <text x="32" y="1190" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Cached feed</text>
+    <path d="M390 1184 H485" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="509" y="1190" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">YouTube</text>
+    <text x="509" y="1216" font-size="16" fill="#a6bdad" text-anchor="start">Paged uploads playlist via Data API</text>
+    <text x="509" y="1242" font-size="16" fill="#a6bdad" text-anchor="start">RSS fallback</text>
+    <text x="32" y="1295" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">app/_composition/RootShell.tsx</text>
+    <text x="395" y="1278" font-size="16" fill="#00ff41" text-anchor="start">VERCEL=1</text>
+    <path d="M390 1289 H485" stroke="#00ff41" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#tip)"/>
+    <text x="509" y="1295" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Vercel Web Analytics</text>
+    <path d="M32 1326 L928 1326" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="1370" font-size="18" fill="#00ff41" text-anchor="start" font-weight="bold">Upstash Redis keys</text>
+    <text x="32" y="1410" font-size="16" fill="#e6ffe6" text-anchor="start">rl:*    ask:spend:*    ask:log:*    ask:conv:*    ask:turns:*    ask:conv-of:*</text>
+    <text x="32" y="1439" font-size="16" fill="#e6ffe6" text-anchor="start">ask:forgotten:*    ask:dedup:*    ask:guard:*    ask:refused:*    ask:eval:latest</text>
+    <text x="32" y="1468" font-size="16" fill="#e6ffe6" text-anchor="start">errcap:*    errcapsrv:*    err:*    errlast:*    erruntag:*    errday:*    errn:*</text>
+    <text x="32" y="1497" font-size="16" fill="#e6ffe6" text-anchor="start">csp:report:*    errseen:*    contact:msg:*    contact:outbox*    vitals:*</text>
+    <text x="32" y="1526" font-size="16" fill="#e6ffe6" text-anchor="start">meta:*    lh:scores:*    lh:metrics:*    city:snapshot</text>
+  </g>
+</svg>

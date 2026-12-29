@@ -371,6 +371,7 @@ export const IGNORED_PATHS: readonly string[] = [
 
 const NO_JOB_PATTERNS: readonly RegExp[] = [
   /^docs\/.+\.md$/,
+  /^docs\/figures\/[a-z]+(?:-[a-z]+)*\.svg$/,
   /^__tests__\/.+\.(?:tsx?|json|txt)$/,
   /^\.agents\/skills\/.+\.md$/,
   /^\.claude\/(?:agents|rules)\/.+\.md$/,

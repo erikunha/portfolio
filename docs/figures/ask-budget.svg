@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1005" viewBox="0 0 960 1005" role="img" aria-labelledby="title desc">
+  <title id="title">History loads during admission</title>
+  <desc id="desc">The route starts a history read in parallel with injection checks, a 60-second duplicate lock and a budget reservation. It screens the returned turns and either sends the question, drops history or refunds and rejects.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1005" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">ARCHITECTURE / 12</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">History loads during admission</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="116" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Shell</text>
+    <path d="M116 153 L116 607" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="112" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="310" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">/api/ask</text>
+    <path d="M310 153 L310 607" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="306" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="513" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Dedup</text>
+    <path d="M513 153 L513 607" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="509" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="696" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">Budget</text>
+    <path d="M696 153 L696 607" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="692" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <text x="867" y="137" font-size="18" fill="#e6ffe6" text-anchor="middle" font-weight="bold">History</text>
+    <path d="M867 153 L867 607" stroke="#40674e" stroke-width="1" fill="none"/>
+    <rect x="863" y="149" width="8" height="8" fill="#00ff41" stroke="none"/>
+    <rect x="431" y="169" width="315" height="25" fill="#060d0a" stroke="none"/>
+    <text x="588" y="188" font-size="17" fill="#e6ffe6" text-anchor="middle">readHistory(conversationId)</text>
+    <path d="M310 198 H867" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="780" y="210" width="148" height="316" fill="#102219" stroke="none"/>
+    <path d="M867 198 L867 210" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M867 526 L867 541" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <text x="854" y="242" font-size="16" fill="#e6ffe6" text-anchor="middle" font-weight="bold">500 ms max</text>
+    <text x="854" y="279" font-size="16" fill="#e6ffe6" text-anchor="middle">Up to 6</text>
+    <text x="854" y="302" font-size="16" fill="#e6ffe6" text-anchor="middle">recent turns</text>
+    <text x="854" y="337" font-size="16" fill="#e6ffe6" text-anchor="middle">2,500 tokens</text>
+    <text x="854" y="360" font-size="16" fill="#e6ffe6" text-anchor="middle">at most</text>
+    <text x="854" y="415" font-size="16" fill="#a6bdad" text-anchor="middle">No ID, error</text>
+    <text x="854" y="438" font-size="16" fill="#a6bdad" text-anchor="middle">or timeout</text>
+    <text x="854" y="475" font-size="16" fill="#a6bdad" text-anchor="middle" font-weight="bold">Empty list</text>
+    <path d="M310 233 h24 v24 H310" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="346" y="226" width="220" height="24" fill="#060d0a" stroke="none"/>
+    <text x="350" y="245" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">Check for injection</text>
+    <rect x="149" y="265" width="128" height="25" fill="#060d0a" stroke="none"/>
+    <text x="213" y="284" font-size="17" fill="#a6bdad" text-anchor="middle">Match: 400</text>
+    <path d="M310 294 H116" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <rect x="331" y="319" width="161" height="25" fill="#060d0a" stroke="none"/>
+    <text x="411" y="338" font-size="17" fill="#e6ffe6" text-anchor="middle">Lock for 60 s</text>
+    <path d="M310 348 H513" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="301" y="357" width="233" height="22" fill="#060d0a" stroke="none"/>
+    <text x="417" y="374" font-size="15" fill="#a6bdad" text-anchor="middle">Same IP key and question</text>
+    <rect x="144" y="386" width="139" height="25" fill="#060d0a" stroke="none"/>
+    <text x="213" y="405" font-size="17" fill="#a6bdad" text-anchor="middle">Repeat: 429</text>
+    <path d="M310 415 H116" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <rect x="395" y="439" width="216" height="25" fill="#060d0a" stroke="none"/>
+    <text x="503" y="458" font-size="17" fill="#e6ffe6" text-anchor="middle">reserveBudget(512)</text>
+    <path d="M310 468 H696" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="315" y="477" width="377" height="22" fill="#060d0a" stroke="none"/>
+    <text x="503" y="494" font-size="16" fill="#a6bdad" text-anchor="middle">Full input window + 512 output tokens</text>
+    <rect x="392" y="512" width="392" height="25" fill="#060d0a" stroke="none"/>
+    <text x="588" y="531" font-size="17" fill="#a6bdad" text-anchor="middle">Await usable turns after admission</text>
+    <path d="M867 541 H310" stroke="#a6bdad" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tip)"/>
+    <path d="M310 575 h24 v24 H310" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <rect x="346" y="568" width="341" height="24" fill="#060d0a" stroke="none"/>
+    <text x="350" y="587" font-size="18" fill="#e6ffe6" text-anchor="start" font-weight="bold">screenHistory(turns, question)</text>
+    <rect x="32" y="623" width="896" height="38" fill="#102219" stroke="none"/>
+    <text x="42" y="648" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">Admission and screening outcomes in order</text>
+    <path d="M32 671 L928 671" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="696" font-size="17" fill="#e6ffe6" text-anchor="start">Dedup store fails</text>
+    <text x="506" y="696" font-size="17" fill="#00ff41" text-anchor="start">Continue without a lock</text>
+    <path d="M32 711 L928 711" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="736" font-size="17" fill="#e6ffe6" text-anchor="start">Monthly or daily cap, or store error</text>
+    <text x="506" y="736" font-size="17" fill="#00ff41" text-anchor="start">Release any lock and return 503</text>
+    <path d="M32 751 L928 751" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="776" font-size="17" fill="#e6ffe6" text-anchor="start">Unsafe prior questions or transcript</text>
+    <text x="506" y="776" font-size="17" fill="#00ff41" text-anchor="start">Drop history, send question alone</text>
+    <path d="M32 791 L928 791" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="816" font-size="17" fill="#e6ffe6" text-anchor="start">Injection across visitor questions</text>
+    <text x="506" y="816" font-size="17" fill="#00ff41" text-anchor="start">Refund, release lock and return 400</text>
+    <path d="M32 831 L928 831" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="856" font-size="17" fill="#e6ffe6" text-anchor="start">Injection across the full transcript</text>
+    <text x="506" y="856" font-size="17" fill="#00ff41" text-anchor="start">Drop history, send question alone</text>
+    <path d="M32 871 L928 871" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="42" y="896" font-size="17" fill="#e6ffe6" text-anchor="start">Clean history and question</text>
+    <text x="506" y="896" font-size="17" fill="#00ff41" text-anchor="start">Send turns and new question</text>
+    <text x="42" y="941" font-size="18" fill="#e6ffe6" text-anchor="start">The route generates a 128-bit sentinel and wraps each visitor question</text>
+    <text x="42" y="967" font-size="18" fill="#e6ffe6" text-anchor="start">in matching tags so the model treats it as data.</text>
+  </g>
+</svg>

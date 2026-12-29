@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="545" viewBox="0 0 960 545" role="img" aria-labelledby="title desc">
+  <title id="title">What happens after a push</title>
+  <desc id="desc">Commit, push and open the pull request. CI selects runtime jobs by the affected paths. A qualifying comment can request an optional review. Answer every finding in its thread.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
+    </marker>
+  </defs>
+  <rect width="960" height="545" fill="#060d0a"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="32" y="36" font-size="14" fill="#00ff41" text-anchor="start" font-weight="bold">DEVELOPMENT / 03</text>
+    <text x="32" y="78" font-size="30" fill="#e6ffe6" text-anchor="start" font-weight="bold">What happens after a push</text>
+    <path d="M32 100 L928 100" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="158" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Commit</text>
+    <path d="M120 151 H210" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="229" y="158" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">git push</text>
+    <path d="M346 151 H436" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="456" y="158" font-size="20" fill="#e6ffe6" text-anchor="start" font-weight="bold">Open the pull request</text>
+    <path d="M580 174 L580 205" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M219 205 L699 205" stroke="#00ff41" stroke-width="2" fill="none"/>
+    <path d="M219 205 V244" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M699 205 V244" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <path d="M435 253 L435 430" stroke="#40674e" stroke-width="1" fill="none"/>
+    <text x="32" y="276" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">CI CHECKS</text>
+    <text x="32" y="311" font-size="18" fill="#e6ffe6" text-anchor="start">Static checks, tests, build</text>
+    <text x="32" y="338" font-size="18" fill="#e6ffe6" text-anchor="start">and secret scan</text>
+    <text x="32" y="380" font-size="16" fill="#a6bdad" text-anchor="start">Changed paths determine which</text>
+    <text x="32" y="406" font-size="16" fill="#a6bdad" text-anchor="start">runtime jobs apply to the PR.</text>
+    <text x="466" y="276" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">OPTIONAL REVIEW</text>
+    <text x="466" y="311" font-size="18" fill="#e6ffe6" text-anchor="start">An owner, member or collaborator</text>
+    <text x="466" y="338" font-size="18" fill="#e6ffe6" text-anchor="start">comments /claude-review on the PR.</text>
+    <text x="466" y="380" font-size="16" fill="#a6bdad" text-anchor="start">The bot posts inline findings and</text>
+    <text x="466" y="406" font-size="16" fill="#a6bdad" text-anchor="start">a verdict for the reviewed commit.</text>
+    <path d="M699 428 V468" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
+    <text x="699" y="503" font-size="18" fill="#00ff41" text-anchor="middle" font-weight="bold">Answer every finding in its thread.</text>
+  </g>
+</svg>

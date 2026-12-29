@@ -4,49 +4,20 @@
 
 ## The layers
 
-```mermaid
-flowchart TB
-    subgraph ctx["Project context"]
-        cl["AGENTS.md (CLAUDE.md imports it)"]
-        rules[".claude/rules/*.md"]
-        skills[".agents/skills/* (read by the CI review)"]
-        docs["STANDARDS.md, ARCHITECTURE.md, DECISIONS.md"]
-    end
-    subgraph checks["Repository checks"]
-        commit["pre-commit: verify:staged"]
-        msg["commit-msg: commitlint"]
-        push["pre-push: main guard + branch name + whitespace"]
-        pr["Pull request"]
-        ci["CI: static checks, tests, build, browser gates, secret scan"]
-    end
-    evalwf["ai-eval.yml: required AI Eval<br/>pays when the ai-eval label is added"]
-    review["claude-review.yml: PR review<br/>runs on a /claude-review comment"]
-    ctx -. guides work .-> checks
-    commit --> msg --> push --> pr --> ci
-    pr -.-> evalwf
-    pr -.-> review
-```
+![Project guidance informs local hooks and pull request checks. Automated code review is optional.](./figures/layers.svg)
 
 ## Where AI shows up in the lifecycle
 
 Planning, from intent to a first test:
 
-```mermaid
-flowchart LR
-    intent["Intent from engineer"] --> spec["Spec"] --> pr1["plan-review"]
-    pr1 --> plan["Plan with failure modes"] --> tdd["TDD, tests first"]
-```
+![Plan review can send a spec back for revision. Each implementation task starts with a failing test.](./figures/intent.svg)
 
 - `plan-review` returns PASS or BLOCK against scope, JS budget and API limits.
 - Each failure mode in the plan becomes a task.
 
 Shipping, from commit to answered findings:
 
-```mermaid
-flowchart LR
-    commit["commit"] --> push["git push"] --> pr["Open PR"]
-    pr --> rev["/claude-review (optional)"] --> ans["Answer every finding"]
-```
+![A push updates the pull request. CI runs the applicable jobs and findings are answered in review threads.](./figures/ci.svg)
 
 - CI runs its checks and the filtered runtime jobs on an eligible PR.
 - An owner, member or collaborator comments `/claude-review`. The bot posts inline findings and a `Verdict:` line.
@@ -66,25 +37,7 @@ Prose in `AGENTS.md` loads in every session, so it keeps only what no gate can s
 It is a size check and does not show that an agent follows the file.
 A rule with no exceptions moves out of prose into a permission deny rule, a git hook or a CI gate.
 
-```mermaid
-flowchart TD
-    subgraph always["Loaded every session"]
-        cl["AGENTS.md (project instructions) via CLAUDE.md @import"]
-        ucl["User-global instructions (runtime-dependent)"]
-    end
-    subgraph ondemand["Loaded on demand"]
-        rules[".claude/rules/*.md (when reading matching paths)"]
-        skills[".agents/skills/* (applied by the CI review when triggered)"]
-        topic["STANDARDS.md chapters · /docs (when relevant)"]
-    end
-    subgraph runtime["Discovered at runtime"]
-        mem["User-global memory (runtime-dependent)"]
-        history["DECISIONS.md index, docs/decisions, docs/adr (why a thing is the way it is)"]
-    end
-    always --> agent["Coding agent"]
-    ondemand --> agent
-    runtime --> agent
-```
+![Agents read project instructions, load the rules and skills that apply and consult recorded decisions.](./figures/context.svg)
 
 - `AGENTS.md` is the single source of project instructions for any coding agent and for the CI review. It names commands, review conventions and, in its Read when table, what to read for a task. `CLAUDE.md` imports it with `@AGENTS.md` and adds only Claude-specific lines.
 - `.claude/rules/*.md` load only when the agent reads a matching path (`paths:` frontmatter).
