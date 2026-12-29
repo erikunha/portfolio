@@ -204,6 +204,7 @@ async function openSettled(page: Page, path = '/'): Promise<void> {
 
 async function bringNear(page: Page, island: Island): Promise<void> {
   await page.locator(island.section).evaluate((section) => section.scrollIntoView());
+  await expect(page.locator(island.server)).toBeVisible();
 }
 
 async function serverNode(page: Page, island: Island): Promise<ElementHandle> {
@@ -354,6 +355,7 @@ test.describe('the terminal and the contact form load on demand', { tag: '@cross
     const address = page.url();
     const input = page.locator(SHELL_INPUT);
     await input.pressSequentially(COMMAND);
+    await expect(input).toHaveValue(COMMAND);
     await input.press('Enter');
     await expectStableFor(async () => page.url());
 
@@ -669,6 +671,7 @@ test.describe('the terminal and the contact form load on demand', { tag: '@cross
     const shell = await holdIsland(page, SHELL);
     await openUnscrolled(page);
     const input = page.locator(SHELL_INPUT);
+    await expect(input).toBeVisible();
     await input.focus();
     await input.pressSequentially(COMMAND);
     await expect.poll(() => shell.asked(SHELL)).toBe(1);
