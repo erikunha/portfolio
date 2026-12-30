@@ -4,7 +4,8 @@ Numbered rules learned from review findings and CI reds on this repository. Ever
 human or agent, reads the index by task before a change, then reads and follows the lessons in
 each group that matches. Each rule names the check that proves it was followed. A new rule is appended when a finding or a red build reveals
 a mistake that can repeat. Rules are never renumbered; a retired rule keeps its number and says
-why it was retired. A new rule also gets its number in a group of the index.
+why it was retired. Add each new rule to the index and run
+`pnpm exec vitest run __tests__/meta/ai-config.test.ts` to check that readers can find it.
 
 The prompt for a manual or agent review that applies these rules to a diff is `docs/handbook/review-standard.md` (the claude-review bot uses `.github/claude-review-prompt.md`).
 
@@ -20,7 +21,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92 |
 
 ## Rules
 
@@ -375,6 +376,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `tests/e2e/layout/mobile-readability.spec.ts`.
 
 91. A limit in a browser test can block a merge. Record the measurement, margin and rollback in the monthly decision log. Link the entry from the budget ADR and run `pnpm decisions:index`.
+
+92. When a dependency audit fails on the main branch, check the advisory
+    against the locked versions. A pull request with an unchanged lockfile
+    skips that audit. Check the direct and transitive versions after the
+    fix with `pnpm audit --audit-level=moderate`. Apply
+    [ADR 0020](../adr/0020-dependency-intake.md) to each version that needs
+    early installation.
 
 ## Pre-push judgement list
 
