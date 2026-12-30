@@ -20,8 +20,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
-| a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93 |
 
 ## Rules
 
@@ -383,6 +383,14 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     fix with `pnpm audit --audit-level=moderate`. Apply
     [ADR 0020](../adr/0020-dependency-intake.md) to each version that needs
     early installation.
+
+93. In a table of route tests, give each row a loader with a literal import
+    path. A computed path can work in the full suite while Vitest misses the
+    test when selecting by dependency. Set `range` to the source path and
+    line range (for example, `features/ask/server/preflight.ts:309-312`) and
+    `test` to its test path. Run
+    `pnpm exec stryker run --mutate "$range" --testFiles "$test" --force`.
+    In the JSON report, check that each covered survivor ran at least one test.
 
 ## Pre-push judgement list
 
