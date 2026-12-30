@@ -25,10 +25,11 @@ The first action can encounter a slow or failed download. Show the loading state
 
 ## Revisit triggers
 
-Compare first-load bytes and time to the first usable action on both home routes after changes to the framework or page layout. If the transfer savings disappear or visitors lose actions, open the imports at hydration and repeat the same keyboard, offline and draft tests.
+After a framework or layout change, compare on-demand loading with loading at hydration on both home routes. Measure [JavaScript transferred before scrolling](../08-performance-and-accessibility.md#home-javascript-transfer) and time to the first usable action. If the transfer savings disappear or visitors lose actions, open the imports at hydration and repeat the same keyboard, offline and draft tests.
 
 ## Enforced by
 
 - `lib/dom/island-gate.dom.test.ts` covers when a download starts, retries and held actions.
 - `components/LazyIsland/OnDemandIsland.test.tsx` covers mounting, status and recovery.
 - `tests/e2e/journeys/islands-on-demand.spec.ts` covers real navigation, keyboard input, autofill and submission while code is pending.
+- `tests/e2e/journeys/home-transfer.spec.ts` checks the Chromium transfer limit separately for `/` and `/pt` before scrolling.

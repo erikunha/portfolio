@@ -45,9 +45,20 @@ A path computed at run time can make Next trace the whole source tree.
 | Gate                        | Measures                                                  | Limit                                      | Protects against                                                         | Does not see            |
 | --------------------------- | --------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------- |
 | `pnpm bundle-check`         | gzip sum of all client chunks, largest server trace       | 220KB, 6 MB                                | total growth: dead code, duplicate copies, on demand code, function size | who downloads each byte |
-| `pnpm route-js-check`       | first-load JavaScript of each route                       | 141.4KB                                    | what a visitor downloads on arrival                                      | code loaded later       |
+| `pnpm route-js-check`       | gzip sum of each route's listed first-load chunks         | 141.4KB                                    | growth in the first-load chunks                                          | runtime downloads       |
 | `pnpm gates:critical-bytes` | network round trips for the document and blocking CSS     | `scripts/gates/critical-bytes.budget.json` | a slower first paint on mobile                                           | JavaScript              |
 | `pnpm gates:flight-payload` | brotli size of the React payload inlined in `/` and `/pt` | `scripts/gates/flight-payload.budget.json` | a heavier HTML document and more hydration work                          | client chunks           |
+
+## Home JavaScript transfer
+
+`tests/e2e/journeys/home-transfer.spec.ts` runs only in the Chromium project.
+The test uses a production build and a fixed 390 x 844 viewport for both `/` and `/pt`.
+Before scrolling, it sums the encoded JavaScript response bodies the page and worker receive.
+The `guardBrowser` fixture stubs `/api/vitals`, which disables HTTP caching. Each repeat transfer counts again.
+Each visit has its own **158,413 B** limit, based on **156,413 B** measured on each route plus a **2,000 B** margin.
+
+`pnpm route-js-check` gzips the chunks listed in the build diagnostics. The browser test also catches scripts requested at runtime, such as an island that starts loading at hydration.
+After a framework or layout change, repeat the comparison in [ADR 0034](adr/0034-on-demand-islands.md#revisit-triggers).
 
 ## Paying for new client code
 

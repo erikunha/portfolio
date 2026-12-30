@@ -207,6 +207,7 @@ Vercel Analytics (no pageview for a page nobody opened), the hero boot, the type
 ### Performance budgets in code
 
 - `pnpm route-js-check` fails a route above **141.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **108.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
+- The [Chromium home visit](docs/08-performance-and-accessibility.md#home-javascript-transfer) caps encoded JavaScript bodies at **158,413 B** per visit to `/` or `/pt`. It counts page and worker transfers before scrolling, including downloads that the build's first-load list misses.
 - `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page does not ship in exactly one chunk.
 - `instrumentation-client.ts` imports the global error page. Every route already downloads it, and the import puts it in the startup code that every later chunk reuses. Without it, the separate root that Next builds for `global-error.tsx`, and the lazy chunks, each carry their own copy of its modules.
 - The same entry imports `use-copy-feedback.client` so the terminal, contact form, links and error pages share one copy. Check the first-load cost on routes without a copy button as well as the total client bytes.
