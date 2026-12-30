@@ -18,7 +18,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
@@ -366,6 +366,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     visible before typing and check the field value before Enter. Keep the
     script response on hold through submission in
     `tests/e2e/journeys/islands-on-demand.spec.ts`.
+
+90. A streamed section can grow above the viewport. The browser then
+    adjusts the scroll position and can hide the back-to-top button during
+    a measurement. Use `openScrolledHome` in `tests/e2e/_helpers/to-top.ts`
+    to wait for the page and its position meter before scrolling to a fixed
+    offset. Check the gap above the dock in
+    `tests/e2e/layout/mobile-readability.spec.ts`.
 
 ## Pre-push judgement list
 

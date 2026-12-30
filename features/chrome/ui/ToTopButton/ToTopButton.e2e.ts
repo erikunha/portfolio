@@ -1,6 +1,6 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { expect, test } from '@/tests/e2e/_helpers/test';
-import { revealToTop } from '@/tests/e2e/_helpers/to-top';
+import { openScrolledHome, revealToTop } from '@/tests/e2e/_helpers/to-top';
 
 const SCROLLED_DOWN_PX = 800;
 const AT_TOP_BELOW_PX = 10;
@@ -28,8 +28,7 @@ test.describe('ToTopButton: scroll-to-top affordance', () => {
   });
 
   test('button takes keyboard focus once it is shown', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_DOWN_PX);
+    await openScrolledHome(page, SCROLLED_DOWN_PX);
     await revealToTop(page);
     const btn = page.getByRole('button', { name: /top/i });
     await btn.focus();
@@ -37,8 +36,7 @@ test.describe('ToTopButton: scroll-to-top affordance', () => {
   });
 
   test('button appears after scrolling up the page', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_DOWN_PX);
+    await openScrolledHome(page, SCROLLED_DOWN_PX);
     await revealToTop(page);
     const btn = page.getByRole('button', { name: /top/i });
     await expect(btn).toHaveCSS('pointer-events', 'auto');
@@ -46,9 +44,7 @@ test.describe('ToTopButton: scroll-to-top affordance', () => {
   });
 
   test('clicking the button scrolls back to the top', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_DOWN_PX);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(SCROLLED_DOWN_PX);
+    await openScrolledHome(page, SCROLLED_DOWN_PX);
     await revealToTop(page);
     const btn = page.getByRole('button', { name: /top/i });
     await expect(btn).toHaveCSS('pointer-events', 'auto');
