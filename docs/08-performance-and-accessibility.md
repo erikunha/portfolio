@@ -163,25 +163,32 @@ The list above is checked against `SCROLL_REGION_LABELS` by `features/home/about
 
 ## Screen guarantees
 
-Each row names the guarantee, the pages and widths it covers and the spec that proves it. Specs live in `tests/e2e/` unless a path says otherwise.
+Widths are in CSS pixels. Home, reading, links and 404 cover both languages unless a row names a specific route.
 
 | Guarantee | Pages and widths | Proof |
 | --- | --- | --- |
-| No sideways scroll (WCAG 1.4.10) | home, reading, links, 404 and design system index and tokens at 320 to 1920 | `layout/safe-zone.spec.ts`, which also holds the page content to the header edges, except the 404, one centred column inside them; `/privacy` below 390 also `layout/mobile-reflow.spec.ts` |
-| 200% zoom: menu button visible, keyboard reaches every tabbable element, focus never fully covered (1.4.4, 2.1.2, 2.4.11) | home, reading, links and 404 at 640x400 and 720x450 | `layout/zoom-spacing-sweep.spec.ts` |
-| Text spacing: no sideways scroll, and no text or placeholder cut, as far as the cut text check reads (1.4.12) | home, reading, links and 404 at 320; `/` and `/pt` also once a question is answered | `layout/zoom-spacing-sweep.spec.ts`; dock labels in `layout/dock-text-spacing.spec.ts` |
-| A typed line that wraps under text spacing shows every character (1.4.12) | `/` and `/pt` at 320 | `layout/type-reveal.spec.ts` |
-| axe finds no violation | pages listed in the spec at 390 and 1280; route error screen at 390 | `tests/a11y/axe.spec.ts`, `journeys/server-error-recovery.spec.ts` |
-| One keyboard focus ring (2.4.7) | `/`, `/links`, `/design-system` and both 404 pages at 390 and 1280 | `layout/focus-ring-uniform.spec.ts`, `layout/focus-rings.spec.ts` |
-| Target size (2.5.8 and the 44px touch rule) | home, `/cv`, design system components and 404 | `layout/touch-targets.spec.ts`, `layout/target-size-minimum.spec.ts` |
-| No endless animation with MOTION off (2.2.2) | home, reading, links, 404 and the `Badge` page at 1280; the canvas rain on `/` | `journeys/motion-off-sweep.spec.ts`, `layout/motion-animations.spec.ts`, `features/motion/ui/MatrixRain/MatrixRain.e2e.ts` |
-| Main controls still act with MOTION off: menu, section link, copy email, to top, terminal command, language and MOTION | `/` at 1280 (section link, copy, command, language, MOTION) and 390 (menu, to top) | `layout/motion-off-controls.spec.ts` |
-| A typed link title is underlined on hover and keyboard focus, MOTION on and off (1.4.1) | `/` at 1280 | `layout/typed-link-underline.spec.ts` |
-| No dead button without JavaScript | home, reading, links, some design system pages and the English 404 at 375 and 1280 | `contracts/no-js-controls.spec.ts` |
-| No sideways scroll without JavaScript | `/pt`, reading and links at 320 | `contracts/no-js-reflow.spec.ts`; the terminal note on `/` in `contracts/shell-nojs.spec.ts` |
+| No sideways scroll (WCAG 1.4.10) | home, reading, links, 404, design system index and tokens at 320, 390, 768, 1024, 1280, 1440 and 1920 | `tests/e2e/layout/safe-zone.spec.ts` checks the header edges and the centred 404 column. Both privacy pages also run at 320 in `tests/e2e/layout/mobile-reflow.spec.ts`. |
+| No sideways scroll in the design system | pages in the pager at 320, 390, 768, 1024 and 1280 | `tests/e2e/layout/design-system-shell.spec.ts` |
+| No sideways scroll after a crash | route and global errors on `/` and `/pt` at 320 and 390 | `tests/e2e/journeys/server-error-recovery.spec.ts` |
+| At 200% zoom the menu button stays visible and keyboard focus stays at least partly visible (1.4.4, 2.1.2, 2.4.11) | home, reading, links and 404 at 640x400 and 720x450 | `tests/e2e/layout/zoom-spacing-sweep.spec.ts` |
+| Text spacing without sideways scroll or clipped text (1.4.12) | home, reading, links and 404 at 320 | `tests/e2e/layout/zoom-spacing-sweep.spec.ts` checks the page and focused skip links. `tests/e2e/layout/dock-text-spacing.spec.ts` checks dock labels. |
+| Text stays visible after a terminal answer with text spacing applied | `/` and `/pt` at 320 | `tests/e2e/layout/answered-shell-spacing.spec.ts` |
+| A typed line that wraps under text spacing shows every character (1.4.12) | `/` and `/pt` at 320 | `tests/e2e/layout/type-reveal.spec.ts` |
+| axe finds no violation in the audited scope | listed pages at 390 and 1280, plus the route error's main region at 390 | `tests/a11y/axe.spec.ts`, `tests/e2e/journeys/server-error-recovery.spec.ts` |
+| Headings and landmarks match the accessibility snapshot | `/`, `/cv`, `/links` and `/design-system` | `tests/e2e/contracts/aria-structure.spec.ts` |
+| Page content sits inside landmarks | `/`, `/pt` and `/design-system` at 390 and 1280 | `tests/a11y/landmark-best-practice.spec.ts` |
+| One keyboard focus ring (2.4.7) | `/`, `/links`, `/design-system` and both 404 pages at 390 and 1280 | `tests/e2e/layout/focus-ring-uniform.spec.ts`, `tests/e2e/layout/focus-rings.spec.ts` |
+| Visible links cover both sample points for a 44px target | project companies and metrics on `/`, company and community headings on `/cv`, and navigation on `/design-system/components` at 390 | `tests/e2e/layout/touch-targets.spec.ts` uses `elementFromPoint` 20px above and below the centre, allowing 2px per side. |
+| Standalone links are at least 24px tall (2.5.8) | metrics on `/` and component navigation on `/design-system/components` at 1280 | `tests/e2e/layout/target-size-minimum.spec.ts` |
+| Each 404 exit meets the touch target in both dimensions | both 404 pages at 320, 390, 768 and 1280 | `tests/e2e/layout/error-pages-alignment.spec.ts` checks width and height. `tests/e2e/layout/error-pages-fit.spec.ts` also checks height at 320. |
+| No endless animation with MOTION off (2.2.2) | home, reading, links, 404 and the `Badge` page at 1280, plus the canvas rain on `/` | `tests/e2e/journeys/motion-off-sweep.spec.ts`, `tests/e2e/layout/motion-animations.spec.ts`, `features/motion/ui/MatrixRain/MatrixRain.e2e.ts` |
+| Main controls work with MOTION off | `/` at 1280 (section link, copy, command, language, MOTION) and 390 (menu, to top) | `tests/e2e/layout/motion-off-controls.spec.ts` |
+| A typed link title is underlined on hover and keyboard focus, MOTION on and off (1.4.1) | `/` at 1280 | `tests/e2e/layout/typed-link-underline.spec.ts` |
+| No visible button that requires JavaScript, excluding submit and native popover controls | home, reading, links, selected design system pages and the English 404 at 375 and 1280 with JavaScript off | `tests/e2e/contracts/no-js-controls.spec.ts` |
+| No sideways scroll without JavaScript | `/pt`, reading and links at 320, plus the terminal note on `/` | `tests/e2e/contracts/no-js-reflow.spec.ts`, `tests/e2e/contracts/shell-nojs.spec.ts` |
 | The address follows a section jump and drops the section id back at the top | top bar, dock and menu; every way to the top | `features/chrome/ui/SectionNavigation/sectionScroll.dom.test.ts`, `features/chrome/ui/ToTopButton/ToTopButton.test.tsx` |
 
-The cut text check in `layout/zoom-spacing-sweep.spec.ts` reads each drawn line of text and the placeholder of each empty field. It runs once more with each skip link focused.
+The clipping check in `tests/e2e/_helpers/cut-text.ts` reads each drawn line of text and the placeholder of each empty field. The spacing sweep repeats the check for each skip link that takes focus.
 
 The check waits two animation frames before reading clip paths. A scroll-driven reveal can report no clip until the browser computes its first frame. If a reveal clips text, the check scrolls it into view, measures it again and restores the scroll position.
 
@@ -200,14 +207,14 @@ It does not report:
 - a value typed in a field, or a font set only on `::placeholder`;
 - text that a scroll container keeps out of view, because the reader can scroll to it.
 
-The spec lists the boxes that cut text on purpose, each with its reason.
+The helper lists the boxes that cut text on purpose and gives a reason for each.
 
-The focus check reports a control that has zero opacity, unless it is a checkbox or a radio that its label draws, and a control that is hit at none of five points of each of its boxes. A layer that takes no pointer counts as a cover only when its background colour is opaque: an image, a gradient or an `inert` layer of that kind is not read.
+The keyboard walk uses Tab (Alt+Tab in WebKit) to reach visible, enabled controls in the tab order. One visit covers a named radio group. The focus check reports a control that has zero opacity, unless it is a checkbox or a radio that its label draws, and a control that is hit at none of five points of each of its boxes. A layer that takes no pointer counts as a cover only when its background colour is opaque: an image, a gradient or an `inert` layer of that kind is not read.
 
 Accepted gaps:
 
 - The route error screen above 390 uses the same page container as the pages proved above.
-- The global error has no address. Its jsdom tests prove content, focus and controls, not layout.
+- The global error has no dedicated URL. The browser test triggers it in the root layout. It checks reflow only at 320 and 390 and skips the axe scan for this screen.
 - The design system is an internal reference. Zoom skips it, the text spacing check reads only cut text on the pages its navigation lists, at 320, and the motion sweep covers only its `Badge` page.
 - `/pt` and `/links/en` share components and style sheets with the pages that prove the focus ring.
 - Reading pages use the same global focus ring as the pages that prove it.
