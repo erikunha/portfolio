@@ -26,7 +26,7 @@ const post = (path: string, bytes: number) =>
   new NextRequest(`http://localhost${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question: 'x'.repeat(bytes), message: 'x'.repeat(bytes) }),
+    body: '{}'.padEnd(bytes),
   });
 
 function untouchedStreamPost(path: string): { request: NextRequest; wasRead: () => boolean } {
@@ -55,14 +55,12 @@ function untouchedStreamPost(path: string): { request: NextRequest; wasRead: () 
 }
 
 const ROUTES = [
-  ['/api/ask', '@/app/api/ask/route', 8_192],
-  ['/api/contact', '@/app/api/contact/route', 16_384],
-  ['/api/log', '@/app/api/log/route', 32_768],
+  ['/api/ask', () => import('@/app/api/ask/route'), 8_192],
+  ['/api/contact', () => import('@/app/api/contact/route'), 16_384],
+  ['/api/log', () => import('@/app/api/log/route'), 32_768],
 ] as const;
 
-type PostHandler = { POST: (req: NextRequest) => Promise<Response> };
-
-describe.each(ROUTES)('%s body limit', (path, modulePath, limit) => {
+describe.each(ROUTES)('%s body limit', (path, loadRoute, limit) => {
   let logs: LogSpy;
 
   beforeEach(async () => {
@@ -77,16 +75,22 @@ describe.each(ROUTES)('%s body limit', (path, modulePath, limit) => {
     logs.restore();
   });
 
-  it(`answers 413 to a body over ${limit} bytes once the rate limiter has admitted the request`, async () => {
-    const { POST } = (await import(modulePath)) as PostHandler;
+  it(`answers 400 for invalid fields in a JSON body of exactly ${limit} bytes`, async () => {
+    const { POST } = await loadRoute();
     const response = await POST(post(path, limit));
+    expect(response.status).toBe(400);
+  });
+
+  it(`answers 413 to a body over ${limit} bytes once the rate limiter has admitted the request`, async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(post(path, limit + 1));
     expect(response.status).toBe(413);
     expect(limiter.calls).toBeGreaterThan(0);
   });
 
   it('does not read the body of a request the rate limiter refuses', async () => {
     limiter.admits = false;
-    const { POST } = (await import(modulePath)) as PostHandler;
+    const { POST } = await loadRoute();
     const { request, wasRead } = untouchedStreamPost(path);
     const response = await POST(request);
     expect(response.status).toBe(429);
