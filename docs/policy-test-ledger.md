@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 272, which is the number of rows below.
+Run from the repository root. It prints 273, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -88,12 +88,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 260 |
+| keep | 261 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 272 |
+| total | 273 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -229,6 +229,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/capture-publication-branch.test.ts` | the capture checkout switches branches during qualification: each: publishes the qualified capture only from the original feature branch | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ci-browser-install.test.ts` | ci.yml keeps the browser cache small and per browser: finds every job that installs browsers | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/component-baseline-regeneration.test.ts` | design-system baseline regeneration: requires the tracked Linux twin on every ordinary hosted run | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/contact-counter-runbook.test.ts` | the contact alert commands in the runbook raise the counter and clear it again | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/coverage-parseable.test.ts` | coverage never selects a compiled document page: leaves MDX and Markdown pages out, which the coverage parser rejects as JavaScript | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/css-inventory.test.ts` | stylesheet inventory: lists every stylesheet the entries ship, none fewer | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/css-readers-use-lister.test.ts` | stylesheet and spec readers list through the import graph and recursion: each asks the shared lister | keep | this test, run by `test:coverage` | not needed |
