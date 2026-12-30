@@ -15,7 +15,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | anything | 7, 15, 17, 44 |
 | a push (also read the pre-push judgement list) | 3, 18, 20, 41, 57 |
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
-| docs or decisions | 6, 10, 13, 24, 25 |
+| docs or decisions | 6, 10, 13, 24, 25, 91 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
@@ -373,6 +373,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     to wait for the page and its position meter before scrolling to a fixed
     offset. Check the gap above the dock in
     `tests/e2e/layout/mobile-readability.spec.ts`.
+
+91. A limit in a browser test can block a merge. Record the measurement, margin and rollback in the monthly decision log. Link the entry from the budget ADR and run `pnpm decisions:index`.
 
 ## Pre-push judgement list
 
