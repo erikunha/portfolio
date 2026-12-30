@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { contactCopy } from '@/content/contact-copy';
@@ -11,6 +11,7 @@ import {
   SYNTHETIC_VISITOR,
   UNEXPECTED_SERVER_TEXT,
 } from '@/tests/support/contact-contract-vectors';
+import { installFetch } from '@/tests/support/fetch';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
@@ -27,12 +28,6 @@ const copyAt = (locale: 'en' | 'pt', path: CopyPath): string => {
   return (contactCopy[locale][group] as Record<string, string>)[key] as string;
 };
 
-const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
-  JSON.parse(String((fetchMock.mock.calls[call] as [string, RequestInit])[1].body)) as Record<
-    string,
-    string
-  >;
-
 afterEach(() => {
   vi.unstubAllGlobals();
   act(() => messageStore.reset());
@@ -47,25 +42,36 @@ describe.each(Object.values(SITE_LOCALE))('contact form protocol results (%s)', 
     message: screen.getByRole('textbox', { name: copy.form.messageLabel }),
   });
 
-  async function send(user: ReturnType<typeof setupUser>) {
-    await user.click(screen.getByRole('button', { name: copy.form.submit }));
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: copy.form.submitting })).toBeNull();
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
-    });
-  }
-
   async function submit(vector: ClientVector) {
     const user = setupUser();
-    const fetchMock = vi.fn(async () => responseFor(vector));
-    vi.stubGlobal('fetch', fetchMock);
+    const server = installFetch();
+
+    async function send(response: Response) {
+      const pending = Promise.withResolvers<Response>();
+      server.respondWith(() => pending.promise);
+      const calls = server.fetch.mock.calls.length;
+      await user.click(screen.getByRole('button', { name: copy.form.submit }));
+      expect(server.fetch).toHaveBeenCalledTimes(calls + 1);
+      expect(screen.getByRole('button', { name: copy.form.submitting })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
+
+      await act(async () => {
+        pending.resolve(response);
+      });
+      expect(response.bodyUsed).toBe(true);
+      expect(screen.queryByRole('button', { name: copy.form.submitting })).toBeNull();
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    }
+
     render(<ContactForm {...contactFormProps(locale)} />);
     const { name, email, message } = fields();
     await user.type(name, SYNTHETIC_VISITOR.name);
     await user.type(email, SYNTHETIC_VISITOR.email);
     await user.type(message, SYNTHETIC_VISITOR.message);
-    await send(user);
-    return { fetchMock, user };
+    await send(responseFor(vector));
+    return { server, send };
   }
 
   describe.each(CLIENT_VECTORS.filter((vector) => vector.view === 'delivered'))(
@@ -114,14 +120,15 @@ describe.each(Object.values(SITE_LOCALE))('contact form protocol results (%s)', 
     });
 
     it('sends the same fields again when the visitor retries and the server accepts', async () => {
-      const { fetchMock, user } = await submit(vector);
-      fetchMock.mockImplementation(async () => Response.json(DELIVERED_BODY, { status: 200 }));
+      const { server, send } = await submit(vector);
+      await send(Response.json(DELIVERED_BODY, { status: 200 }));
 
-      await send(user);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(bodyOf(fetchMock, 1)).toEqual(bodyOf(fetchMock, 0));
-      expect(bodyOf(fetchMock, 0)).toMatchObject(SYNTHETIC_VISITOR);
+      expect(server.fetch).toHaveBeenCalledTimes(2);
+      const [original, retry] = await Promise.all(
+        server.requests().map((request) => request.json()),
+      );
+      expect(retry).toEqual(original);
+      expect(original).toMatchObject(SYNTHETIC_VISITOR);
       expect(screen.getByRole('status').textContent).toContain(copy.success.title);
     });
   });
