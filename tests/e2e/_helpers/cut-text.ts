@@ -41,6 +41,7 @@ export async function waitForFiniteAnimations(page: Page): Promise<void> {
 }
 
 export async function cutText(page: Page): Promise<string[]> {
+  await settleFrames(page);
   await waitForFiniteAnimations(page);
   const scan = await page.evaluateHandle(
     ([allowed, tolerance, textChars]) => {

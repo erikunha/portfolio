@@ -183,6 +183,8 @@ Each row names the guarantee, the pages and widths it covers and the spec that p
 
 The cut text check in `layout/zoom-spacing-sweep.spec.ts` reads each drawn line of text and the placeholder of each empty field. It runs once more with each skip link focused.
 
+The check waits two animation frames before reading clip paths. A scroll-driven reveal can report no clip until the browser computes its first frame. If a reveal clips text, the check scrolls it into view, measures it again and restores the scroll position.
+
 It reports:
 
 - a line that leaves a box with `overflow: hidden`, `overflow: clip` or paint containment (`contain`);
