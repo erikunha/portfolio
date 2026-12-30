@@ -251,7 +251,9 @@ Run these in the Upstash console, one id at a time.
 3. Answer the person first. If the mail bounces, look for the address under Suppressions in the Resend dashboard.
 4. `ZREM contact:outbox:gave-up <id>` clears the id. Clear it also when the text expired.
 
-Then `curl -s https://www.erikunha.dev/api/status` must show `"contactGiveUps":0`.
+Wait five seconds for the cached count to expire, then run `curl -fsS https://www.erikunha.dev/api/status`.
+`contactGiveUps` counts the IDs still on the list. Expect zero only after clearing the last one.
+If the count is positive, list the IDs again. If it is `null`, check the Redis read before clearing anything else.
 
 #### Proving the alerts
 
@@ -260,10 +262,13 @@ Run these after a change to a monitor, the status route or the smoke workflow.
 - **Down alert.** Add a temporary monitor on a page that does not exist, with the same alert contact.
   Good: the down email arrives within a few minutes.
   Delete the monitor.
-- **Contact counter.** In the Upstash console run `ZADD contact:outbox:gave-up 1 alert-test`.
-  Good: `/api/status` shows `"contactGiveUps":1`.
-  Leave the id until the next hourly run to prove the email too.
-  Then run `ZREM contact:outbox:gave-up alert-test`. Good: the value returns to 0.
+- **Contact counter.** Start with an empty give-up list. Get the current Unix time in milliseconds with
+  `node -p 'Date.now()'`. Replace `<timestamp>` with that number in the Upstash console command
+  `ZADD contact:outbox:gave-up <timestamp> alert-test`. The status route discards IDs aged 90 days or more.
+  Wait five seconds, then check that `/api/status` shows `"contactGiveUps":1`.
+  Leave the test ID until the next hourly check to verify the email too.
+  Remove only the test ID with `ZREM contact:outbox:gave-up alert-test`.
+  After five seconds, expect zero unless another message was given up.
 - **Failed deploy.** Record a simulated production deployment with an address the smoke workflow refuses, from a terminal where `gh` has write access:
 
   ```bash
