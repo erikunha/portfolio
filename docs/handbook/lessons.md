@@ -376,6 +376,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 
 91. A limit in a browser test can block a merge. Record the measurement, margin and rollback in the monthly decision log. Link the entry from the budget ADR and run `pnpm decisions:index`.
 
+92. When a dependency audit fails on the main branch, check the advisory
+    against the locked versions. A pull request with an unchanged lockfile
+    skips that audit. Check the direct and transitive versions after the
+    fix with `pnpm audit --audit-level=moderate`. Apply
+    [ADR 0020](../adr/0020-dependency-intake.md) to each version that needs
+    early installation.
+
 ## Pre-push judgement list
 
 Ranked by how often review caught each class on this repository.
