@@ -147,10 +147,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     });
     await mockedPage.reload();
     await mockedPage.waitForSelector('[aria-label="shell command"]', { state: 'visible' });
-    await waitForHydration(mockedPage, '[data-testid="shell-form"]');
-
     const shellSection = mockedPage.locator('#sec-shell');
     await shellSection.scrollIntoViewIfNeeded();
+    await waitForHydration(mockedPage, '[data-testid="shell-form"]');
     const input = mockedPage.locator('[aria-label="shell command"]').first();
     await input.fill('who is erik');
     await input.press('Enter');

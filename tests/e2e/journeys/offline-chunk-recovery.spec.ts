@@ -1,8 +1,8 @@
 import type { Browser, Request } from '@playwright/test';
-import { errorsClientContent } from '@/content/errors-client';
 import { offlineNotice } from '@/content/offline';
 import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
@@ -14,6 +14,7 @@ const JAVASCRIPT_EXTENSION = '.js';
 const SCRIPT_RESOURCE = 'script';
 const HOME_PATH = '/';
 const CONTACT_SECTION = '#sec-contact';
+const CONTACT_FORM = '[data-testid="contact-form"]';
 const ENGLISH_NOTICE = offlineNotice[SITE_LOCALE.en];
 
 async function discoverContactScript(browser: Browser, homeUrl: URL): Promise<string> {
@@ -97,16 +98,15 @@ test('keeps the original home page when the contact script fails offline', {
 
     try {
       await scriptFailed;
-      const fallback = contact.getByRole('alert').filter({
-        hasText: errorsClientContent[SITE_LOCALE.en].componentUnavailable,
-      });
-      await expect(fallback).toBeVisible();
+      await expect(contact.getByRole('alert')).toHaveCount(0);
+      await expect(contact.locator(CONTACT_FORM)).toBeVisible();
       await expect(notice).toBeVisible();
       await expect(heading).toBeVisible();
       expect(await originalHeading.evaluate((element) => element.isConnected)).toBe(true);
 
       await context.setOffline(false);
       await expect(notice).toHaveCount(0);
+      await waitForHydration(page, CONTACT_FORM);
       await expect(heading).toBeVisible();
       expect(await originalHeading.evaluate((element) => element.isConnected)).toBe(true);
     } finally {

@@ -7,6 +7,7 @@ import { contactContent } from '@/content/contact';
 import { copyFeedback } from '@/content/copy-button';
 import { profilePresentation } from '@/content/profile';
 import { SECTION_LABELS } from '@/content/section-labels';
+import { SECTION_ID } from '@/content/section-registry';
 import type { SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { contactChrome, EXTERNAL_LINK_GLYPH } from '@/content/terminal-chrome';
@@ -133,6 +134,7 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
           <div className="contact-main">
             <ErrorBoundary locale={locale}>
               <ContactFormLazy
+                hostId={SECTION_ID.contact}
                 copy={{ ...formCopy, section: { email: section.email } }}
                 chrome={contactChrome[locale]}
                 loadingLabel={section.loadingLabel}

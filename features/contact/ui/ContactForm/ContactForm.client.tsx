@@ -15,6 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
+import { IslandSlot } from '@/components/LazyIsland';
 import type { ContactFormCopy } from '@/content/contact';
 import {
   CONTACT_FIELD,
@@ -25,6 +26,7 @@ import {
 } from '@/content/contact-rules';
 import type { TerminalChrome } from '@/content/shell-ui.schema';
 import { Field } from '@/design-system/components/Field';
+import { focusUnlessElsewhere } from '@/lib/dom/focus-unless-elsewhere';
 import { longestCopy } from '@/lib/format/longest-copy';
 import { useMessageStore } from '../ContactIsland/ContactIslandProvider.client';
 import { ContactResult } from './ContactResult';
@@ -65,7 +67,7 @@ function useFormRefs(reopened: boolean, failureCount: number) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new ref identity per failure re-attaches the summary, so each failure moves focus to it again
   const focusSummary = useCallback(
     (node: HTMLDivElement | null) => {
-      node?.focus();
+      focusUnlessElsewhere(node, node?.closest('form'));
     },
     [failureCount],
   );
@@ -346,6 +348,7 @@ export function ContactForm({
         <p className="contact-required">{copy.form.requiredNote}</p>
         {renderFields({ copy, values, submission, formId, onChange: change })}
         {renderSubmitRow(copy, submission)}
+        <IslandSlot />
         <p className="contact-privacy">{privacyNotice}</p>
       </form>
     </ContactShell>

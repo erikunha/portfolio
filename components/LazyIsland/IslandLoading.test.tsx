@@ -5,6 +5,7 @@ import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { declValue, rulesInMedia, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { contactContent } from '@/content/contact';
+import { SECTION_ID } from '@/content/section-registry';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
@@ -19,6 +20,7 @@ const WIDE = /min-width:\s*480px/;
 function renderShellLoading() {
   render(
     <InteractiveShellLazy
+      hostId={SECTION_ID.shell}
       locale={SITE_LOCALE.en}
       ui={shellUi[SITE_LOCALE.en]}
       chrome={shellChrome[SITE_LOCALE.en]}
@@ -30,6 +32,7 @@ function renderShellLoading() {
 function renderContactLoading() {
   render(
     <ContactFormLazy
+      hostId={SECTION_ID.contact}
       {...contactFormProps(SITE_LOCALE.en)}
       loadingLabel={contactContent[SITE_LOCALE.en].section.loadingLabel}
     />,

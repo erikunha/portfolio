@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { errorsContent } from '@/content/errors';
+import { errorsClientContent } from '@/content/errors-client';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
@@ -97,6 +98,8 @@ const HEAD_METHOD = 'HEAD';
 const DOCUMENT_LOADS_WITHOUT_RECOVERY = 1;
 const DOCUMENT_LOADS_WITH_ONE_RECOVERY = 2;
 const ISLAND_LOAD_TIMEOUT_MS = 20_000;
+const RETRY_LABEL = errorsClientContent[SITE_LOCALE.en].retryLabel;
+const FORM_NOT_LOADED = errorsClientContent[SITE_LOCALE.en].notLoaded.form;
 
 type ScriptFailure = Record<'script' | 'headers', (route: Route) => Promise<void>>;
 
@@ -146,7 +149,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     await drainRoutes(page);
   });
 
-  test('reloads once, then keeps a dashed box, explains itself and offers a 44px reload', async ({
+  test('reloads once, then offers a retry, and a dashed box with a 44px reload once it fails', async ({
     page,
   }) => {
     await failContactScript(page, REMOVED_BY_A_DEPLOY);
@@ -159,6 +162,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
       if (response.request().method() === HEAD_METHOD) confirmations += 1;
     });
     await page.goto('/');
+    await scrollToCenter(page.locator(CONTACT_SECTION));
     await expect
       .poll(() => confirmations, {
         message: 'each document asks the server once whether the failed script is gone',
@@ -170,11 +174,21 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
       'the second document load is the recovery reload, not another navigation',
     ).not.toBeNull();
     await page.waitForLoadState('load');
-    await scrollToCenter(page.locator(CONTACT_SECTION));
+    await expect(
+      page.locator(CONTACT_SECTION),
+      'the recovery reload brings the reader back to the section',
+    ).toBeInViewport();
+    const retry = page
+      .locator(CONTACT_SECTION)
+      .getByRole('alert')
+      .getByRole('button', { name: RETRY_LABEL });
+    await expect(retry).toBeVisible({ timeout: ISLAND_LOAD_TIMEOUT_MS });
+    expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
+    await retry.click();
     const fallback = page.locator('.eb-fallback');
     await expect(fallback).toBeVisible({ timeout: ISLAND_LOAD_TIMEOUT_MS });
     await expect(fallback).toHaveAttribute('role', 'alert');
-    await expect(fallback).toContainText('! component unavailable');
+    await expect(fallback).toContainText(`! ${FORM_NOT_LOADED}`);
     expect(await fallback.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
     const reload = fallback.getByRole('button', { name: '[ RELOAD ]' });
     expect((await reload.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
@@ -183,7 +197,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     );
   });
 
-  test('keeps the page and offers a reload while the server still has the script', async ({
+  test('keeps the page and loads in place on retry while the server still has the script', async ({
     page,
   }) => {
     await failContactScript(page, DROPPED_BY_THE_NETWORK);
@@ -196,19 +210,21 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
       { timeout: ISLAND_LOAD_TIMEOUT_MS },
     );
     await page.goto('/');
-    expect((await confirmation).ok(), 'the server still has the script').toBe(true);
     const contact = page.locator(CONTACT_SECTION);
     await scrollToCenter(contact);
-    const reload = contact.getByRole('alert').getByRole('button', { name: '[ RELOAD ]' });
-    await expect(reload).toBeVisible();
+    expect((await confirmation).ok(), 'the server still has the script').toBe(true);
+    const retry = contact.getByRole('alert').getByRole('button', { name: RETRY_LABEL });
+    await expect(retry).toBeVisible();
     expect(
       await page.evaluate((key) => sessionStorage.getItem(key), CHUNK_RECOVERY_STORAGE_KEY),
     ).toBeNull();
     expect(documentLoads, 'the page does not reload itself').toBe(DOCUMENT_LOADS_WITHOUT_RECOVERY);
 
     await drainRoutes(page);
-    await reload.click();
+    await retry.click();
     await waitForHydration(page, CONTACT_FORM);
     await expect(page.locator(CONTACT_FORM)).toBeVisible();
+    await expect(contact.getByRole('button', { name: RETRY_LABEL })).toHaveCount(0);
+    expect(documentLoads, 'the retry asks for no document').toBe(DOCUMENT_LOADS_WITHOUT_RECOVERY);
   });
 });

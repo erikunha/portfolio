@@ -38,6 +38,7 @@ async function openShell(page: Page, refs: string[], forgetStatus = 200) {
     });
   });
   await page.goto('/');
+  await scrollToCenter(page.locator(SHELL_SELECTOR.section));
   await waitForHydration(page, SHELL_FORM);
   return forgotten;
 }
@@ -118,7 +119,7 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
     await page.setViewportSize(NARROW);
     await page.goto('/');
     const form = page.getByTestId('contact-form');
-    await scrollToCenter(form);
+    await scrollToCenter(page.locator('#sec-contact'));
     await waitForHydration(page, '[data-testid="contact-form"]');
     await page.locator('input[name="name"]').fill('Ada Lovelace');
     await page.locator('input[name="email"]').fill('ada@example.com');

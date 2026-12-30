@@ -88,7 +88,6 @@ test('one visitor session: drawer, shell, contact, language switch, CV and links
   await freezeMotion(page);
 
   await gotoSettled(page, '/');
-  await waitForHydration(page, SHELL_FORM);
   await expectHop(page, state, { path: /\/$/, locale: SITE_LOCALE.en });
 
   await openDrawer(page);
@@ -100,6 +99,7 @@ test('one visitor session: drawer, shell, contact, language switch, CV and links
   await expect(page.locator(DRAWER)).not.toHaveClass(/is-open/);
   await expectHop(page, state, { path: /\/#sec-shell$|\/$/, locale: SITE_LOCALE.en });
 
+  await waitForHydration(page, SHELL_FORM);
   const input = page.locator(SHELL_INPUT);
   await input.fill(FIRST_QUESTION);
   await page.keyboard.press('Enter');

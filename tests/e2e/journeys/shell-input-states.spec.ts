@@ -60,9 +60,8 @@ async function focusByKeyboard(page: Page): Promise<void> {
 async function openShell(page: Page): Promise<void> {
   await freezeMotion(page);
   await page.goto('/');
-  await page.waitForSelector('[data-testid="shell-form"]', { state: 'visible' });
-  await waitForHydration(page, SHELL_FORM);
   await scrollToCenter(page.locator(INPUT).first());
+  await waitForHydration(page, SHELL_FORM);
   await stripVolatileChrome(page);
 }
 

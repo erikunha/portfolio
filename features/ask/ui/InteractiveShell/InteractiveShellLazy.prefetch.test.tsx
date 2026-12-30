@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SECTION_ID } from '@/content/section-registry';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
@@ -54,6 +55,7 @@ describe('work that waits for an idle page', () => {
 
     render(
       <InteractiveShellLazy
+        hostId={SECTION_ID.shell}
         locale={SITE_LOCALE.en}
         ui={shellUi[SITE_LOCALE.en]}
         chrome={shellChrome[SITE_LOCALE.en]}

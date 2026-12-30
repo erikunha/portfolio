@@ -92,7 +92,7 @@ test.describe('axe-core a11y scan', () => {
 
   test('contact form error state has no violations', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="contact-form"]');
+    await scrollToCenter(page.locator('#sec-contact'));
     await waitForHydration(page, CONTACT_FORM);
     await page.click('button[type="submit"]');
     const form = page.getByTestId('contact-form');

@@ -3,10 +3,9 @@
 import { lazy, type ReactNode, useRef, useState } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
 import type { TimezonePanelCopy } from '@/content/contact';
+import { PRELOAD_MARGIN_PX } from '@/lib/dom/in-view';
 import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { useInView } from '@/lib/hooks/use-in-view.client';
-
-const PRELOAD_MARGIN_PX = 400;
 
 function lazyPanel() {
   return lazy(() =>

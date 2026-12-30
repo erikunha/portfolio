@@ -141,6 +141,15 @@
     margin: 0;
   }
 
+  .contact-submit-row:has(+ .island-slot > :not(:empty)) .contact-waiting {
+    display: none;
+  }
+
+  .contact-form .island-line:not(:empty) {
+    margin-block-start: calc(-1 * var(--spacing-2));
+    padding-block: var(--spacing-1);
+  }
+
   .contact-waiting::after {
     content: attr(data-reserve);
     grid-area: 1 / 1;

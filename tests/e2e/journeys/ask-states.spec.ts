@@ -2,11 +2,10 @@ import { fillShellState, shellStates } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { openShell } from '@/tests/e2e/_helpers/shell';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL_INPUT = '[data-testid="shell-form"] input';
-const SHELL_FORM = '[data-testid="shell-form"]';
 const IDLE_MS = 15_000;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ANSWER_B = 'answerbmark';
@@ -21,11 +20,6 @@ type AskPost = {
   body: { question?: string; locale?: string; conversationId?: string };
   localeHeader: string | undefined;
 };
-
-async function openShell(page: Page, path = '/'): Promise<void> {
-  await page.goto(path);
-  await waitForHydration(page, SHELL_FORM);
-}
 
 async function ask(page: Page, question: string): Promise<void> {
   await page.locator(SHELL_INPUT).first().fill(question);

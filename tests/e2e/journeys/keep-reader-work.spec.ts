@@ -72,6 +72,7 @@ const ran = (command: string) => `${shellUi[LOCALE].prompt} ${command}`;
 
 async function openShell(page: Page) {
   await page.goto('/');
+  await scrollToCenter(field(page));
   await waitForHydration(page, `[aria-label="${shellUi[LOCALE].inputLabel}"]`);
 }
 
@@ -108,7 +109,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
       await expect(
         page
           .locator(CONTACT_SECTION)
-          .getByRole('button', { name: errorsClientContent[LOCALE].reloadLabel }),
+          .getByRole('button', { name: errorsClientContent[LOCALE].retryLabel }),
       ).toBeVisible({ timeout: ISLAND_TIMEOUT_MS });
       answer.resolve();
 
@@ -168,7 +169,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
     await expect(
       page
         .locator(CONTACT_SECTION)
-        .getByRole('button', { name: errorsClientContent[LOCALE].reloadLabel }),
+        .getByRole('button', { name: errorsClientContent[LOCALE].retryLabel }),
     ).toBeVisible({ timeout: ISLAND_TIMEOUT_MS });
 
     await expect(page.getByTestId('contact-timezone')).toHaveAttribute('data-picked', 'true');
@@ -246,6 +247,12 @@ test.describe('the warning about what a reload loses fits the screen', {
         await page.goto(path);
         const region = page.locator(home);
         const notice = region.getByText(reloadLossNotice[locale]);
+        if (home === CONTACT_SECTION) {
+          await scrollToCenter(region);
+          await region
+            .getByRole('button', { name: errorsClientContent[locale].retryLabel })
+            .click({ timeout: ISLAND_TIMEOUT_MS });
+        }
 
         for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, DESKTOP_WIDTH]) {
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });

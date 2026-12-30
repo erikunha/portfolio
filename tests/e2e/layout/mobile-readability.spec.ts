@@ -4,7 +4,7 @@ import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
-import { revealToTop } from '@/tests/e2e/_helpers/to-top';
+import { openScrolledHome, revealToTop } from '@/tests/e2e/_helpers/to-top';
 
 const PHONE = { width: WIDTH.PHONE_COMPACT, height: 812 } as const;
 const PHONES = [VIEWPORTS.PHONE_NARROW, PHONE, VIEWPORTS.PHONE] as const;
@@ -63,8 +63,7 @@ test.describe('the back-to-top button floats above the dock', () => {
     }) => {
       await page.setViewportSize(viewport);
       await freezeMotion(page);
-      await page.goto('/');
-      await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_PX);
+      await openScrolledHome(page, SCROLLED_PX);
       await revealToTop(page);
       const seat = await page.evaluate(() => {
         const btn = document.querySelector('.to-top-btn') as HTMLElement;

@@ -1,20 +1,16 @@
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import {
   installMockBackend,
   MOCK_ASK_ANSWER,
   type MockState,
 } from '@/tests/e2e/_helpers/mock-backend';
+import { openShell } from '@/tests/e2e/_helpers/shell';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
-
-const SHELL_FORM = '[data-testid="shell-form"]';
 
 async function setupAskPage(page: Page, state: MockState): Promise<void> {
   await installMockBackend(page, state);
-  await page.goto('/');
-  await page.waitForSelector(SHELL_FORM, { state: 'visible' });
-  await waitForHydration(page, SHELL_FORM);
+  await openShell(page);
 }
 
 function getShellInput(page: Page): Locator {

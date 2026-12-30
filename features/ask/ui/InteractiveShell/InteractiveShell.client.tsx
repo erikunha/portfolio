@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { IslandSlot } from '@/components/LazyIsland';
 import { TerminalChromeBar } from '@/components/TerminalChromeBar';
 import type { ShellStates } from '@/content/shell-states.schema';
 import {
@@ -26,6 +27,7 @@ import type { TerminalChrome } from '@/content/shell-ui.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import { forgetInFlight } from '@/features/ask/ui/conversation.client';
 import { SHELL_COMMAND_EVENT } from '@/lib/dom/events';
+import { focusUnlessElsewhere } from '@/lib/dom/focus-unless-elsewhere';
 import { hasModifier } from '@/lib/dom/has-modifier';
 import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
@@ -45,6 +47,7 @@ import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const COMMAND_FIELD = 'command';
 const HELD_LINE = '[data-held]';
+const SHELL_ROOT = '.interactive-shell';
 const SUBPIXEL_PX = 1;
 const ANNOUNCER_REGION_ATTRIBUTES = { 'aria-live': 'polite', 'aria-atomic': true } as const;
 
@@ -113,6 +116,7 @@ function usePrompt() {
   useLayoutEffect(() => {
     const typed = ref.current?.value;
     if (typed) setValue(typed);
+    if (document.activeElement === ref.current) setFocused(true);
   }, []);
 
   return {
@@ -128,7 +132,8 @@ function usePrompt() {
     restore: (command: string) => {
       if (!editedRef.current) setValue((current) => current || command);
     },
-    focus: () => ref.current?.focus({ preventScroll: true }),
+    focus: () =>
+      focusUnlessElsewhere(ref.current, ref.current?.closest(SHELL_ROOT), { preventScroll: true }),
     reset: (sent: string) => {
       editedRef.current = false;
       setValue((current) => (current === sent ? '' : current));
@@ -253,6 +258,7 @@ function renderForm(
           ref={prompt.ref}
           className="shell-input"
           name={COMMAND_FIELD}
+          placeholder=" "
           enterKeyHint="send"
           value={prompt.value}
           onChange={(event) => {
@@ -463,6 +469,7 @@ export function InteractiveShell({
           compact: isMobile,
         })}
       </div>
+      <IslandSlot />
       <p id={accuracyId} className="shell-ai-notice">
         {ui.accuracy}
       </p>

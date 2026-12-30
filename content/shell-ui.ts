@@ -4,6 +4,7 @@ import type { ShellUi } from './shell-ui.schema';
 
 export type { ShellUi };
 
+import { retryAction } from './retry-action';
 import type { ShellStates } from './shell-states.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS } from './social-urls';
@@ -70,7 +71,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     timeoutName: 'timeout',
     timeoutBody: 'the model went quiet for {seconds}s.',
     incomplete: 'The answer is incomplete.',
-    retry: '[ RETRY ]',
+    retry: retryAction[SITE_LOCALE.en],
     retryLabel: 'Retry the last question',
     tryPrefix: 'try:',
     tryCommand: ShellCommand.Stack,
@@ -89,7 +90,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     timeoutName: 'tempo esgotado',
     timeoutBody: 'o modelo ficou em silêncio por {seconds}s.',
     incomplete: 'A resposta está incompleta.',
-    retry: '[ TENTAR DE NOVO ]',
+    retry: retryAction[SITE_LOCALE.pt],
     retryLabel: 'Tentar de novo a última pergunta',
     tryPrefix: 'tente:',
     tryCommand: ShellCommand.Stack,

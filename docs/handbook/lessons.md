@@ -17,8 +17,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83 |
 
@@ -116,10 +116,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     topbar locale switch navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`). Read a box
     with `boxOf` (`tests/e2e/_helpers/geometry.ts`), never `boundingBox()?.x ?? 0`. `gotoSettled`
     waits for `domcontentloaded` and the self-hosted font faces, not `load`; a spec that needs
-    decoded images passes `{ waitUntil: 'load' }` or waits on the image. A spec that clicks, types,
-    presses a key, hovers or focuses a client island navigates with `gotoHydrated`
-    (`tests/e2e/_helpers/hydration.ts`), with one selector per client component it touches.
-    Check: `tests/e2e/contracts/streamed-settle.spec.ts`.
+    decoded images passes `{ waitUntil: 'load' }` or waits on the image.
+    For controls that hydrate on page load, pass one selector per component to `gotoHydrated`
+    (`tests/e2e/_helpers/hydration.ts`). For [deferred islands](../../ARCHITECTURE.md#client-islands),
+    scroll to the section first, then call `waitForHydration` on the control before interacting.
+    `openShell` in `tests/e2e/_helpers/shell.ts` shows the sequence.
+    Check: `tests/e2e/contracts/streamed-settle.spec.ts` and `tests/e2e/journeys/islands-on-demand.spec.ts`.
 35. A `PerformanceObserver` for `longtask` is installed after the page is idle and without
     `buffered: true`, because buffered entries include page-load hydration. Check:
     `cross-cutting.spec.ts` test 4b.
@@ -347,6 +349,30 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `screenOf(isMobile)` in each browser project. At phone pixel density a
     desktop canvas can take the whole observation window to draw or capture.
     Compare the two finished screenshots at the device's native pixel density.
+
+87. A streamed section can mount its status before the HTML for its controls
+    arrives. Resolve the notice position when the loading state changes.
+    Check the reading order with a late slot and the retry action with no slot
+    in `components/LazyIsland/IslandStatus.test.tsx`. Check both sections' edges
+    in `tests/e2e/journeys/islands-on-demand.spec.ts`.
+
+88. The section names and their previews share destinations. A preview can
+    appear first in the drawer as its pictures load. Choose the link in
+    `#section-nav` when testing a section name. Check that focus reaches the
+    section in `tests/e2e/journeys/islands-on-demand.spec.ts`.
+
+89. A streamed form can be attached but still hidden. Playwright can then
+    send the first keystrokes to the page body. Wait for the form to be
+    visible before typing and check the field value before Enter. Keep the
+    script response on hold through submission in
+    `tests/e2e/journeys/islands-on-demand.spec.ts`.
+
+90. A streamed section can grow above the viewport. The browser then
+    adjusts the scroll position and can hide the back-to-top button during
+    a measurement. Use `openScrolledHome` in `tests/e2e/_helpers/to-top.ts`
+    to wait for the page and its position meter before scrolling to a fixed
+    offset. Check the gap above the dock in
+    `tests/e2e/layout/mobile-readability.spec.ts`.
 
 ## Pre-push judgement list
 

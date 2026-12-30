@@ -1,9 +1,8 @@
 import { FRAME_DEADLINE_MS } from '@/tests/e2e/_helpers/geometry';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { openShell } from '@/tests/e2e/_helpers/shell';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL_CHROME = '.shell-chrome';
-const SHELL_FORM = '[data-testid="shell-form"]';
 const OBSERVE_WINDOW_MS = 1500;
 const MIN_FRAMES = 3;
 const SUBPIXEL_PX = 1;
@@ -51,9 +50,7 @@ test.describe('the server-rendered shell survives hydration', { tag: '@cross-bro
       },
       [SHELL_CHROME] as const,
     );
-    await page.goto('/');
-    await page.waitForSelector(SHELL_FORM, { state: 'attached' });
-    await waitForHydration(page, SHELL_FORM);
+    await openShell(page);
     const framesAtHydration = await page.evaluate(() => {
       window.__shellWatch.hydrated = true;
       return window.__shellWatch.frames;

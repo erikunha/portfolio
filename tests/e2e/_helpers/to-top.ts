@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { settleFrames } from './geometry';
 import { waitForHydration } from './hydration';
+import { gotoSettled } from './streamed';
 
 export const TO_TOP_NUDGE_PX = 16;
 const TO_TOP_SELECTOR = '.to-top-btn';
@@ -16,6 +17,13 @@ export async function scrollByInput(page: Page, deltaPx: number): Promise<void> 
     if (!WHEEL_UNSUPPORTED.test(String(error))) throw error;
     await page.evaluate((by) => window.scrollBy(0, by), deltaPx);
   }
+}
+
+export async function openScrolledHome(page: Page, top: number): Promise<void> {
+  await gotoSettled(page, '/');
+  await expect(page.locator('.pos-line')).toHaveCSS('--posf', '0');
+  await page.evaluate((y) => window.scrollTo(0, y), top);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
 }
 
 export async function revealToTop(page: Page, deltaPx = TO_TOP_NUDGE_PX): Promise<void> {

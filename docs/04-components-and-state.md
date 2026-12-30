@@ -26,7 +26,9 @@ The folders in `components/` serve more than one feature: `BrandLink`, `BreakAft
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
 Vitest tests use `*.test.ts(x)`; component Playwright specs use `*.e2e.ts`.
-`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `React.lazy` behind a hydration flag, so the server renders nothing for the rain (consumed by `GlobalMotion` from the root layout).
+`ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` split their code with `React.lazy` through `LazyIsland`.
+The shell and form use `OnDemandIsland`. See [client islands](../ARCHITECTURE.md#client-islands) for loading, replay and retry.
+`MatrixRainLazy` in `features/motion/ui/MatrixRain/` waits for hydration before loading the rain. `GlobalMotion` mounts it from the root layout.
 
 The naming gate scans `app`, `components`, `evals`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
@@ -187,8 +189,8 @@ Three islands use `useReducer` for state that several handlers change:
 - `ContactForm`: `contactSubmitReducer` in `contact-submit-state.ts`.
 Every router read is `usePathname()`. Readers: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (marks the current page), `LanguageSwitch` (the twin route of each language) and the global `TypeReveal` (mounted on every route by `GlobalMotion`). The error pages, `LazyIsland` and `useContactSubmit` read the page locale from the path.
 Section navigation shares state through `SectionNavigationProvider`. Its context value (actions, copy, chrome, locale, route and the store) never changes after the first render. The current section, the drawer and the motion state live in a small external store that `useCurrentSection`, `useDrawerOpen` and `useMotionOn` read with `useSyncExternalStore`. The server snapshot is the initial state.
-The viewport is read with `useBreakpoint`, a `useSyncExternalStore` hook over `matchMedia` whose server snapshot is desktop. It has no provider. A context value that changes after hydration forces every dehydrated Suspense boundary below it, the lazy shell and the contact form included, to discard their server DOM and client-render.
-The same rule is why the navigation provider keeps scroll, drawer and motion state out of its context value; text typed into the server-rendered fields before an island hydrates stays in the kept DOM, and the island adopts it into its state on mount.
+`useBreakpoint` reads the viewport with `useSyncExternalStore` over `matchMedia`. Its server snapshot is desktop.
+The shell and contact form read the field values from the server DOM on mount. See [client islands](../ARCHITECTURE.md#client-islands) for how the navigation provider preserves those nodes.
 Other cross-island coordination uses window `CustomEvent`s.
 For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.client` session counter listens to increment a counter, with no shared parent state.
 
@@ -218,7 +220,7 @@ Where an island starts and how it is named is in [ADR 0002](adr/0002-dependency-
 1. **Effects.** Use an effect only to synchronise with something outside React. Every cleanup leaves the state valid for the setup to run again, because Strict Mode runs setup, cleanup and setup in development. Example: `features/chrome/ui/PositionMeter/PositionMeter.client.tsx`.
 2. **Manual memo.** The React Compiler is off, so memoise by hand only when the work is expensive and the component renders for another reason, or when the identity feeds an effect or a context. `useMemo` is a performance hint, not a guarantee. Example: `land` in `features/contact/ui/ContactTimezone/ContactTimezone.client.tsx`.
 3. **Primitives first.** Before writing another listener or timer, use `observeInView`, `pauseWhileHidden`, `useVisibleInterval`, `useCountdown`, `useAnnouncer`, `useCopyFeedback`, `createListeners`, `afterActivation` or `subscribeMotion` from `lib/hooks`, `lib/dom`, `lib/motion` and `lib/state`.
-4. **Lazy code.** Every `lazy` and `dynamic` import degrades only its own piece, through `LazyIsland`, an `ErrorBoundary` or a fallback in the loader. React caches a rejected load, so the boundary offers a reload, not a retry. There are two exceptions. The time zone panel builds a new `lazy()` for each attempt and offers a retry without a reload (`features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`). The route error screen falls through to `global-error`. Example: `components/LazyIsland/LazyIsland.client.tsx`.
+4. **Lazy code.** Every `lazy` and `dynamic` import degrades only its own piece, through `LazyIsland`, an `ErrorBoundary` or a fallback in the loader. React caches a rejected load, so the boundary offers a reload, not a retry. There are three exceptions. The time zone panel builds a new `lazy()` for each attempt and offers a retry without a reload (`features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`). For the shell and contact form, [the gate handles failures](../ARCHITECTURE.md#client-islands) before React sees a rejection. The route error screen falls through to `global-error`. Example: `components/LazyIsland/LazyIsland.client.tsx`.
 5. **React 19.**
 
 | Feature | Rule |
