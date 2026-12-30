@@ -224,8 +224,9 @@ Projects does not read the user agent or wait on live data.
 
 `features/home/github/server/city-source.ts` caches the editions in `cityEditions`.
 The home pages take the first edition.
-If the published snapshot is valid and ends on or after the last day in `public/city.json`, the page uses it and revalidates on demand after an hour.
-Otherwise it serves the committed file and revalidates on demand after a minute.
+The page prefers a valid published snapshot that ends on or after the last day in `public/city.json`. It revalidates a published snapshot on demand after an hour.
+If the two editions differ only because the published copy lacks the added line count, the page uses the complete file and keeps both versions available.
+Whenever it serves the committed file, it revalidates on demand after a minute.
 `GithubSection` renders the summary in HTML and passes the version and the camera instructions in the page language to `CityCanvasLazy`.
 The canvas requests that exact version so the picture matches the summary even after a refresh.
 The route checks the cached editions, then retries with `latestEditions` on a miss.

@@ -19,6 +19,7 @@ export type CityTotals = {
   commits: number;
   checks: number;
   linesChanged: number;
+  diff?: { additions: number; deletions: number };
   perMonth: CityMonth[];
 };
 
@@ -69,9 +70,22 @@ function pull(item: unknown, index: number, repos: readonly string[]): CityPull 
   return pullOf(record, repos);
 }
 
+const mergedSize = (pulls: CityPull[]) =>
+  pulls.reduce((total, entry) => (entry.open ? total : total + entry.size), 0);
+
+function checkedAdditions(value: unknown, linesChanged: number): number {
+  const additions = count(value, 'additions');
+  if (!Number.isSafeInteger(linesChanged)) refuse('additions require a safe merged size');
+  if (additions > linesChanged) refuse('additions exceed the merged size');
+  return additions;
+}
+
 export function parseCitySnapshot(input: unknown): CitySnapshot {
   if (typeof input !== 'object' || input === null) return refuse('not an object');
-  const { since, until, repos, checks, items, ...extra } = input as Record<string, unknown>;
+  const { since, until, repos, checks, items, additions, ...extra } = input as Record<
+    string,
+    unknown
+  >;
   const stamp = day(until, 'until');
   const first = windowStart(stamp);
   if (since !== first) refuse('since is not the first day of the year to until');
@@ -95,6 +109,9 @@ export function parseCitySnapshot(input: unknown): CitySnapshot {
     until: stamp,
     pulls,
     checks: checksByRepo(repos as string[], run),
+    ...(additions === undefined
+      ? {}
+      : { additions: checkedAdditions(additions, mergedSize(pulls)) }),
   };
 }
 
@@ -122,16 +139,22 @@ function monthsFrom(first: string, until: string): Omit<CityMonth, 'merged'>[] {
 export function cityTotals(snapshot: CitySnapshot): CityTotals {
   const { until, pulls } = snapshot;
   const merged = pulls.filter((entry) => !entry.open);
-  const sum = (field: 'commits' | 'size') =>
-    merged.reduce((total, entry) => total + entry[field], 0);
+  const linesChanged = mergedSize(pulls);
+  const additions =
+    snapshot.additions === undefined
+      ? undefined
+      : checkedAdditions(snapshot.additions, linesChanged);
   const months = merged.map((entry) => entry.day.slice(0, MONTH_LENGTH));
   const [first] = merged.map((entry) => entry.day).sort();
   return {
     merged: merged.length,
     open: pulls.length - merged.length,
-    commits: sum('commits'),
+    commits: merged.reduce((total, entry) => total + entry.commits, 0),
     checks: checksRun(snapshot),
-    linesChanged: sum('size'),
+    linesChanged,
+    ...(additions === undefined
+      ? {}
+      : { diff: { additions, deletions: linesChanged - additions } }),
     perMonth: (first ? monthsFrom(first, until) : []).map(({ month, partial }) => ({
       month,
       merged: months.filter((entry) => entry === month).length,

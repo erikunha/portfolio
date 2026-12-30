@@ -24,6 +24,41 @@ const withItem = (item: unknown) => ({
 });
 
 describe('parseCitySnapshot', () => {
+  it.each([-1, 0.5, '1', null, 36])(
+    'refuses invalid additions %s against 35 merged lines',
+    (additions) => {
+      expect(() => parseCitySnapshot({ ...file, additions })).toThrow('city snapshot: additions');
+    },
+  );
+
+  it('accepts a safe merged sum even when open lines would overflow it', () => {
+    const items = [
+      [1, Number.MAX_SAFE_INTEGER, 1, DAYS.until, 0, null, 0, 0, 1],
+      [2, 1, 1, DAYS.until, 0, null, 1, 0, 1],
+    ];
+    const additions = Number.MAX_SAFE_INTEGER;
+    expect(cityTotals(parseCitySnapshot({ ...file, items, additions })).diff).toEqual({
+      additions,
+      deletions: 0,
+    });
+  });
+
+  it('refuses a split when the merged sum exceeds the safe integer range', () => {
+    const items = [
+      [1, Number.MAX_SAFE_INTEGER, 1, DAYS.until, 0, null, 0, 0, 1],
+      [2, 1, 1, DAYS.until, 0, null, 0, 0, 1],
+    ];
+    expect(() => parseCitySnapshot({ ...file, items, additions: 1 })).toThrow(
+      'city snapshot: additions',
+    );
+  });
+
+  it('still refuses extra fields alongside additions', () => {
+    expect(() => parseCitySnapshot({ ...file, additions: 1, deletions: 34 })).toThrow(
+      'unexpected snapshot fields',
+    );
+  });
+
   it('names each column of a record', () => {
     expect(parseCitySnapshot(file).pulls[1]).toEqual({
       repo: 'portfolio',
@@ -102,6 +137,29 @@ describe('parseCitySnapshot', () => {
 });
 
 describe('cityTotals', () => {
+  it.each([0, 12, 35])('splits only merged lines with %i additions', (additions) => {
+    const snapshot = parseCitySnapshot({ ...file, additions });
+    expect(snapshot.additions).toBe(additions);
+    expect(cityTotals(snapshot)).toMatchObject({
+      linesChanged: 35,
+      diff: { additions, deletions: 35 - additions },
+    });
+  });
+
+  it('omits the split for legacy editions', () => {
+    const snapshot = parseCitySnapshot(file);
+    expect(snapshot).not.toHaveProperty('additions');
+    expect(cityTotals(snapshot)).not.toHaveProperty('diff');
+  });
+
+  it.each([36, Number.MAX_SAFE_INTEGER + 1])(
+    'refuses %i additions on a supplied snapshot',
+    (additions) => {
+      const snapshot = parseCitySnapshot(file);
+      expect(() => cityTotals({ ...snapshot, additions })).toThrow('city snapshot: additions');
+    },
+  );
+
   it('counts open pull requests apart and sums merged ones only', () => {
     expect(cityTotals(parseCitySnapshot(file))).toEqual({
       merged: 3,

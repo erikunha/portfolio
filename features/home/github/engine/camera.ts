@@ -8,7 +8,7 @@ const NARROW_BOARD_HEIGHT = 677;
 const WIDE = {
   focal: WIDE_BOARD_FOCAL / WIDE_BOARD_HEIGHT,
   widest: 0.68,
-  distance: 1080,
+  distance: 1060,
   centreX: 0.6,
   centreY: 0.5,
 } as const;
@@ -21,7 +21,7 @@ const NARROW = {
 } as const;
 const TARGET_HEIGHT = 60;
 const START_HEADING = 0.35;
-const HEADING_PER_SECOND = 0.05;
+const HEADING_PER_SECOND = 0.04;
 const START_PITCH = -0.62;
 const PITCH_DROP = 0.1;
 const LOWEST_PITCH = -0.02;

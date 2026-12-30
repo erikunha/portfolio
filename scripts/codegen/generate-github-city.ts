@@ -213,6 +213,13 @@ function checksOf({ lastCommit }: PullNode): number {
   return head.commit.statusCheckRollup?.contexts.totalCount ?? 0;
 }
 
+function lineCount(value: number): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error('github city: line counts must be nonnegative safe integers');
+  }
+  return value;
+}
+
 export function buildCityFile(nodes: readonly PullNode[], until: string): Collected {
   const hidden: Record<string, number> = {};
   const count = (reason: string) => {
@@ -245,9 +252,11 @@ export function buildCityFile(nodes: readonly PullNode[], until: string): Collec
   const repos = [...new Set(records.map(({ repo }) => repo))].sort((a, b) => a.localeCompare(b));
   const items = records.map(({ node, repo, title, day, open }): CityItem => {
     const type = TYPE_PREFIX.exec(node.title)?.[1] ?? '';
+    const additions = lineCount(node.additions);
+    const deletions = lineCount(node.deletions);
     return [
       node.number,
-      node.additions + node.deletions,
+      lineCount(additions + deletions),
       node.commits.totalCount,
       day,
       CATEGORY_OF_TYPE[type] ?? UPKEEP,
@@ -257,19 +266,21 @@ export function buildCityFile(nodes: readonly PullNode[], until: string): Collec
       node.changedFiles,
     ];
   });
-  const run = records
-    .filter(({ open }) => !open)
-    .map(({ node, repo }) => ({ repo, checks: checksOf(node) }));
+  const merged = records.filter(({ open }) => !open);
+  const additions = lineCount(merged.reduce((total, { node }) => total + node.additions, 0));
+  const run = merged.map(({ node, repo }) => ({ repo, checks: checksOf(node) }));
   const checks = repos.map((name) =>
     run.reduce((total, one) => (one.repo === name ? total + one.checks : total), 0),
   );
-  return { file: { since: windowStart(until), until, repos, checks, items }, hidden };
+  return { file: { since: windowStart(until), until, repos, checks, additions, items }, hidden };
 }
 
-const serialize = ({ since, until, repos, checks, items }: CityFile): string =>
-  `{\n  "since": ${JSON.stringify(since)},\n  "until": ${JSON.stringify(until)},\n  "repos": ${JSON.stringify(repos)},\n  "checks": ${JSON.stringify(checks)},\n  "items": [\n${items
+const serialize = ({ since, until, repos, checks, additions, items }: CityFile): string => {
+  const added = additions === undefined ? '' : `  "additions": ${additions},\n`;
+  return `{\n  "since": ${JSON.stringify(since)},\n  "until": ${JSON.stringify(until)},\n  "repos": ${JSON.stringify(repos)},\n  "checks": ${JSON.stringify(checks)},\n${added}  "items": [\n${items
     .map((item) => `    ${JSON.stringify(item)}`)
     .join(',\n')}\n  ]\n}\n`;
+};
 
 const untitled = ([
   number,

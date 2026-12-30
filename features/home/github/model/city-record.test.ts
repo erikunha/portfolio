@@ -7,6 +7,15 @@ const file = committed as unknown as CityFile;
 const [first] = file.items;
 
 describe('the browser reader of the city data', () => {
+  it('preserves additions, including zero', () => {
+    const edition = { ...file, additions: 0 };
+    expect(readCity(edition).additions).toBe(0);
+    expect(readCity({ ...edition, additions: 12 }).additions).toBe(12);
+    const legacy: CityFile = { ...file };
+    delete legacy.additions;
+    expect(readCity(legacy)).not.toHaveProperty('additions');
+  });
+
   it('reads the committed file as the validating parser does', () => {
     expect(readCity(file)).toEqual(parseCitySnapshot(file));
   });

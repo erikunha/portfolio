@@ -40,6 +40,24 @@ describe('cityEditions', () => {
     vi.useRealTimers();
   });
 
+  it('prefers the complete edition when only the merged additions are missing', async () => {
+    const { additions, ...current } = fallback;
+    expect(additions).toBeDefined();
+    get.mockResolvedValue({ current, previous: file(-1) });
+    const [first, second, third] = await cityEditions();
+    expect(first.file).toEqual(fallback);
+    expect(second?.file).toEqual(current);
+    expect(second?.version).not.toBe(first.version);
+    expect(third?.file).toEqual(file(-1));
+  });
+
+  it('keeps a different publication from the same day even without a split', async () => {
+    const current = file(0);
+    get.mockResolvedValue({ current });
+    const [first] = await cityEditions();
+    expect(first.file).toEqual(current);
+  });
+
   it('puts the published snapshot first and keeps the day before and the committed file', async () => {
     get.mockResolvedValue({ current: file(2), previous: file(1) });
     expect(await editions()).toEqual([file(2).until, file(1).until, fallback.until]);

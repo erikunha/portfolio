@@ -110,8 +110,52 @@ describe('buildCityFile', () => {
       until: '2026-05-09',
       repos: ['portfolio'],
       checks: [5],
+      additions: 7,
       items: [[1, 10, 2, '2026-05-02', 0, 'Add part a', 0, 0, 4]],
     });
+  });
+
+  it('sums additions once per published merge across repositories, even with a hidden title', () => {
+    const merged = node(1, { additions: 13, mergedAt: '2025-05-10T04:00:00Z' });
+    const file = build([
+      open(1),
+      merged,
+      merged,
+      node(1, { ...inRepo('acme/widgets'), additions: 29, title: 'fix: production harness' }),
+      open(2),
+      node(3, { mergedAt: '2025-05-10T02:00:00Z' }),
+      node(4, { mergedAt: '2026-05-10T04:00:00Z' }),
+      node(5, inRepo('acme/secret', { isPrivate: true })),
+      node(6, inRepo('acme/harness-setup')),
+      node(7, { author: { login: 'someone', __typename: 'User' } }),
+    ]);
+    expect(file.additions).toBe(42);
+    expect(file.checks).toEqual([5, 5]);
+    expect(file.items.map((item) => [item[5], item[6]])).toEqual([
+      ['Add part a', 0],
+      [null, 0],
+      ['Add part b', 1],
+      ['Add part d', 1],
+    ]);
+    expect(JSON.parse(renderCityFile(file)).additions).toBe(42);
+  });
+
+  it.each([
+    { additions: -1 },
+    { deletions: -1 },
+    { additions: 0.5, deletions: 0.5 },
+    { additions: Number.NaN },
+    { deletions: Number.POSITIVE_INFINITY },
+    { additions: Number.MAX_SAFE_INTEGER, deletions: 1 },
+    { additions: null },
+    { deletions: '3' },
+  ])('refuses invalid line counts %j before combining them', (counts) => {
+    expect(() => build([node(1, counts as Partial<PullNode>)])).toThrow('github city: line counts');
+  });
+
+  it('refuses an additions total outside the safe integer range', () => {
+    const largest = node(1, { additions: Number.MAX_SAFE_INTEGER, deletions: 0 });
+    expect(() => build([largest, node(2)])).toThrow('github city: line counts');
   });
 
   it('keeps one total of checks for each repository, over its merged records', () => {
@@ -338,6 +382,17 @@ describe('renderCityFile', () => {
     expect(JSON.parse(renderCityFile(file))).toEqual(file);
   });
 
+  it('round-trips zero additions for a deletion-only merge', () => {
+    const deletion = build([node(1, { additions: 0 }), open(2)]);
+    expect(JSON.parse(renderCityFile(deletion))).toEqual({ ...deletion, additions: 0 });
+  });
+
+  it('round-trips a legacy file with no additions total', () => {
+    const legacy: CityFile = { ...file };
+    delete legacy.additions;
+    expect(JSON.parse(renderCityFile(legacy))).toStrictEqual(legacy);
+  });
+
   it('refuses a file that does not read back', () => {
     expect(() => renderCityFile({ ...file, until: '' })).toThrow('city snapshot: until');
   });
@@ -368,7 +423,9 @@ describe('renderCityFile', () => {
   it('drops the titles of the oldest records instead of outgrowing the limit', () => {
     const big = noisy(300, 200);
     const fitted = renderCityFile(big);
-    const titles = (JSON.parse(fitted) as typeof big).items.map((item) => item[5]);
+    const restored = JSON.parse(fitted) as CityFile;
+    expect(restored.additions).toBe(14);
+    const titles = restored.items.map((item) => item[5]);
     const dropped = titles.findIndex((title) => title !== null);
     expect(gzipSync(fitted).byteLength).toBeLessThan(20 * 1024);
     expect(titles).toHaveLength(300);
