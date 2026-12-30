@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="920" viewBox="0 0 960 920" role="img" aria-labelledby="title desc">
   <title id="title">Contact limits run before the body read</title>
-  <desc id="desc">ContactForm posts four fields. defineHandler checks origin, hashes the client IP and applies both limits before reading JSON. Invalid input stops the request. Valid messages receive a keyed ID or a random ID if the mail key is missing.</desc>
+  <desc id="desc">ContactForm posts four fields. defineHandler checks origin, hashes the client IP and checks both limits before reading JSON. Missing Redis credentials let the request pass the rate check. If the configured limiter throws or times out, each instance counts in memory. The salt lookup and limiter can use Redis before the honeypot rejects a message without saving or sending it. Valid messages receive a keyed ID or a random ID if the mail key is missing.</desc>
   <defs>
     <marker id="tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 Z" fill="#00ff41"/>
@@ -48,13 +48,14 @@
     <text x="620" y="694" font-size="18" fill="#e6ffe6" text-anchor="start">400 validation_failed</text>
     <path d="M557 688 H605" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
     <rect x="38" y="731" width="10" height="10" fill="#00ff41" stroke="none"/>
-    <text x="64" y="742" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">Honeypot hp_check is filled</text>
+    <text x="64" y="742" font-size="19" fill="#e6ffe6" text-anchor="start" font-weight="bold">hp_check has non-whitespace text</text>
     <text x="620" y="742" font-size="18" fill="#e6ffe6" text-anchor="start">400 rejected</text>
     <path d="M557 736 H605" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>
     <text x="64" y="357" font-size="18" fill="#e6ffe6" text-anchor="start">Wait up to 500 ms for the shared salt.</text>
     <text x="64" y="382" font-size="18" fill="#e6ffe6" text-anchor="start">Use an instance salt if unavailable.</text>
-    <text x="64" y="450" font-size="18" fill="#e6ffe6" text-anchor="start">3 per 10 min and 10 per 24 h. Each</text>
-    <text x="64" y="475" font-size="18" fill="#e6ffe6" text-anchor="start">gets 1 s. On outage, limit per instance.</text>
+    <text x="64" y="445" font-size="18" fill="#e6ffe6" text-anchor="start">3 per 10 min and 10 per 24 h. Each gets 1 s.</text>
+    <text x="64" y="465" font-size="18" fill="#e6ffe6" text-anchor="start">Missing Redis credentials let requests pass.</text>
+    <text x="64" y="485" font-size="18" fill="#e6ffe6" text-anchor="start">On outage or timeout, limit per instance.</text>
     <text x="64" y="599" font-size="18" fill="#e6ffe6" text-anchor="start">Unreadable or incomplete after 5 s</text>
     <text x="620" y="599" font-size="18" fill="#e6ffe6" text-anchor="start">400 invalid_body</text>
     <path d="M557 593 H605" stroke="#00ff41" stroke-width="2" fill="none" marker-end="url(#tip)"/>

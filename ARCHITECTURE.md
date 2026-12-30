@@ -16,7 +16,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois` or `whoami`, each also with `--recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
   Any other input goes to the model.
   Follow-up questions read the earlier turns of the conversation. The latest answer ends with a privacy receipt; `privacy forget` erases a conversation.
-- Contact form with durable submission, explicit delivered or queued feedback and a bounded retry twice a day.
+- Contact form with sent or queued feedback and a retry job scheduled twice a day.
 - Live Lighthouse score from the PSI API, cached daily.
 - `MOTION` switch: the one control for every animation. A first visit starts with motion on, whatever the operating system asks. Without JavaScript, a reduced-motion setting stops CSS animations and transitions.
 - Machine-readable surfaces: `/api/erik.json`, `/api/mcp`, `/llms.txt`, `/.well-known/{agent.json,ard.json,security.txt}`, `/robots.txt`, `/sitemap.xml`, and an IndexNow key file with a post-deploy ping.
@@ -253,8 +253,8 @@ app/css/                             # global styles, Tailwind v4 via PostCSS
 app/(en)/design-system/            # MDX docs inside the shared shell
 app/(en)/design-system/_components/ds-nav.ts  # page tree: feeds the side rail, drawer, pager and sitemap
 app/api/ask/route.ts                 # Fluid Compute: LLM streaming via AI Gateway
-app/api/contact/route.ts             # Node: durable contact submission, 200 accepted or 202 queued
-app/api/contact-retry/route.ts       # cron: retry undelivered contact messages
+app/api/contact/route.ts             # Node: contact submission, 200 accepted, 202 queued or 502 unconfirmed
+app/api/contact-retry/route.ts       # cron: retry pending contact messages
 app/api/error-digest/route.ts        # cron: mail new or noisy client and server error fingerprints
 app/api/lighthouse/route.ts          # Node: reads the PSI cache
 app/api/erik.json/route.ts           # static profile, cached
@@ -459,7 +459,7 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 - `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`. When the usage never resolves, an answer the server stopped (a visitor who left, the 12 second stall limit, the 30 second deadline) is charged the reserved input plus the text the model wrote, by the reservation's own estimate. It stays charged in full after a provider error that followed output, after an output guard stop, and after a finished answer whose usage never arrived. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
-- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
+- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Missing Redis credentials let requests pass rate limiting and deduplication. When a configured limiter throws or times out, contact and ask enforce limits in memory per instance ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
 - A visitor who leaves mid-answer aborts the upstream call, whether the response stream is cancelled or `request.signal` aborts. Settlement and the log write still run from `after()`, with status `aborted`. A request cancelled during the checks never calls the model: the reservation is refunded, the lock released and the exchange logged as `aborted`. The MCP tool passes its request to the question it asks. The code that listens to a request signal holds the request until the answer is settled, because a collected `Request` no longer passes on an abort. On Vercel a disconnect reaches a function only because `vercel.json` sets `supportsCancellation` for `app/api/ask/route.ts` and `app/api/mcp/route.ts`.
 - The recorded answer holds the model text that was sent, so a word held back and never sent is left out.
 - An error from the store or the model is described without the command or content it echoes (`lib/log/log-error.ts`). The logger does the same for a whole error object, and it removes the store's command and reply body from any string or message it is given, so no caller has to. A store error is described by its class, reply code and command name, never its arguments. An error keeps its `code`, its cause and the first nested errors of an aggregate, to a fixed depth and count.
@@ -514,13 +514,13 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [Zod validation in defineHandler] → 400 validation_failed
 [honeypot check]                   → 400 rejected if filled
 [message id: keyed digest of name, email, message]
-[write to Upstash KV: contact:msg:{id}, 2s]     durable first
+[attempt to write contact:msg:{id} to Upstash KV, 2s]
     └── error or deadline: the write counts as unconfirmed
           └── 20 sends on an unconfirmed write spent: 502 storage_unavailable
-[Resend send, 10s or what the 18s budget leaves; with no time left, no send and no unconfirmed send spent]
+[Resend send, up to 10s after reserving 3s for the queue. No time left: skip send and allowance]
     ├── accepted: drop a pending entry and a give-up mark (1s, best effort), 200 ok + id
     └── error, timeout, missing key or no time left: enqueue in the outbox, 3s for all queue steps
-          ├── saved or pending: 202 queued + id
+          ├── stored message and pending entry confirmed: 202 queued + id
           └── anything else: 502
                 ├── write confirmed: delivery_unavailable
                 └── write unconfirmed: storage_unavailable
@@ -530,26 +530,26 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 
 | Save | Send | Queue | Visitor reads | What is true afterwards |
 | --- | --- | --- | --- | --- |
-| ok | ok | not run | message sent | Record kept, one email, no pending entry and no give-up mark. |
-| ok | failed or unknown | ok, or already pending | saved, send not confirmed | At least one cron send follows. Within 24 hours it uses a key Resend still knows, so an accepted email is not sent twice. |
-| ok | failed or unknown | full or confirmed absent | delivery not confirmed | Record deleted, unless the cron had given up on it. |
-| ok | failed or unknown | failed, late or unreadable | delivery not confirmed | A late queue write still sends through the cron. Sending again is the same message. |
-| failed or late | ok | not run | message sent | A late write leaves the record. |
-| failed or late | failed or unknown | ok (the write had landed) | saved, send not confirmed | Same as a confirmed save. |
-| failed or late | failed or unknown | anything else | not confirmed saved or sent | A write that lands later leaves one record that only a new send or the 90 day TTL touches. |
-| failed or late | allowance spent | not run | not confirmed saved or sent | No email. |
-| any | the browser got no answer | any | not confirmed sent | Sending again is the same message. |
+| ok | ok | not run | message sent | Resend confirmed acceptance. Cleanup can leave a pending entry or a give-up mark. |
+| ok | failed, unknown or skipped | ok, or already pending | saved, send not confirmed | The route confirmed a stored message and a pending entry. Resend may have accepted the mail before its reply was lost. |
+| ok | failed, unknown or skipped | full or confirmed absent | delivery not confirmed | Cleanup can delete the record. It keeps pending records and those the cron gave up on. |
+| ok | failed, unknown or skipped | failed, late or unreadable | delivery not confirmed | A late queue write can leave the message pending for the cron. |
+| failed or late | ok | not run | message sent | Resend confirmed acceptance. The write may still land. |
+| failed or late | failed, unknown or skipped | ok (the write had landed) | saved, send not confirmed | Same as a confirmed save. |
+| failed or late | failed, unknown or skipped | anything else | not confirmed saved or sent | A late write can leave a record or a pending entry. |
+| failed or late | allowance spent | not run | not confirmed saved or sent | This request skips the send and the queue. |
+| any | the browser got no answer | any | not confirmed sent | The server may have finished the submission. |
 
-- KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn.
+- The route tries to save before sending. A 200 confirms Resend acceptance even if the save was unconfirmed.
+  A 202 confirms queueing and the form links to LinkedIn. A 502 means the route confirmed neither acceptance nor queueing. It reports `delivery_unavailable` for a confirmed save and `storage_unavailable` otherwise.
 - `contactMessageId` (`features/contact/server/message-id.ts`) derives a UUID from an HMAC-SHA-256 of the cleaned name, email and message.
   The HMAC key comes from `RESEND_API_KEY` through HKDF under the label `contact-message-id`, so a log reader cannot guess a message from its id.
-  It names the record, the outbox entry, the Resend idempotency key, the `Ref:` line and the reference the visitor gets, so the same message sent again is the same message.
-  With no key the id is random: repeats become separate messages and nothing is lost.
-  Resend deduplicates for 24 hours; a send of the same message after that is delivered again, and a duplicate is preferred to a loss.
-  The cron is one such send: when Resend accepted the first send, its answer was lost and the first cron send that reaches Resend comes more than 24 hours later, the mail arrives twice.
-  A missing or changed `RESEND_API_KEY` is the other way to two mails, described in [Changing the Resend key](docs/handbook/review-merge-release.md#changing-the-resend-key).
-- A save that fails or misses its 2 second deadline does not stop the send, and leaves no promise about a stored copy.
-  Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
+  With the same key and content, repeats reuse the record key, outbox id, Resend idempotency key, `Ref:` line and visitor reference.
+  With no key the id is random and repeats get separate ids.
+  Resend deduplicates for 24 hours. If Resend accepted the first send and its reply was lost, a late retry outside that window can send a duplicate.
+  A missing or changed `RESEND_API_KEY` can also lead to duplicates. See [Changing the Resend key](docs/handbook/review-merge-release.md#changing-the-resend-key).
+- If the save fails or misses its 2 second deadline, the route checks `getUnstoredSendAllowance` before attempting delivery.
+  Each server instance allows 20 such attempts per rolling 24 hours in memory. With no time left for delivery, the route skips the check and tries to queue.
 - The request has one budget of 18 seconds from arrival (`CONTACT_REQUEST_BUDGET_MS`), and the browser gives up at 20.
   The limiters, the salt read and the upload spend it first. The save keeps its own 2 seconds, the send gets what is left after reserving 3 for the queue, up to 10, and the queue keeps its 3.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
@@ -563,19 +563,21 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 ### Retry
 
 `GET /api/contact-retry` runs `retryPendingContacts` and requires the `CRON_SECRET` bearer through `requireCron(req)` (401 on a missing or wrong bearer, or a secret shorter than 16 characters).
-`vercel.json` schedules it twice a day, so a queued message gets at least one retry before it is 24 hours old.
+`vercel.json` schedules it twice a day. A run can arrive late or leave entries for the next run.
 
-`contact:outbox` is a sorted set of message ids scored by the time of the latest `queued` answer, and a repeat moves its score forward. `contact:outbox:attempts` counts the cron sends that failed since that answer, and each `queued` answer sets it back to zero.
-The cron drops an entry only after at least one of those sends failed: when the answer is 24 hours old (the window in which Resend honors the idempotency key), or at 3 failures.
-An entry with no failed send is sent however late the run is, so every `queued` answer is followed by a real attempt.
-The cron counts a failure, gives up or drops an entry with no record only while the score is still the one it read, each in one Lua script, so a repeat that arrives during a run is kept.
+`contact:outbox` is a sorted set of message ids. The score starts at the submission's `receivedAt` in milliseconds. Requeueing a pending id takes the later of that timestamp and the previous score plus 1 millisecond.
+Both writes reset `contact:outbox:attempts` to zero. The counter tracks recorded cron delivery failures for that score.
+With a stored message and zero failures, the first retry is eligible even after 24 hours. With one or more failures, the cron gives up on its next check if the score is at least 24 hours old or the counter has reached 3.
+An entry with no stored message can be dropped without a send.
+The cron counts a failure, gives up or drops an entry with no record only while the score is still the one it read. Each Lua script checks the score before changing the entry. A successful send clears the entry by id.
 The loop stops starting sends 40 seconds in.
 Removal never deletes `contact:msg:{id}`, which keeps a 90-day TTL.
 Every save starts those 90 days again. Keeping the first deadline could expire the record of a repeat before the cron sends it.
 A submit reports an id as queued only while its record exists, checked in the same script as the pending entry, so an entry left by a half-failed erasure is not a promise.
 An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries 90 days old are removed when a new one is added and when they are counted.
 
-Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name and status, never addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
+The `api request` log uses the request's random `requestId`. The `contact message answered` log links it to the `msgId` and outcome. Submission responses use `msgId` as `requestId` and `X-Request-Id`. Earlier refusals use the random id.
+Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with the idempotency key `contact:<msgId>`. Delivery logs can include the provider error's name and status. They omit addresses and bodies.
 
 ### Timezone panel
 
@@ -590,8 +592,9 @@ The form and the panel share a message store (`createMessageStore`, one instance
 ### Anti-spam
 
 - Rate limit per IP (3 per 10 minutes, and 10 per 24 hours in a fixed window that ends at 00:00 UTC) and a message length from 10 through 2000 characters.
+  If configured Redis fails or times out, each instance enforces both limits in memory with rolling windows. With missing credentials the route lets the request through this check.
 - No CAPTCHA.
-- Honeypot field `hp_check`, hidden with `display: none` so browser autofill skips it, with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. After schema validation `isHoneypotTripped()` checks the body; if filled, the route logs a warning and answers 400 `rejected` without touching KV or Resend, and the form keeps the text and offers the email address.
+- Honeypot field `hp_check`, hidden with `display: none` so browser autofill skips it, with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. Rate limiting can already have used Redis when `isHoneypotTripped()` checks the validated body. Visible text triggers a warning and 400 `rejected` before any message save, queue write or send. The form keeps the text and offers the email address.
 
 ### Accessibility
 
@@ -854,7 +857,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/design-system/*`                                                           | MDX documentation: tokens, components, enforcement, changelog, foundations and primitives, all listed in `ds-nav.ts`            |
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
 | `/api/city/[version]`                                                        | GET for the exact snapshot named by the home page |
-| `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
+| `/api/contact`                                                               | Contact POST handler                                                                                                           |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
 | `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three have a per-IP route limit that fails open, and the edge limit covers all four        |
 | `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |

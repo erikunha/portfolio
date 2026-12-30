@@ -20,7 +20,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
-| a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93, 94 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93 |
 
 ## Rules
@@ -391,6 +391,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `test` to its test path. Run
     `pnpm exec stryker run --mutate "$range" --testFiles "$test" --force`.
     In the JSON report, check that each covered survivor ran at least one test.
+
+94. When a test starts or stops reading repository files, run
+    `pnpm exec vitest run __tests__/meta/policy-test-ledger.test.ts` after staging.
+    The ledger finds readers with `git grep`, outside the import graph. Keep the
+    rows and outcome totals in `docs/policy-test-ledger.md` in sync.
 
 ## Pre-push judgement list
 

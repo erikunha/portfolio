@@ -13,11 +13,13 @@ Client islands hydrate for chrome, animation and interaction.
 
 Section content comes from typed, build-validated `content/*.ts` modules.
 A few `/api/*` handlers form a thin BFF (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway and Google PageSpeed Insights (PSI).
-Rate limiting and dedup fail open, except the contact and ask limits, which fall back to a per-instance in-memory limit when the shared limiter throws or times out ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
-Each instance counts alone, so this bounds abuse during an outage and is not a global quota.
+Missing Redis credentials let requests pass the rate limit check.
+If a configured Redis limiter throws or times out, contact and ask enforce limits in memory on each instance ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
+Other rate limits and dedup fail open.
 The `/api/ask` budget reservation fails closed.
-A contact message the store cannot take is still sent, with no stored copy, up to 20 times in 24 hours per instance.
-Stored messages stay queued when delivery fails.
+If the save is unconfirmed, each instance can still attempt up to 20 contact sends in 24 hours.
+The contact route returns 202 when the send is unconfirmed and the queue confirms a pending entry.
+A full queue can lead to 502.
 
 ## Architectural layers
 
@@ -273,30 +275,32 @@ Without reported usage, other upstream failures and guard aborts cost the full r
 For a server stop or an empty answer, the charge covers reserved input and estimated output, capped at the output limit.
 Other answers with unknown usage keep the full reservation.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
-The rate limiters and dedup fail open, except the contact and ask limiters: when the shared one throws or times out, each server instance enforces the same limit in memory. That bounds abuse during an outage and is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
+Without Redis credentials, the rate limit check passes.
+When the configured Redis limiter throws or times out, each instance enforces its own ask and contact limits in memory ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
 
 ## End-to-end data flow #3 - `/api/contact` (the write path via `defineHandler`)
 
-The contact route checks the request, attempts delivery and queues messages that need another attempt.
+The contact route checks the request before it tries to save and send the message.
 
-First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema, the honeypot and the message id - all before any work is done:
+The handler checks the origin and rate limit before reading the body. It validates the message and checks the honeypot before assigning an ID.
 
-![The contact handler checks origin and rate limits before reading the message, then validates it and assigns an ID.](./figures/contact-entry.svg)
+![The salt and rate limit checks can use Redis before a honeypot rejection stops the handler from saving or sending the message.](./figures/contact-entry.svg)
 
-Then the durability-first write and the delivery attempt:
+The route tries to save the message first. If the save is unconfirmed, a local allowance can still permit a send.
 
-![A successful send returns 200. A failed send leads to the queue. Exhausting the allowance for unconfirmed writes returns 502.](./figures/contact-send.svg)
+![Resend acceptance returns 200. If a send needs an allowance and none remains, the route returns 502.](./figures/contact-send.svg)
 
-And the other branch of the delivery attempt - the send did not succeed, so the message goes to the outbox, whether or not the write was confirmed:
+If the send is unconfirmed or time runs out before it starts, the route tries to queue the message even after an unconfirmed save.
 
-![A confirmed pending message returns 202. Otherwise the initial storage result determines which 502 error the form receives.](./figures/contact-queue.svg)
+![The route returns 202 for a confirmed pending entry. A full queue can return 502. The initial save determines the error code.](./figures/contact-queue.svg)
 
 The ordering is a security property.
 Refuse cross-site requests first.
 Hash the IP so no limiter key holds the raw address.
 Rate limit and bound the body before reading it.
 Validate before the work.
-Touch storage only for requests that pass.
+The salt lookup and rate limiter can already have used Redis when the honeypot rejects a request.
+That rejection skips saving and sending the message.
 Every response carries `X-Request-Id`.
 See doc 05 for the full `defineHandler` contract and the other routes.
 
@@ -304,4 +308,4 @@ See doc 05 for the full `defineHandler` contract and the other routes.
 
 ## Request lifecycle summary (every request)
 
-![Static headers cover both paths. Pages come from the CDN and API routes handle their own request checks.](./figures/edge.svg)
+![The edge sets static headers for pages and APIs. Missing Redis credentials let requests pass the rate limit check. Ask and contact use per-instance limits if configured Redis fails.](./figures/edge.svg)
