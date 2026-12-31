@@ -242,7 +242,7 @@
 
   @media (width >= theme(--viewport-md)) {
     .github-city {
-      min-height: clamp(36rem, calc(100svh - 5rem), 47.1875rem);
+      min-height: clamp(42rem, calc(100svh - 5rem), 47.1875rem);
     }
 
     .github-city-copy a,
