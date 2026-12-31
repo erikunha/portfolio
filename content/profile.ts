@@ -155,7 +155,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
     .join(FACT_SEPARATOR);
   const location = `${country} · ${profile.timezone} · ${availability}`;
   const tagline = `${title} · ${profile.technologyLine}`;
-  const summary = `${title}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
+  const summary = `${headline}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
   const metaDescription = `${headline}, ${META_FOCUS[locale]}. ${country}${FACT_SEPARATOR}${profile.timezone}${FACT_SEPARATOR}${availability.split(FACT_SEPARATOR)[0]}.`;
   return {
     title,

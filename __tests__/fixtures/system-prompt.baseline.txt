@@ -196,7 +196,7 @@ Prefers performance-critical systems and AI-native products and agents with eval
 - Writing: two dev.to articles, "Creating Type-Safe Forms in Angular: Advanced Tip" (Aug 2023) and "What are Progressive Web Apps (PWAs)" (Oct 2021).
 
 ## What Erik does not claim
-- Erik is a senior Full-Stack engineer, not an ML researcher: he builds with AI models and does not train them or do research
+- Erik is a senior full-stack engineer, not an ML researcher: he builds with AI models and does not train them or do research
 - No production RAG or vector search. RAG, embeddings and FAISS are personal work (LedgerLens), plus RAG coursework. The shipped endpoint and eval harness use facts in the prompt, not a vector index.
 - Python is used for LangChain agents, FAISS RAG and evals in personal projects only (LedgerLens and vault-of-loci). Employer backends: Node.js with Express or Fastify, never NestJS.
 - AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.

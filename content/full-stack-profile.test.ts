@@ -4,9 +4,21 @@ import { heroTagline } from './hero';
 import { OPEN_ROLE_TOKENS, OPEN_ROLES_SENTENCE } from './open-roles';
 import { profilePresentation } from './profile';
 import { SECTION_MENU_LINES } from './section-menu';
+import { personSchemas } from './seo';
 import { shellResponses } from './shell-commands';
 import { ShellCommand } from './shell-ui';
 import { SITE_LOCALES } from './site-locale';
+
+it.each(SITE_LOCALES)('separates the public headline from the current job in %s', (locale) => {
+  const { headline, title } = profilePresentation[locale];
+  const person = personSchemas[locale];
+  expect(person.description).toContain(headline);
+  expect(person.jobTitle).toBe(title);
+  const whois = shellResponses[locale].find(({ commands }) =>
+    commands.includes(ShellCommand.WhoIs),
+  );
+  expect(whois?.text).toContain(`erik · ${headline} ·`);
+});
 
 it('presents full-stack work in both languages', () => {
   for (const locale of SITE_LOCALES) {

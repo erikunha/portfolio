@@ -5,7 +5,7 @@ import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS } from './social-urls';
 
 const WHOIS_TOOLS =
-  'full-stack · TypeScript, React, Next.js, Angular, Node.js, Fastify, PostgreSQL, MongoDB, Redis, JavaScript, Tailwind CSS, AWS, Docker · Python, LangChain, LangGraph, LangSmith, Vercel AI SDK';
+  'TypeScript, React, Next.js, Angular, Node.js, Fastify, PostgreSQL, MongoDB, Redis, JavaScript, Tailwind CSS, AWS, Docker · Python, LangChain, LangGraph, LangSmith, Vercel AI SDK';
 
 const SHELL_RESPONSES: ShellResponse[] = [
   {

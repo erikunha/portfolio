@@ -28,7 +28,7 @@ import {
   YEARS_OF_EXPERIENCE,
   YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
-import { HEADLINE_TITLE, HEADLINE_TITLE_PT, PROFILE_TITLE } from '@/content/profile-title';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
 import { projectPresentation } from '@/content/projects';
 import { readingViews } from '@/content/reading-views';
 import { localizedSectionLabel, SECTION_ID, SECTION_REGISTRY } from '@/content/section-registry';
@@ -104,7 +104,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.`,
+      `${HEADLINE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.`,
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');
@@ -114,7 +114,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the English profile exports', () => {
     expect(profileSummary).toBe(
-      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.`,
+      `${HEADLINE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.`,
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
     expect(profilePageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE}`);

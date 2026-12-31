@@ -1,9 +1,14 @@
-import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
+import {
+  HEADLINE_TITLE,
+  HEADLINE_TITLE_PT,
+  PROFILE_TITLE,
+  PROFILE_TITLE_PT,
+} from './profile-title';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export const whoisTitle: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: PROFILE_TITLE,
-  [SITE_LOCALE.pt]: PROFILE_TITLE_PT,
+  [SITE_LOCALE.en]: HEADLINE_TITLE,
+  [SITE_LOCALE.pt]: HEADLINE_TITLE_PT,
 };
 
 export const nowCurrently: Record<SiteLocale, string> = {
@@ -13,4 +18,4 @@ export const nowCurrently: Record<SiteLocale, string> = {
 
 export const NOW_CURRENTLY = nowCurrently[SITE_LOCALE.en];
 
-export const WHOIS_TITLE = PROFILE_TITLE;
+export const WHOIS_TITLE = whoisTitle[SITE_LOCALE.en];

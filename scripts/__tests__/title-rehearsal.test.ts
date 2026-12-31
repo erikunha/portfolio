@@ -36,8 +36,11 @@ const EXPECTED: Record<string, readonly string[]> = {
     `# Erik Cunha · ${NEW.HEADLINE_TITLE}`,
     `- Current title: ${NEW.PROFILE_TITLE}`,
   ],
-  'public/.well-known/agent.json': [`"title": "${NEW.PROFILE_TITLE}"`],
-  'public/.well-known/ard.json': [`, ${NEW.PROFILE_TITLE}:`, 'for a lead yak shaver role?'],
+  'public/.well-known/agent.json': [
+    `"title": "${NEW.PROFILE_TITLE}"`,
+    `Erik Cunha, ${NEW.HEADLINE_TITLE}.`,
+  ],
+  'public/.well-known/ard.json': [`Erik Cunha, ${NEW.HEADLINE_TITLE}:`],
   'README.md': [`**Erik Cunha, ${NEW.HEADLINE_TITLE}.**`],
 };
 
@@ -83,6 +86,12 @@ afterAll(() => {
 describe('a new title in content/profile-title.ts', () => {
   it.each(Object.entries(EXPECTED))('reaches %s', (path, fragments) => {
     for (const fragment of fragments) expect(inCopy(path)).toContain(fragment);
+  });
+
+  it('asks about the headline as a target role in the ARD catalog', () => {
+    expect(inCopy('public/.well-known/ard.json')).toContain(
+      'Is Erik Cunha available for a yak barber role?',
+    );
   });
 
   it('leaves no generated file outside this rehearsal', {
