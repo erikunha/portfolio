@@ -387,7 +387,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/single-worker-suites.test.ts` | a suite that needs one worker keeps it when `VITEST_MAX_WORKERS` asks for more | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/title-rehearsal.test.ts` | title source: a new title reaches every generated output, in a temporary copy | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/verify-runner.test.ts` | the verify step list: runs the same gates as the chain it replaced, plus the DECISIONS index gate | keep | this test, run by `test:coverage` | not needed |
-| `scripts/__tests__/staged-tests.test.ts` | staged Vitest selection: includes transitive consumers and changed tests | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/staged-tests.test.ts` | staged Vitest selection covers transitive consumers, new locale modules and changed tests | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/staged-tree.test.ts` | isolates the staged snapshot and checks for concurrent changes | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/visual-links-feed-precondition.test.ts` | the links-en baseline depends on the links feed fixture: names the same fixture in the helper, ci.yml and ci:full, and the file exists | keep | this test, run by `test:coverage` | not needed |
 
