@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -48,6 +48,32 @@ describe('staged Vitest selection', { timeout: 30_000 }, () => {
     expect(plan.output).toContain('package.json');
     expect(plan.output).not.toContain('unrelated.test.ts');
     expect(plan.code).toBe(0);
+  });
+
+  it('selects the locale check for a new content module without selecting unrelated tests', () => {
+    const localeTest = 'content/pt-copy.test.ts';
+    mkdirSync(join(cwd, 'content'));
+    mkdirSync(join(cwd, '__tests__/helpers'), { recursive: true });
+    copyFileSync(join(process.cwd(), localeTest), join(cwd, localeTest));
+    copyFileSync(join(process.cwd(), 'tsconfig.json'), join(cwd, 'tsconfig.json'));
+    write('__tests__/helpers/pt-copy.ts', 'export {};');
+    write('content/kept-terms.ts', 'export {};');
+    git('add', 'content', 'tsconfig.json', '__tests__/helpers/pt-copy.ts');
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture');
+
+    write('guide.md', 'unrelated');
+    git('add', 'guide.md');
+    const docs = run('--plan');
+    expect(docs.code, docs.output).toBe(0);
+    expect(docs.output).toContain('No related unit tests');
+
+    write('content/locale-probe.ts', "export const label = { en: 'Close', pt: 'Close' };");
+    git('add', 'content/locale-probe.ts');
+    const plan = run('--plan');
+    expect(plan.code, plan.output).toBe(0);
+    expect(plan.output).toContain('changed content/locale-probe.ts');
+    expect(plan.output).not.toContain('unrelated.test.ts');
+    expect(plan.output).toContain(`test ${localeTest}`);
   });
 
   it('fails on an affected assertion and passes after correction without running unrelated tests', () => {

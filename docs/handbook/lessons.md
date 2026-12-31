@@ -20,7 +20,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87, 95 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90 |
-| a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93, 94 |
+| a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93, 94, 96 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93 |
 
 ## Rules
@@ -401,6 +401,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     laptop screen. A row of buttons puts the pad below them and leaves less
     room for the chart. Run the “clear of the chart” cases in
     `features/home/github/ui/CityCanvas/CityCanvas.e2e.ts` with the pad open and closed.
+
+96. For a test that checks a directory of modules, use a literal
+    `import.meta.glob` pattern so Vitest can trace each module. Check
+    `pnpm verify:staged --plan` with only a new module staged. Staging the
+    test alongside it can hide a missing dependency. The locale case in
+    `scripts/__tests__/staged-tests.test.ts` also checks an unrelated edit.
 
 ## Pre-push judgement list
 
