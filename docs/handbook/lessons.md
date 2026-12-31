@@ -118,6 +118,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     with `boxOf` (`tests/e2e/_helpers/geometry.ts`), never `boundingBox()?.x ?? 0`. `gotoSettled`
     waits for `domcontentloaded` and the self-hosted font faces, not `load`; a spec that needs
     decoded images passes `{ waitUntil: 'load' }` or waits on the image.
+    When comparing two boxes, read both in a single synchronous `evaluate`. Content above
+    them can move between reads. The narrow phone check in
+    `features/home/github/ui/GithubSection/GithubSection.e2e.ts` measures the count and
+    its label together and rejects a missing or hidden child.
     For controls that hydrate on page load, pass one selector per component to `gotoHydrated`
     (`tests/e2e/_helpers/hydration.ts`). For [deferred islands](../../ARCHITECTURE.md#client-islands),
     scroll to the section first, then call `waitForHydration` on the control before interacting.
