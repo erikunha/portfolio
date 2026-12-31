@@ -1,13 +1,16 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+/// <reference types="vite/types/import-meta.d.ts" />
 import { describe, expect, it } from 'vitest';
 import { byLocale, isKeptWithin, localeCopyProblems } from '@/__tests__/helpers/pt-copy';
 import { isKeptAsWritten } from './kept-terms';
 
-const MODULE_NAMES = readdirSync(join(process.cwd(), 'content'))
-  .filter((file) => file.endsWith('.ts') && !/(?:\.test|\.schema|^schemas)\.ts$/.test(file))
-  .filter((file) => !file.startsWith('_') && file !== 'schema-primitives.ts')
-  .map((file) => file.slice(0, -'.ts'.length));
+const modules = import.meta.glob<Record<string, unknown>>([
+  './*.ts',
+  '!./*.test.ts',
+  '!./*.schema.ts',
+  '!./schemas.ts',
+  '!./_*.ts',
+  '!./schema-primitives.ts',
+]);
 
 const WHOLE_SITE_TIMEOUT_MS = 30_000;
 
@@ -18,14 +21,15 @@ describe('every text a page can show has both languages', () => {
     timeout: WHOLE_SITE_TIMEOUT_MS,
   }, async () => {
     const problems: string[] = [];
-    for (const name of MODULE_NAMES) {
-      const module: Record<string, unknown> = await import(`./${name}.ts`);
+    for (const [file, load] of Object.entries(modules)) {
+      const name = file.slice('./'.length, -'.ts'.length);
+      const module = await load();
       for (const [exported, value] of Object.entries(module)) {
         problems.push(...localeCopyProblems(byLocale(value), `${name}.${exported}`));
       }
     }
 
-    expect(MODULE_NAMES.length).toBeGreaterThan(1);
+    expect(Object.keys(modules).length).toBeGreaterThan(1);
     expect(problems).toEqual([]);
   });
 
