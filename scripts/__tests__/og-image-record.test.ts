@@ -31,6 +31,11 @@ describe.each(Object.values(SITE_LOCALE))('the record of the %s social image', (
     }
   };
 
+  it('shows frontend, backend and applied AI together under the headline', () => {
+    const focus = locale === SITE_LOCALE.pt ? 'IA aplicada' : 'Applied AI';
+    expect(page()).toContain(`FRONTEND &bull; BACKEND &bull; ${focus}`);
+  });
+
   it('matches the committed image and its inputs: run `pnpm regenerate` when it does not', () => {
     expect(isOgImageStale(page(), ROOT, locale)).toBe(false);
   });

@@ -2,8 +2,13 @@ import { communityEvent } from './community';
 import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
-import { profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
-import { HEADLINE_TITLE } from './profile-title';
+import {
+  profile,
+  RAYLU_BUILT_CLAIM,
+  RAYLU_SCREENS_CLAIM,
+  YEARS_OF_EXPERIENCE_LABEL,
+} from './profile';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
@@ -104,13 +109,13 @@ const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCA
 );
 
 export const askFacts: AskFacts = AskFactsSchema.parse({
-  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history, never with not on record. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
+  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job or give notice, start date or availability. A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}). Refer other hiring questions there.`,
   coreStack: [
     OVERVIEW_STACK_LINE,
-    'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on labelled cases (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
+    'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on labelled cases (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); LedgerLens (personal): LangChain agent, six tools, claim verifier; daily Claude Code and Codex work on skills, guard policies and lifecycle hooks',
     'AI frameworks and tracing, none of them claimed as employer work: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
     'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals (this portfolio)',
-    "Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs; Nike Brazil's storefront rebuilt behind a BFF gateway (Grupo SBF); a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu); a Node.js ETL from MongoDB to PostgreSQL (Venturus)",
+    "Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs; Nike Brazil's storefront rebuilt behind a BFF gateway (Grupo SBF); hand-written PostgreSQL migration, rehearsed backfill and tested rollback (Raylu); Node.js ETL from MongoDB to PostgreSQL (Venturus)",
     'Backend extras: JSON:API, ETL pipelines; Sequelize, webhooks and Firebase Cloud Messaging (MB Labs); JWT and Pug (Venturus); WebSocket streaming with STOMP/SockJS (Confidential engagement); Python in personal projects only',
     'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR, JavaScript (ES6+), HTML, CSS, SCSS, Webpack, styled-components, Redux Toolkit, TanStack Query, NextAuth, micro-frontends, Angular Elements, PrimeNG, PWA, Core Web Vitals, WCAG 2.2 AA, WAI-ARIA, i18n, technical SEO',
     'Earlier platforms: React Native and Electron with Redux (MB Labs), Vue.js',
@@ -120,9 +125,9 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Cloud and delivery: AWS (S3, CloudFront, EC2, RDS), Docker and Docker Compose, NGINX, Jenkins, GitHub Actions, Vercel, Sentry, Husky, ESLint, Nx monorepos, Storybook',
   ],
   currentRoleScope: [
-    `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: the scope is that frontend platform plus the backend changes listed under Raylu in the employment history below, not the whole product, its models or the company.`,
-    'He built the table engine from zero: the subsystem did not exist before June 2026, he built it alone through June, and one other engineer co-developed it from the second month. He never claims sole ownership of it.',
-    'The table is a real table element, not an ARIA grid: it does not implement role="grid", aria-rowcount or aria-colcount, and the sort and range announcements are covered by jsdom unit tests and were never verified with a screen reader in the product · do not claim those. The accessibility work on it was specified in design documents, not all verified in the product.',
+    `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: only that frontend and the listed Raylu backend changes, not the product, models or company.`,
+    'He built the table engine alone from scratch in June 2026. One other engineer joined in the second month. He never claims sole ownership of it.',
+    'Native table, not an ARIA grid: no role="grid", aria-rowcount or aria-colcount. Sort and range announcements have jsdom tests. Screen reader checks in the product are unverified, so do not claim those.',
   ],
   currentRoleDetail: [
     'Architecture: the table engine has a headless core (state, codecs, view-model logic) kept apart from the React components. The dependency points one way only: core code never imports the component layer or react-dom, which one grep can check.',
@@ -137,9 +142,10 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Design documents come before code: decision records, an evidence log citing code by path and line against the main branch, acceptance criteria in EARS format, a WCAG criterion-by-criterion table and a rollback plan keyed to a named signal rather than a date.',
   ],
   targeting: [
+    `Professional focus: ${HEADLINE_TITLE} (English), ${HEADLINE_TITLE_PT} (pt-BR). ${YEARS_OF_EXPERIENCE_LABEL} in software engineering, not AI alone.`,
     `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, MCP, RAG in personal projects).`,
-    `Direction: applied ${HEADLINE_IN_SENTENCE}ing: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.`,
-    'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
+    'Direction: full-stack products and applied AI engineering, including LLM systems, agents, evals and guardrails.',
+    'Prefers performance-critical systems and AI-native products and agents with evals and guardrails.',
   ],
   workingStyle: [
     'Error path first: each design names the failure the system prevents (idempotency on a message id, a tested rollback, a leak detector over a sliding window), not only the happy path.',
@@ -278,9 +284,9 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Self-reported model confidence is a model signal, not a calibrated one.',
   ],
   calibration: [
-    `Erik is ${withArticle(HEADLINE_IN_SENTENCE)}, not an ML researcher: he builds with models and does not train them or do research`,
-    'No production RAG or vector search: RAG, embeddings and FAISS are in personal projects (LedgerLens), and RAG is also in coursework. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
-    'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci, in personal projects only; employer backends were Node.js on Express or Fastify, never NestJS.',
+    `Erik is ${withArticle(HEADLINE_IN_SENTENCE)}, not an ML researcher: he builds with AI models and does not train them or do research`,
+    'No production RAG or vector search. RAG, embeddings and FAISS are personal work (LedgerLens), plus RAG coursework. The shipped endpoint and eval harness use facts in the prompt, not a vector index.',
+    'Python is used for LangChain agents, FAISS RAG and evals in personal projects only (LedgerLens and vault-of-loci). Employer backends: Node.js with Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
     'NestJS: never used. XState v5: no stated production use. His state-machine experience is RxJS and NgRx.',
     'The personal endpoint is public but low traffic: never imply paying users.',
@@ -289,7 +295,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Spanish is B1 and he cannot yet hold a technical conversation in it. English is C1.',
     'Use only figures stated in this prompt (no onboarding-time reductions, page counts, skill or agent counts, or store counts other than 800+). No React 19 at any employer, no TanStack Query at the consulting client, no Claude Code or Codex at Raylu (Next.js 14, TypeScript 5, Fastify, TypeORM).',
     'The employment history is complete: for an employer not in it, say it is not in his record.',
-    'The 12-agent Betsson system has no measured before-and-after figure and no adoption headcount. He would set a baseline first and measure review time and defects, not usage.',
+    'No before-and-after data or adoption count for Betsson’s 12-agent system. He would baseline review time and defects, not usage.',
     'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job (his current role is on record), consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, and the license of this site. A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
     'Personal details (age, marital status, family, health, religion, politics, home address) are not shared: the answer to a question about one says so and names what can be answered about his work.',
     'Never state an IELTS score or the date of the test: neither is on record. Asked for either, say in one sentence that it is not on record, that he holds the IELTS General Training certification, and point to his LinkedIn.',

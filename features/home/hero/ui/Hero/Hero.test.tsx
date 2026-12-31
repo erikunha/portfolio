@@ -33,7 +33,7 @@ describe('Hero identity and static actions', () => {
       expect(title?.textContent).toBe(heroTagline(SITE_LOCALE.en));
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(
-        'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
+        'FRONTEND: React, Next.js · BACKEND: Node.js, Fastify, PostgreSQL · Applied AI: LLM evals',
       );
       expect(hero.textContent).toContain('Brazil');
       expect(hero.textContent).toContain('UTC-3 · open to relocation');
@@ -115,7 +115,7 @@ describe('Hero identity and static actions', () => {
         'page load (LCP) on a data-platform migration, 2.5 s to 1.3 s',
         'e-commerce conversion, 20+ A/B tests',
         'API response time, −95%',
-        'minimum LLM judge agreement with labels, 41 cases',
+        'minimum LLM judge agreement with labels, 43 cases',
       ]);
     }
   });

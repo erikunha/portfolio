@@ -44,7 +44,8 @@ const profileFields = ProfileSchema.parse({
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
-  stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
+  stackLine:
+    'TypeScript, React, Next.js, Node.js, Fastify, PostgreSQL, Angular, AWS, MongoDB, Python',
   aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
   country: 'Brazil',
   city: 'São Paulo',
@@ -105,8 +106,8 @@ export const profile: Profile = {
 };
 
 const META_FOCUS: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: `${YEARS_OF_EXPERIENCE_LABEL} of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React`,
-  [SITE_LOCALE.pt]: `mais de ${YEARS_OF_EXPERIENCE} anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React`,
+  [SITE_LOCALE.en]: `${YEARS_OF_EXPERIENCE_LABEL} in software. React, Node.js, PostgreSQL and applied AI`,
+  [SITE_LOCALE.pt]: `mais de ${YEARS_OF_EXPERIENCE} anos em software. React, Node.js, PostgreSQL e IA aplicada`,
 };
 
 const LOGISTICS_PT = `aberto a relocação${FACT_SEPARATOR}qualquer sobreposição de fuso`;

@@ -273,8 +273,8 @@ export function renderLlmsTxt(source: DiscoverySource): string {
   const sections = [
     headerSection(source),
     availabilitySection(source),
-    staticSection('AI Engineering', AI_ENGINEERING_LINES),
     staticSection('Full-Stack Engineering', FULL_STACK_LINES),
+    staticSection('AI Engineering', AI_ENGINEERING_LINES),
     staticSection('Impact at Scale', IMPACT_LINES),
     staticSection('Technical Skills', SKILLS_LINES),
     experienceSection(source),

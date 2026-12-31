@@ -5,7 +5,7 @@ import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS } from './social-urls';
 
 const WHOIS_TOOLS =
-  'TypeScript, JavaScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, Redis, React, Next.js, Angular, Tailwind CSS, AWS, Docker · LangChain, LangGraph, LangSmith, Vercel AI SDK';
+  'full-stack · TypeScript, React, Next.js, Angular, Node.js, Fastify, PostgreSQL, MongoDB, Redis, JavaScript, Tailwind CSS, AWS, Docker · Python, LangChain, LangGraph, LangSmith, Vercel AI SDK';
 
 const SHELL_RESPONSES: ShellResponse[] = [
   {
@@ -27,16 +27,16 @@ const SHELL_RESPONSES: ShellResponse[] = [
     commands: [ShellCommand.Stack],
     kind: ShellLineKind.Output,
     text: [
-      'llm systems (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 on a live endpoint; eval harnesses grade a corpus against the live model and gate model swaps in CI, with an llm judge gated on 41 labelled cases at 0.85 agreement',
+      'frontend: react, next.js, typescript, javascript: table engine at 94.7% line coverage (raylu); angular, rxjs, ngrx, stencil: cashier at 40M+ tx/yr (betsson)',
+      'backend: node.js, fastify, express, typeorm, postgresql, mongodb: hand-written migration, filter fix 14 → 74 matches (raylu); express api 40s → <2s (venturus)',
+      'llm systems (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 on a live endpoint; eval harnesses grade a corpus against the live model and gate model swaps in CI, with an llm judge gated on 43 labelled cases at 0.85 agreement',
+      'apis: rest, json:api, bff gateway (sbf), websocket stomp/sockjs notifications (confidential), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
+      'ui: tanstack table and query, plate, tailwind css, radix, storybook (raylu); styled-components, webpack (sbf); redux toolkit, ngrx, rxjs async state machines; angular elements (zup); primeng, pwa (confidential)',
+      'web platform: ssr, ssg, isr (sbf); technical seo; web components via stencil (betsson) and custom elements (zup); core web vitals, cls 0.166 → 0 on one route (raylu); wcag 2.2 aa, wai-aria; i18n (encora)',
       'agent orchestration: langchain, langgraph, langsmith (tools); langchain agent, six tools, claim verifier (ledgerlens, personal); claude code and codex skills, hooks and guard policies (daily)',
       'mcp servers: get_profile and ask_erik',
       'guardrails: injection gate, streaming leak detector, redis spend budget that fails closed, kill switch',
       'rag: faiss policy search with query rewriting (ledgerlens, personal project, not production)',
-      'backend: node.js, python, fastify, express, typeorm, postgresql, mongodb: hand-written migration, filter fix 14 → 74 matches (raylu); express api 40s → <2s (venturus)',
-      'apis: rest, json:api, bff gateway (sbf), websocket stomp/sockjs notifications (confidential), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
-      'frontend: react, next.js, typescript, javascript: table engine at 94.7% line coverage (raylu); angular, rxjs, ngrx, stencil: cashier at 40M+ tx/yr (betsson)',
-      'ui: tanstack table and query, plate, tailwind css, radix, storybook (raylu); styled-components, webpack (sbf); redux toolkit, ngrx, rxjs async state machines; angular elements (zup); primeng, pwa (confidential)',
-      'web platform: ssr, ssg, isr (sbf); technical seo; web components via stencil (betsson) and custom elements (zup); core web vitals, cls 0.166 → 0 on one route (raylu); wcag 2.2 aa, wai-aria; i18n (encora)',
       'earlier platforms: react native, electron, redux (mb labs); vue.js',
       'data: postgresql, mongodb, redis → postgresql etl (venturus), ms sql server (mb labs)',
       'ai gateway: vercel ai gateway',
@@ -78,16 +78,16 @@ const SHELL_RESPONSES_PT: ShellResponse[] = [
     commands: [ShellCommand.Stack],
     kind: ShellLineKind.Output,
     text: [
-      'sistemas de llm (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 em um endpoint no ar; os harnesses de eval avaliam um corpus contra o modelo no ar e condicionam a troca de modelo no CI, com um juiz llm obrigado a atingir 0,85 de concordância em 41 casos',
+      'frontend: react, next.js, typescript, javascript: motor de tabela com 94,7% de cobertura de linhas (raylu); angular, rxjs, ngrx, stencil: caixa com mais de 40M de transações por ano (betsson)',
+      'backend: node.js, fastify, express, typeorm, postgresql, mongodb: migração escrita à mão, correção de filtro de 14 → 74 correspondências (raylu); api express de 40s → <2s (venturus)',
+      'sistemas de llm (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 em um endpoint no ar; os harnesses de eval avaliam um corpus contra o modelo no ar e condicionam a troca de modelo no CI, com um juiz llm obrigado a atingir 0,85 de concordância em 43 casos',
+      'apis: rest, json:api, gateway bff (sbf), notificações websocket stomp/sockjs (confidencial), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
+      'ui: tanstack table e query, plate, tailwind css, radix, storybook (raylu); styled-components, webpack (sbf); redux toolkit, ngrx, máquinas de estado assíncronas em rxjs; angular elements (zup); primeng, pwa (confidencial)',
+      'plataforma web: ssr, ssg, isr (sbf); seo técnico; web components com stencil (betsson) e custom elements (zup); core web vitals, cls de 0,166 → 0 em uma rota (raylu); wcag 2.2 aa, wai-aria; i18n (encora)',
       'orquestração de agentes: langchain, langgraph, langsmith (ferramentas); agente langchain, seis ferramentas, verificador de afirmações (ledgerlens, pessoal); skills, hooks e políticas de guarda do claude code e do codex (uso diário)',
       'servidores mcp: get_profile e ask_erik',
       'guardrails: barreira contra injeção, detector de vazamento em streaming, orçamento de gasto no redis que falha fechado, kill switch',
       'rag: busca de políticas com faiss e reescrita de consulta (ledgerlens, projeto pessoal, fora de produção)',
-      'backend: node.js, python, fastify, express, typeorm, postgresql, mongodb: migração escrita à mão, correção de filtro de 14 → 74 correspondências (raylu); api express de 40s → <2s (venturus)',
-      'apis: rest, json:api, gateway bff (sbf), notificações websocket stomp/sockjs (confidencial), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
-      'frontend: react, next.js, typescript, javascript: motor de tabela com 94,7% de cobertura de linhas (raylu); angular, rxjs, ngrx, stencil: caixa com mais de 40M de transações por ano (betsson)',
-      'ui: tanstack table e query, plate, tailwind css, radix, storybook (raylu); styled-components, webpack (sbf); redux toolkit, ngrx, máquinas de estado assíncronas em rxjs; angular elements (zup); primeng, pwa (confidencial)',
-      'plataforma web: ssr, ssg, isr (sbf); seo técnico; web components com stencil (betsson) e custom elements (zup); core web vitals, cls de 0,166 → 0 em uma rota (raylu); wcag 2.2 aa, wai-aria; i18n (encora)',
       'plataformas anteriores: react native, electron, redux (mb labs); vue.js',
       'dados: postgresql, mongodb, etl de redis → postgresql (venturus), ms sql server (mb labs)',
       'gateway de ia: vercel ai gateway',

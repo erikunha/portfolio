@@ -69,13 +69,13 @@ describe('derived strings render exactly what they rendered before', () => {
     expect(HIRING_PROFILE.yoe).toBe(8);
     expect(HIRING_PROFILE.stack_primary).toEqual([
       'TypeScript',
-      'Python',
+      'React',
+      'Next.js',
       'Node.js',
       'Fastify',
       'PostgreSQL',
       'MongoDB',
-      'React',
-      'Next.js',
+      'Python',
       'Vercel AI SDK',
     ]);
     expect(HIRING_PROFILE.receipts).toEqual({
@@ -119,11 +119,11 @@ describe('derived strings render exactly what they rendered before', () => {
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
     expect(profilePageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE}`);
     expect(profileMetaDescription).toBe(
-      `${HEADLINE_TITLE}, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.`,
+      `${HEADLINE_TITLE}, 8+ years in software. React, Node.js, PostgreSQL and applied AI. Brazil · UTC-3 · open to relocation.`,
     );
     expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE_PT}`);
     expect(profilePresentation[SITE_LOCALE.pt].metaDescription).toBe(
-      `${HEADLINE_TITLE_PT}, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.`,
+      `${HEADLINE_TITLE_PT}, mais de 8 anos em software. React, Node.js, PostgreSQL e IA aplicada. Brasil · UTC-3 · aberto a relocação.`,
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');

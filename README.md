@@ -1,6 +1,6 @@
 # erikunha.dev
 
-**Erik Cunha, AI Engineer.** 8+ years of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. [Read the CV](https://www.erikunha.dev/cv).
+**Erik Cunha, Senior Full-Stack Engineer.** 8+ years of production software experience in payments, retail, banking and healthcare. I build React interfaces and Node.js APIs backed by PostgreSQL. This portfolio also runs a live AI assistant with automated evaluations. [Read the CV](https://www.erikunha.dev/cv).
 
 A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of terminal-module sections plus a footer, with client islands by exception, a streaming LLM endpoint, a durable contact form, and CI gates for performance, accessibility and bundle size.
 

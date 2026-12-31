@@ -43,16 +43,16 @@ const LABS_PT = localizeDecimals(PROFILE_FACT.labsDelivered, SITE_LOCALE.pt);
 const BANKING_CLIENTS_PT = localizeDecimals(PROFILE_FACT.bankingClients, SITE_LOCALE.pt);
 
 const cvCopyEn: CvCopy = {
-  summary: `${atSentenceStart(PROFILE_TITLE)} with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I rebuilt the four main list screens investors work in. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, cutting cost per answer from ${askCostRange(SITE_LOCALE.en)}; a CI run on ${LATEST_CI_EVAL_RUN.date} ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
+  summary: `${atSentenceStart(PROFILE_TITLE)} with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail, banking and healthcare. I use React on the frontend and Node.js on the backend. At Raylu, I rebuilt the four main list screens investors work in. I fixed a team filter in PostgreSQL that showed one owner 14 matches instead of the correct 74. At Betsson, I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions. I built the AI assistant on this portfolio. I switched models after the new one passed its CI evaluation. That cut the cost per answer from ${askCostRange(SITE_LOCALE.en)}. In a separate test, a CI run on ${LATEST_CI_EVAL_RUN.date} ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
   jobs: {
     'career/raylu': {
       context: `AI deal origination for private markets: ${FUNDS_PHRASE}, 300,000+ sources scanned, $8M Series A, SOC 2 Type I and II.`,
       bullets: [
-        'Rebuilt the company, pipeline, comparison and outreach screens, so funds shortlist, compare and contact founders in one place',
+        'Connected the company, pipeline, comparison and outreach screens so funds can shortlist, compare and contact founders in one place',
         RAYLU_SCREENS_CLAIM,
         'Took the pipelines route from 2,544 to 1,308 ms LCP, from 0.166 to zero layout shift and from 79 to 96 in Lighthouse performance, measured on local production builds',
         'Brought buttons without an accessible name down to 1 on every route measured, from 55 on the worst',
-        'Fixed a team filter in Fastify, TypeORM and PostgreSQL that showed one owner 14 matches instead of the correct 74',
+        'Rewrote the team filter as a PostgreSQL EXISTS subquery so owners could find their own companies',
         'Built the table engine from zero on TanStack Table and React Query, with another engineer from its second month, held at 94.7% line and 85.4% branch coverage',
       ],
     },
@@ -147,6 +147,41 @@ const cvCopyEn: CvCopy = {
   ],
   skills: [
     {
+      label: 'Product Engineering',
+      items: [
+        'TypeScript',
+        'React',
+        'Next.js',
+        'JavaScript (ES6+)',
+        'TanStack',
+        'Tailwind CSS',
+        'design systems',
+        'micro-frontends',
+        'Angular (RxJS, NgRx)',
+        'Web Components (StencilJS)',
+        'Vue.js',
+        'Core Web Vitals',
+        'WCAG 2.2 AA',
+      ],
+    },
+    {
+      label: 'Backend & Data',
+      items: [
+        'Node.js',
+        'Fastify',
+        'PostgreSQL',
+        'Express',
+        'REST APIs',
+        'Python',
+        'MongoDB',
+        'Redis',
+        'MS SQL Server',
+        'SQLite',
+        'ETL pipelines',
+        'WebSocket streaming',
+      ],
+    },
+    {
       label: 'LLM Systems & Evaluation',
       items: [
         'eval harness design',
@@ -169,41 +204,6 @@ const cvCopyEn: CvCopy = {
         'prompt-injection defense',
         'streaming leak detection',
         'kill switches',
-      ],
-    },
-    {
-      label: 'Backend & Data',
-      items: [
-        'Python',
-        'Node.js',
-        'Express',
-        'Fastify',
-        'REST APIs',
-        'PostgreSQL',
-        'MongoDB',
-        'Redis',
-        'MS SQL Server',
-        'SQLite',
-        'ETL pipelines',
-        'WebSocket streaming',
-      ],
-    },
-    {
-      label: 'Product Engineering',
-      items: [
-        'TypeScript',
-        'JavaScript (ES6+)',
-        'React',
-        'Next.js',
-        'TanStack',
-        'Tailwind CSS',
-        'design systems',
-        'micro-frontends',
-        'Angular (RxJS, NgRx)',
-        'Web Components (StencilJS)',
-        'Vue.js',
-        'Core Web Vitals',
-        'WCAG 2.2 AA',
       ],
     },
     {
@@ -231,16 +231,16 @@ const cvCopyEn: CvCopy = {
 };
 
 const cvCopyPt: CvCopy = {
-  summary: `${atSentenceStart(PROFILE_TITLE_PT)} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de deals com IA usada por ${FUNDS_PHRASE_PT}, reconstruí as quatro principais telas de listagem em que os investidores trabalham. Na Betsson construí a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas. No meu próprio site, um endpoint de LLM em produção só migrou para um modelo mais novo depois que sua avaliação no CI passou, cortando o custo por resposta de ${askCostRange(SITE_LOCALE.pt)}; uma rodada de CI em ${LATEST_CI_EVAL_RUN.date} ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
+  summary: `${atSentenceStart(PROFILE_TITLE_PT)} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde. Uso React no frontend e Node.js no backend. Na Raylu, reconstruí as quatro principais telas de listagem em que os investidores trabalham. Corrigi um filtro de equipe no PostgreSQL que mostrava a um proprietário 14 resultados em vez dos 74 corretos. Na Betsson, construí a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas. Criei o assistente deste portfólio com IA. Troquei de modelo após a aprovação no CI. O custo por resposta caiu de ${askCostRange(SITE_LOCALE.pt)}. Em outro teste, uma rodada de CI em ${LATEST_CI_EVAL_RUN.date} ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
   jobs: {
     'career/raylu': {
       context: `Originação de negócios com IA para mercados privados: ${FUNDS_PHRASE_PT}, mais de 300.000 fontes varridas, Série A de US$ 8M, SOC 2 Tipo I e II.`,
       bullets: [
-        'Reconstruí as telas de empresa, pipeline, comparação e prospecção, para os fundos selecionarem, compararem e contatarem fundadores em um só lugar',
+        'Integrei as telas de empresa, pipeline, comparação e prospecção para os fundos selecionarem, compararem e contatarem fundadores em um só lugar',
         RAYLU_SCREENS_CLAIM_PT,
         'Levei a rota de pipelines de 2.544 para 1.308 ms de LCP, de 0,166 para zero de layout shift e de 79 para 96 de performance no Lighthouse, medidos em builds de produção locais',
         'Reduzi para 1 por rota medida os botões sem nome acessível, que eram 55 na pior rota',
-        'Corrigi um filtro de time em Fastify, TypeORM e PostgreSQL que mostrava a um proprietário 14 correspondências em vez das 74 corretas',
+        'Reescrevi o filtro de equipe com uma subconsulta EXISTS no PostgreSQL para que os proprietários encontrassem suas empresas',
         'Construí do zero o motor de tabelas em TanStack Table e React Query, com outro engenheiro a partir do segundo mês, mantido em 94,7% de cobertura de linhas e 85,4% de ramos',
       ],
     },
@@ -336,6 +336,41 @@ const cvCopyPt: CvCopy = {
   ],
   skills: [
     {
+      label: 'Engenharia de Produto',
+      items: [
+        'TypeScript',
+        'React',
+        'Next.js',
+        'JavaScript (ES6+)',
+        'TanStack',
+        'Tailwind CSS',
+        'design systems',
+        'micro-frontends',
+        'Angular (RxJS, NgRx)',
+        'Web Components (StencilJS)',
+        'Vue.js',
+        'Core Web Vitals',
+        'WCAG 2.2 AA',
+      ],
+    },
+    {
+      label: 'Backend e Dados',
+      items: [
+        'Node.js',
+        'Fastify',
+        'PostgreSQL',
+        'Express',
+        'APIs REST',
+        'Python',
+        'MongoDB',
+        'Redis',
+        'MS SQL Server',
+        'SQLite',
+        'pipelines ETL',
+        'streaming WebSocket',
+      ],
+    },
+    {
       label: 'Sistemas LLM e Avaliação',
       items: [
         'design de harness de avaliação',
@@ -358,41 +393,6 @@ const cvCopyPt: CvCopy = {
         'defesa contra prompt injection',
         'detecção de vazamento em streaming',
         'kill switches',
-      ],
-    },
-    {
-      label: 'Backend e Dados',
-      items: [
-        'Python',
-        'Node.js',
-        'Express',
-        'Fastify',
-        'APIs REST',
-        'PostgreSQL',
-        'MongoDB',
-        'Redis',
-        'MS SQL Server',
-        'SQLite',
-        'pipelines ETL',
-        'streaming WebSocket',
-      ],
-    },
-    {
-      label: 'Engenharia de Produto',
-      items: [
-        'TypeScript',
-        'JavaScript (ES6+)',
-        'React',
-        'Next.js',
-        'TanStack',
-        'Tailwind CSS',
-        'design systems',
-        'micro-frontends',
-        'Angular (RxJS, NgRx)',
-        'Web Components (StencilJS)',
-        'Vue.js',
-        'Core Web Vitals',
-        'WCAG 2.2 AA',
       ],
     },
     {

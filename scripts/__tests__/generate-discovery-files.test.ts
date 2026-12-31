@@ -18,6 +18,11 @@ const ROOT = join(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 
 describe('discovery files generator', () => {
+  it('keeps the filter count scoped to one owner in the profile introduction', () => {
+    const [intro] = renderLlmsTxt(buildDiscoverySource()).split('##');
+    expect(intro).toMatch(/one owner.{1,40}14.{1,24}74/i);
+  });
+
   it('renders llms.txt byte-identical to the committed file', () => {
     expect(renderLlmsTxt(buildDiscoverySource()), 'run `pnpm regenerate`').toBe(
       read(LLMS_TXT_PATH),
