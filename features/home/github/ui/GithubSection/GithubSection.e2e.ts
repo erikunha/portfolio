@@ -1,6 +1,6 @@
 import { githubCityCanvas } from '@/content/github-city-canvas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { settleFrames, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, settleFrames, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { DEFAULT_TEXT, DOUBLE_TEXT, setTextSize } from '@/tests/e2e/_helpers/large-text';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
@@ -83,11 +83,23 @@ test.describe('city section on a narrow screen', () => {
       await page.setViewportSize(VIEWPORTS.PHONE);
       const heading = page.locator(`${SECTION} h3`);
       expect(await heading.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-      const edges = await heading.boundingBox();
-      expect((edges?.x ?? 0) + (edges?.width ?? 0)).toBeLessThanOrEqual(VIEWPORTS.PHONE.width);
-      const count = await page.locator(`${SECTION} .github-city-total b`).boundingBox();
-      const label = await page.locator(`${SECTION} .github-city-total span`).boundingBox();
-      expect(label?.y ?? 0).toBeLessThan((count?.y ?? 0) + (count?.height ?? 0));
+      const edges = await boxOf(heading, 'GitHub heading');
+      expect(edges.x + edges.width).toBeLessThanOrEqual(VIEWPORTS.PHONE.width);
+      const { countBottom, labelTop } = await page
+        .locator(`${SECTION} .github-city-total`)
+        .evaluate((total) => {
+          const box = (selector: string) => {
+            const child = total.querySelector(selector);
+            if (!child?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+              throw new Error(`Expected visible city total child: ${selector}`);
+            }
+            const rect = child.getBoundingClientRect();
+            if (!rect.width || !rect.height) throw new Error(`Empty city total box: ${selector}`);
+            return rect;
+          };
+          return { countBottom: box(':scope > b').bottom, labelTop: box(':scope > span').top };
+        });
+      expect(labelTop).toBeLessThan(countBottom);
     });
   }
 });
