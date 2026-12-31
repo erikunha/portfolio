@@ -15,6 +15,8 @@ The server renders the figures and passes the closing date and a content digest 
 
 The publisher writes the current and previous editions together. It keeps the previous edition only if its names and titles still meet the publication rules. The server accepts stored editions only through the last completed day in São Paulo. It uses the committed file when the current edition is missing, invalid or older than that file.
 
+The page uses the committed edition if the published copy matches every field except for a missing addition count. Both version URLs stay readable. A different set of records on the same day keeps its own totals.
+
 ## Alternatives
 
 A single mutable URL needs coordination between the page cache and every open tab. A permanent archive would keep serving old records after the publisher drops them. Keeping one prior edition covers a daily rollover with bounded storage.

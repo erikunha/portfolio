@@ -147,11 +147,12 @@
 
   .github-city dl {
     display: grid;
-    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
   .github-city dl > div {
+    grid-column: span 2;
     display: flex;
     flex-direction: column-reverse;
     justify-content: flex-end;
@@ -172,9 +173,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  @container (width < 19rem) {
+  .github-city dl > .github-city-diff {
+    grid-column: span 3;
+  }
+
+  @container (width < 16rem) {
     .github-city dl {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    }
+
+    .github-city dl > div,
+    .github-city dl > .github-city-diff {
+      grid-column: auto;
     }
   }
 
@@ -232,7 +242,7 @@
 
   @media (width >= theme(--viewport-md)) {
     .github-city {
-      min-height: clamp(36rem, calc(100svh - 5rem), 47.1875rem);
+      min-height: clamp(42rem, calc(100svh - 5rem), 47.1875rem);
     }
 
     .github-city-copy a,

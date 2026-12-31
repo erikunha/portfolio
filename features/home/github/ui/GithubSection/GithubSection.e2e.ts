@@ -58,6 +58,17 @@ test.describe('city section on a narrow screen', () => {
       });
     }
 
+    test(`${path} keeps both signed line counts readable at double text size`, async ({ page }) => {
+      await open(page, path, VIEWPORTS.PHONE_NARROW);
+      const counts = page.locator(`${SECTION} .github-city-diff dd`);
+      await expect(counts).toHaveText([/^\+[\d.,]+$/, /^-[\d.,]+$/]);
+      await setTextSize(page, DOUBLE_TEXT);
+      for (const count of await counts.all()) {
+        await expect(count).toBeVisible();
+        expect(await count.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      }
+    });
+
     test(`${path} keeps its lines whole on small phones`, async ({ page }) => {
       await open(page, path, VIEWPORTS.PHONE_NARROW);
       expect(await lines(page, `${SECTION} h3`)).toBe(2);

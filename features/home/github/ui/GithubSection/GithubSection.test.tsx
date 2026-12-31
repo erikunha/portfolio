@@ -63,12 +63,38 @@ describe('GitHub section content', () => {
       ['commits', (merged * 100).toLocaleString('en-US')],
       ['checks run', (merged * 1000).toLocaleString('en-US')],
       ['fixes', '2'],
-      ['still open', '1'],
+      ['lines changed', String(merged)],
     ]);
-    expect(view.getByText(String(merged)).parentElement?.textContent).toBe(
+    expect(view.getByText(String(merged), { selector: 'b' }).parentElement?.textContent).toBe(
       `${merged} pull requests`,
     );
   });
+
+  it.each([
+    [SITE_LOCALE.en, 'lines added', '+1,234,567', 'lines removed', '-654,321'],
+    [SITE_LOCALE.pt, 'linhas adicionadas', '+1.234.567', 'linhas removidas', '-654.321'],
+  ] as const)(
+    'shows both sides of the merged diff across repositories (%s)',
+    (locale, added, up, removed, down) => {
+      const view = content(locale, {
+        ...snapshot,
+        additions: 1234567,
+        pulls: [
+          pull(1, { size: 1234567 }),
+          pull(1, { repo: 'other', size: 654321 }),
+          pull(2, { open: true, size: 999 }),
+        ],
+      });
+      const terms = view.getAllByRole('term');
+      expect(
+        terms.slice(3).map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+      ).toEqual([
+        [added, up],
+        [removed, down],
+      ]);
+      expect(listed(view, githubCity[locale].openTitle)).toHaveLength(1);
+    },
+  );
 
   it('shows each month count, and keeps the pull requests for a screen reader', () => {
     const view = content(SITE_LOCALE.en);

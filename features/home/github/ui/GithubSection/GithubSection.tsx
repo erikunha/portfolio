@@ -113,8 +113,8 @@ export function GithubContent({
               }
             >
               <span>{formatMonth(locale, month)}</span>
-              <small className="sr-only"> {month.slice(0, 'YYYY'.length)}</small>
-              {partial ? <small className="sr-only"> {cutNote[partial]}</small> : null}
+              <small className="sr-only">{` ${month.slice(0, 'YYYY'.length)}`}</small>
+              {partial ? <small className="sr-only">{` ${cutNote[partial]}`}</small> : null}
               <b>{formatCount(locale, merged)}</b>
             </li>
           ))}
@@ -125,7 +125,6 @@ export function GithubContent({
               ['commits', copy.commits, totals.commits],
               ['checks', copy.checks, totals.checks],
               ['fixes', copy.fixes, fixes.length],
-              ['open', copy.open, totals.open],
             ] as const
           ).map(([key, label, value]) => (
             <div key={key}>
@@ -133,6 +132,23 @@ export function GithubContent({
               <dd>{formatCount(locale, value)}</dd>
             </div>
           ))}
+          {totals.diff ? (
+            <>
+              <div className="github-city-diff">
+                <dt>{copy.added}</dt>
+                <dd>{`+${formatCount(locale, totals.diff.additions)}`}</dd>
+              </div>
+              <div className="github-city-diff">
+                <dt>{copy.removed}</dt>
+                <dd>{`-${formatCount(locale, totals.diff.deletions)}`}</dd>
+              </div>
+            </>
+          ) : (
+            <div className="github-city-diff">
+              <dt>{copy.changed}</dt>
+              <dd>{formatCount(locale, totals.linesChanged)}</dd>
+            </div>
+          )}
         </dl>
         <ExternalLink href={githubPullsUrl(since, snapshot.until)}>
           {copy.link}

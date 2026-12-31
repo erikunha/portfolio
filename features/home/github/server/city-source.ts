@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { cacheLife } from 'next/cache';
 import { CITY_SNAPSHOT_KEY, type CityFile } from '@/features/home/github/model/city-record';
 import { parseCitySnapshot } from '@/features/home/github/model/city-snapshot';
@@ -38,6 +39,14 @@ function editionsOf(stored: unknown): [CityEdition, ...CityEdition[]] {
   const [published] = readable(current, now);
   const kept = readable(previous, now);
   if (published && published.file.until >= committedEdition.file.until) {
+    const { additions, ...withoutSplit } = committedEdition.file;
+    if (
+      additions !== undefined &&
+      published.file.additions === undefined &&
+      isDeepStrictEqual(published.file, withoutSplit)
+    ) {
+      return [committedEdition, published, ...kept];
+    }
     return [published, ...kept, committedEdition];
   }
   return [committedEdition, ...(published ? [published] : []), ...kept];

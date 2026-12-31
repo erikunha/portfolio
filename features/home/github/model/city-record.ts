@@ -15,6 +15,7 @@ export type CityItem = [
 ];
 
 export type CityFile = {
+  additions?: number;
   since: string;
   until: string;
   repos: string[];
@@ -35,6 +36,7 @@ export type CityPull = {
 };
 
 export type CitySnapshot = {
+  additions?: number;
   until: string;
   pulls: CityPull[];
   checks: Readonly<Record<string, number>>;
@@ -99,8 +101,13 @@ export const checksByRepo = (repos: readonly string[], checks: readonly number[]
 export const checksRun = ({ checks }: CitySnapshot): number =>
   Object.values(checks).reduce((total, run) => total + run, 0);
 
-export function readCity({ until, repos, checks, items }: CityFile): CitySnapshot {
+export function readCity({ until, repos, checks, items, additions }: CityFile): CitySnapshot {
   const pulls = items.map((item) => pullOf(item, repos));
   for (const day of new Set(pulls.map((pull) => pull.day))) dated(day);
-  return { until: dated(until), pulls, checks: checksByRepo(repos, checks) };
+  return {
+    until: dated(until),
+    pulls,
+    checks: checksByRepo(repos, checks),
+    ...(additions === undefined ? {} : { additions }),
+  };
 }
