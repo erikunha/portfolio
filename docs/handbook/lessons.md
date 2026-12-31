@@ -21,7 +21,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87, 95 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90, 97, 98 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93, 94, 96 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93, 99 |
 
 ## Rules
 
@@ -424,6 +424,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     has left. Run the “keyboard walk” cases in
     `tests/e2e/layout/zoom-spacing-sweep.spec.ts` to check both a skipped tag
     and a tag that appears later.
+
+99. A remote delete can take effect even when the client reports an error.
+    Check the affected names against a fresh inventory before repeating the
+    operation. Test both a lost reply and a file that remains. A failed
+    inventory leaves the outcome unknown and must fail the job.
 
 ## Pre-push judgement list
 
