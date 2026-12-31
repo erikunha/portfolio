@@ -80,13 +80,19 @@ async function expectSceneWithoutPicture(page: Page): Promise<void> {
   await expect(page.locator('#sec-github dl')).toBeVisible();
 }
 
-async function swipeUp(page: Page, x: number, distance: number): Promise<void> {
+async function swipeUp(
+  page: Page,
+  from: { x: number; y: number },
+  distance: number,
+): Promise<void> {
   const session = await page.context().newCDPSession(page);
-  const from = VIEWPORTS.PHONE.height / 2;
   const touch = (type: 'touchStart' | 'touchMove', moved: number) =>
-    session.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x, y: from - moved }] });
-  await touch('touchStart', 0);
-  for (let step = 1; step <= SWIPE_STEPS; step++)
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [{ x: from.x, y: from.y - moved }],
+    });
+  await Promise.all([touch('touchStart', 0), touch('touchMove', distance / SWIPE_STEPS)]);
+  for (let step = 2; step <= SWIPE_STEPS; step++)
     await touch('touchMove', (distance * step) / SWIPE_STEPS);
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
@@ -366,9 +372,22 @@ test.describe('city picture under a finger', () => {
     test.skip(browserName !== 'chromium', 'the swipe is sent through the DevTools protocol');
     const stage = await open(page, VIEWPORTS.PHONE);
     await waitForPicture(page, stage);
-    const box = await stage.locator('canvas').boundingBox();
+    const contact = await stage.locator('canvas').evaluateHandle((canvas) => {
+      const first = { onCanvas: false };
+      document.addEventListener(
+        'pointerdown',
+        (event) => {
+          first.onCanvas =
+            event.isTrusted && event.pointerType === 'touch' && event.target === canvas;
+        },
+        { capture: true, once: true },
+      );
+      return first;
+    });
+    const from = await freePoint(page);
     const before = await page.evaluate(() => window.scrollY);
-    await swipeUp(page, (box?.x ?? 0) + (box?.width ?? 0) / 2, SWIPE_PX);
+    await swipeUp(page, from, SWIPE_PX);
+    expect(await contact.jsonValue()).toEqual({ onCanvas: true });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
   });
 });
@@ -497,7 +516,8 @@ test.describe('city construction under a finger', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'the swipe is sent through the DevTools protocol');
     const stage = await restJustOffScreen(page, VIEWPORTS.PHONE);
-    await swipeUp(page, VIEWPORTS.PHONE.width / 2, (await fifthOf(stage)) + TOUCH_SLOP_PX);
+    const from = { x: VIEWPORTS.PHONE.width / 2, y: VIEWPORTS.PHONE.height / 2 };
+    await swipeUp(page, from, (await fifthOf(stage)) + TOUCH_SLOP_PX);
     await expectTheCityBuilt(page, stage);
   });
 });
