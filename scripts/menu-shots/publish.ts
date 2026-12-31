@@ -133,8 +133,11 @@ export async function publish(release: Release, publication: Publication): Promi
   const manifest = JSON.stringify({ ...captured, prefix, prefixes: [prefix, ...earlier] }, null, 2);
   await uploadSet(release, publication, pictures, manifest);
   await replaceManifest(release, manifest, pause);
-  const undeleted = await prune(release, prefix, keptSets);
-  if (undeleted.length > 0) throw new Error(`could not delete ${undeleted.join(', ')}`);
+  const failed = await prune(release, prefix, keptSets);
+  if (failed.length === 0) return;
+  const present = new Set((await release.assets()).map(({ name }) => name));
+  const remaining = failed.filter((name) => present.has(name));
+  if (remaining.length > 0) throw new Error(`could not delete ${remaining.join(', ')}`);
 }
 
 const run = promisify(execFile);
