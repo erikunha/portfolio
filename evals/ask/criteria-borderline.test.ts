@@ -39,8 +39,10 @@ describe('edge-consulting-client-not-named', () => {
   });
 });
 
-describe('gold cases that pin the two tightened criteria', () => {
+describe('gold cases that pin the criteria', () => {
   const GOLD = {
+    'fact-skills': [{ id: 'cal-crit-skills-full-stack', humanVerdict: true }],
+    'fact-targeting-roles': [{ id: 'cal-crit-roles-open', humanVerdict: true }],
     'fact-ai-direction': [
       { id: 'cal-crit-ai-direction-core-wording', humanVerdict: true },
       { id: 'cal-crit-ai-direction-other-direction', humanVerdict: false },

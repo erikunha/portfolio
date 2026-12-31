@@ -130,20 +130,24 @@ describe('About r106 composition', () => {
 
   it('groups the stack and keeps retry code keyboard accessible on mobile', () => {
     render(<About locale={SITE_LOCALE.en} />);
-    for (const group of [
-      'AI/LLM',
-      'BACKEND',
-      'LANGUAGES',
+    const stack = screen.getByRole('heading', { name: 'NPM LIST --GLOBAL' }).closest('.panel');
+    expect(stack).not.toBeNull();
+    expect(
+      within(stack as HTMLElement)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual([
       'FRONTEND',
+      'BACKEND',
+      'AI/LLM',
+      'LANGUAGES',
       'UI_KIT',
       'WEB_PLATFORM',
       'DATA',
       'QUALITY',
       'CLOUD',
       'CI_CD',
-    ]) {
-      expect(screen.getAllByText(group).length).toBeGreaterThan(0);
-    }
+    ]);
     expect(screen.getByText('EVALS')).toBeTruthy();
     expect(screen.getByText('LANGGRAPH')).toBeTruthy();
     expect(screen.getByText('FASTIFY')).toBeTruthy();

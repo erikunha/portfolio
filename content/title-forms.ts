@@ -1,21 +1,22 @@
 const WORD_SEPARATOR = ' ';
+const START_OF_TITLE = 0;
+const TITLE_PART = /[^ -]+/gu;
 const CAPITAL_AFTER_START = /^.+\p{Lu}/u;
 const LETTER_BY_LETTER = /^\p{Lu}+$/u;
 const VOWEL_START = /^[aeiou]/i;
 const LETTER_NAME_WITH_VOWEL_SOUND = /^[AEFHILMNORSX]/;
 
-const keepsItsCapitals = (word: string): boolean => CAPITAL_AFTER_START.test(word);
+const sentenceCase = (word: string): string =>
+  CAPITAL_AFTER_START.test(word) ? word : word.toLowerCase();
 
 export function withinSentence(title: string): string {
-  return title
-    .split(WORD_SEPARATOR)
-    .map((word) => (keepsItsCapitals(word) ? word : word.toLowerCase()))
-    .join(WORD_SEPARATOR);
+  return title.replace(TITLE_PART, sentenceCase);
 }
 
 export function atSentenceStart(title: string): string {
-  const [first = '', ...rest] = title.split(WORD_SEPARATOR);
-  return [first, ...rest.map(withinSentence)].join(WORD_SEPARATOR);
+  return title.replace(TITLE_PART, (word, offset: number) =>
+    offset === START_OF_TITLE ? word : sentenceCase(word),
+  );
 }
 
 export function withArticle(phrase: string): string {

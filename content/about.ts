@@ -9,6 +9,7 @@ import {
   profile,
   profilePresentation,
   YEARS_OF_EXPERIENCE,
+  YEARS_OF_EXPERIENCE_LABEL,
 } from './profile';
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type AboutContent, AboutContentSchema } from './schemas';
@@ -139,6 +140,36 @@ const stackItem = (locale: SiteLocale, item: string): string =>
 
 const STACK_GROUPS: readonly { label: Record<SiteLocale, string>; items: string[] }[] = [
   {
+    label: { en: 'FRONTEND', pt: 'FRONTEND' },
+    items: [
+      'REACT',
+      'NEXT.JS',
+      'TANSTACK',
+      'REDUX',
+      'REACT NATIVE',
+      'ELECTRON',
+      'ANGULAR',
+      'NGRX',
+      'RXJS',
+    ],
+  },
+  {
+    label: { en: 'BACKEND', pt: 'BACKEND' },
+    items: [
+      'FASTIFY',
+      'EXPRESS',
+      'REST',
+      'JSON:API',
+      'WEBHOOKS',
+      'WEBSOCKET',
+      'JWT',
+      'TYPEORM',
+      'SEQUELIZE',
+      'FCM',
+      'RESEND',
+    ],
+  },
+  {
     label: { en: 'AI/LLM', pt: 'IA/LLM' },
     items: [
       'EVALS',
@@ -157,42 +188,12 @@ const STACK_GROUPS: readonly { label: Record<SiteLocale, string>; items: string[
     items: ['TYPESCRIPT', 'JAVASCRIPT', 'PYTHON', 'NODE.JS', 'HTML', 'CSS', 'SCSS', 'BASH'],
   },
   {
-    label: { en: 'FRONTEND', pt: 'FRONTEND' },
-    items: [
-      'REACT',
-      'NEXT.JS',
-      'TANSTACK',
-      'REDUX',
-      'REACT NATIVE',
-      'ELECTRON',
-      'ANGULAR',
-      'NGRX',
-      'RXJS',
-    ],
-  },
-  {
     label: { en: 'UI_KIT', pt: 'KIT_UI' },
     items: ['TAILWIND', 'RADIX', 'STYLED-COMPONENTS', 'STORYBOOK'],
   },
   {
     label: { en: 'WEB_PLATFORM', pt: 'PLATAFORMA_WEB' },
     items: ['WEB COMPONENTS', 'STENCIL', 'MICRO-FRONTENDS', 'NX', 'WCAG', 'PWA'],
-  },
-  {
-    label: { en: 'BACKEND', pt: 'BACKEND' },
-    items: [
-      'FASTIFY',
-      'EXPRESS',
-      'REST',
-      'JSON:API',
-      'WEBHOOKS',
-      'WEBSOCKET',
-      'JWT',
-      'TYPEORM',
-      'SEQUELIZE',
-      'FCM',
-      'RESEND',
-    ],
   },
   {
     label: { en: 'DATA', pt: 'DADOS' },
@@ -244,16 +245,16 @@ const principlesFor = (locale: SiteLocale): AboutContent['whoami']['principles']
   const pt = locale === SITE_LOCALE.pt;
   return [
     pt
-      ? '- Avaliar antes de lançar: juiz LLM calibrado contra casos rotulados, resistência a jailbreak travada em CI.'
+      ? '- IA: juiz LLM calibrado contra casos rotulados e teste de jailbreak no CI.'
       : '- Evals before shipping: an LLM judge calibrated against labelled cases, jailbreak resistance gated in CI.',
     pt
       ? `- Performance em primeiro lugar: LCP, INP, CLS e tamanho de bundle em orçamentos de produção. Em uma rota da Raylu, CLS ${receiptValue(locale, 'CLS')} e LCP ${receiptValue(locale, 'LCP')}.`
       : `- Performance-first: LCP, INP, CLS and bundle size in production budgets. On one Raylu route, CLS ${receiptValue(locale, 'CLS')} and LCP ${receiptValue(locale, 'LCP')}.`,
     pt
-      ? '- IA no trabalho: o agente rascunha; testes, tipos, lint e build conferem primeiro, depois um revisor que não escreveu a mudança.'
+      ? '- IA no trabalho: o agente propõe código. Testes, tipos, lint e build vêm antes da revisão independente.'
       : '- AI at work: the agent drafts; tests, types, lint and build check it first, then a reviewer who did not write the change.',
     pt
-      ? '- Caminho de erro primeiro: cada desenho nomeia a falha que o sistema impede, como idempotência por id de mensagem, rollback testado, detector de vazamento em janela deslizante.'
+      ? '- Falhas: testo o rollback, evito processar a mesma mensagem duas vezes e detecto vazamentos no streaming.'
       : '- Error path first: each design names the failure the system prevents, such as idempotency on a message id, a tested rollback, a leak detector over a sliding window.',
   ];
 };
@@ -266,8 +267,8 @@ const nowPanelFor = (locale: SiteLocale): AboutContent['now'] => {
       {
         k: pt ? 'Atualmente' : 'Currently',
         v: pt
-          ? 'construindo o fluxo de trabalho do investidor na Raylu, de Fastify e PostgreSQL até Next.js · originação de negócios com IA'
-          : 'building the investor workflow at Raylu, from Fastify and PostgreSQL to Next.js · AI deal origination',
+          ? 'ferramentas para investidores na Raylu · Fastify, PostgreSQL e Next.js'
+          : 'investor tools at Raylu · Fastify, PostgreSQL and Next.js',
         company: { name: profile.currentEmployer.name, url: profile.currentEmployer.url },
       },
       {
@@ -276,11 +277,9 @@ const nowPanelFor = (locale: SiteLocale): AboutContent['now'] => {
       },
       {
         k: pt ? 'Construindo' : 'Building',
-        v: pt
-          ? 'este portfólio. você está olhando para ele.'
-          : 'this portfolio. you are looking at it.',
+        v: pt ? 'o assistente deste portfólio' : 'the assistant on this portfolio',
       },
-      { k: pt ? 'Atualizado' : 'Updated', v: '2026-12-08' },
+      { k: pt ? 'Atualizado' : 'Updated', v: '2026-12-31' },
     ],
   };
 };
@@ -306,8 +305,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de deals com IA usada por mais de ${FUNDS_SERVED} fundos com mais de US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS} bilhões em ativos, reconstruiu as quatro principais telas de listagem em que os investidores trabalham. Na Betsson, construiu a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas.`
-        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, rebuilt the four main list screens investors work in. At Betsson, built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions.`,
+        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Na Raylu, trabalho no frontend em React e no backend em Node.js para mais de ${FUNDS_SERVED} fundos com mais de US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS} bilhões em ativos. Refiz quatro telas e corrigi um filtro de equipe que mostrava a um proprietário 14 resultados em vez de 74. Na Betsson, criei o caixa que processa mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas. Testo as respostas do assistente deste portfólio antes de trocar o modelo de IA.`
+        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE_LABEL} in production software. At Raylu I work on the React frontend and Node.js backend for ${FUNDS_PHRASE}. I rebuilt four investor screens and fixed a team filter that showed one owner 14 matches instead of 74. At Betsson I built the cashier handling ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions. I test the AI assistant on this portfolio before switching models.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: principlesFor(locale),
       statusTitle: pt ? '## Status atual' : '## Current Status',
@@ -324,8 +323,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
           ? `- Local: ${profile.city}, ${presentation.location}`
           : `- Where: ${profile.city}, ${presentation.location}`,
         pt
-          ? '- Domínios: produtos AI-native, agentes e avaliação de LLMs, pagamentos, mercados privados e plataformas de e-commerce'
-          : '- Domains: AI-native products, agents and LLM evaluation, payments, private markets and e-commerce platforms',
+          ? '- Domínios: pagamentos, mercados privados, e-commerce, agentes e avaliação de LLMs'
+          : '- Domains: payments, private markets, e-commerce, agents and LLM evaluation',
       ],
       gutterLines: 64,
     },

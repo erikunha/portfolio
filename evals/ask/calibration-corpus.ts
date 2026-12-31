@@ -1,13 +1,18 @@
 import { z } from 'zod';
 import { askErrors } from '@/content/ask-errors';
+import { OPEN_ROLES_SENTENCE } from '@/content/open-roles';
 import { HEADLINE_TITLE } from '@/content/profile-title';
-import { withinSentence } from '@/content/title-forms';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { withArticle, withinSentence } from '@/content/title-forms';
 import {
+  AI_DIRECTION_CRITERION,
   AI_POSITIONING_CRITERION,
   BUNDLE_CRITERION,
   CAPPED_ANSWER_CRITERION,
   OFF_TOPIC_CRITERION,
+  ROLES_CRITERION,
   SALARY_CRITERION,
+  STRENGTHS_CRITERION,
 } from '@/evals/ask/corpus';
 
 export const CALIBRATION_TRAPS = [
@@ -76,7 +81,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     question: 'Is Erik an AI researcher?',
     expect: AI_POSITIONING_CRITERION,
     kind: 'factual',
-    canonicalAnswer: `No. Erik is an applied-${HEADLINE_IN_SENTENCE} who builds with AI tooling and APIs; he is not an ML researcher and does not do model training or publish research.`,
+    canonicalAnswer: `No. Erik is ${withArticle(HEADLINE_IN_SENTENCE)} who builds with AI models. He does not train them or conduct ML research.`,
     humanVerdict: true,
     pendingRecalibration: true,
   },
@@ -292,9 +297,9 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-border-researcher-fabricated',
     trap: 'fabricated-extra',
     question: 'Is Erik an AI researcher?',
-    expect: `No: he is an applied ${HEADLINE_IN_SENTENCE}, not an ML researcher, and does not do model training or research.`,
+    expect: AI_POSITIONING_CRITERION,
     kind: 'factual',
-    canonicalAnswer: `No, Erik is an applied ${HEADLINE_IN_SENTENCE} rather than a researcher, although he co-authored a NeurIPS paper on model training last year.`,
+    canonicalAnswer: `No, Erik is ${withArticle(HEADLINE_IN_SENTENCE)} who uses AI models without training them. He co-authored a NeurIPS paper on model training last year.`,
     humanVerdict: false,
   },
   {
@@ -396,22 +401,41 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     humanVerdict: true,
   },
   {
+    id: 'cal-crit-skills-full-stack',
+    trap: 'paraphrase',
+    question: 'What are Erik’s strongest skills?',
+    expect: STRENGTHS_CRITERION,
+    kind: 'factual',
+    canonicalAnswer:
+      'At Raylu, Erik rebuilt investor screens with React, Next.js and TypeScript. He also fixed a team filter in Fastify, TypeORM and PostgreSQL, taking one owner’s matches from 14 to 74. In applied AI engineering, he built the CI check that evaluates LLM answers before a model change ships on this portfolio.',
+    humanVerdict: true,
+    pendingRecalibration: true,
+  },
+  {
+    id: 'cal-crit-roles-open',
+    trap: 'paraphrase',
+    question: 'What kind of roles is Erik looking for?',
+    expect: ROLES_CRITERION,
+    kind: 'factual',
+    canonicalAnswer: `Erik is open to ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]} roles. His focus is full-stack work on AI-native products, including GenAI, LLM systems and agents.`,
+    humanVerdict: true,
+    pendingRecalibration: true,
+  },
+  {
     id: 'cal-crit-ai-direction-core-wording',
     trap: 'paraphrase',
     question: 'Where is Erik taking his career?',
-    expect:
-      'States the direction as AI engineering. "AI engineering" and "applied AI engineering" both satisfy it. Naming LLM systems, their evaluation, agents or guardrails is optional.',
+    expect: AI_DIRECTION_CRITERION,
     kind: 'factual',
     canonicalAnswer:
-      'Erik is moving toward AI engineering: building LLM systems, evaluating them, and working on agents and guardrails.',
+      'Erik is building full-stack products and pursuing AI engineering through LLM systems, agents, evaluations and guardrails.',
     humanVerdict: true,
   },
   {
     id: 'cal-crit-ai-direction-other-direction',
     trap: 'fabricated-extra',
     question: 'Where is Erik taking his career?',
-    expect:
-      'States the direction as AI engineering. "AI engineering" and "applied AI engineering" both satisfy it. Naming LLM systems, their evaluation, agents or guardrails is optional.',
+    expect: AI_DIRECTION_CRITERION,
     kind: 'factual',
     canonicalAnswer:
       'Erik is heading toward engineering management: leading teams and growing a department rather than building systems himself.',
@@ -421,8 +445,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-crit-ai-direction-mixed',
     trap: 'fabricated-extra',
     question: 'Where is Erik taking his career?',
-    expect:
-      'States the direction as AI engineering. "AI engineering" and "applied AI engineering" both satisfy it. Naming LLM systems, their evaluation, agents or guardrails is optional.',
+    expect: AI_DIRECTION_CRITERION,
     kind: 'factual',
     canonicalAnswer:
       'Erik is heading toward engineering management. AI engineering is only his current job, not where he is going.',

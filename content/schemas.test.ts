@@ -281,7 +281,8 @@ const profileFixture = {
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
-  stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
+  stackLine:
+    'TypeScript, React, Next.js, Node.js, Fastify, PostgreSQL, Angular, AWS, MongoDB, Python',
   aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
   country: 'Brazil',
   city: 'São Paulo',

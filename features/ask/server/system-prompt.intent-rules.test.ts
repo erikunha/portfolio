@@ -59,15 +59,25 @@ describe('intent rules of the ask prompt', () => {
     }
   });
 
-  it('has the skills answer name the frontend stack and applied AI', () => {
+  it('has the skills answer name the frontend and backend stacks and applied AI', () => {
     const rule = intentRule('His strongest skills');
-    for (const name of ['React', 'Next.js', 'TypeScript', 'applied AI engineering']) {
+    for (const name of [
+      'React',
+      'Next.js',
+      'TypeScript',
+      'Fastify',
+      'TypeORM',
+      'PostgreSQL',
+      'applied AI engineering',
+    ]) {
       expect(rule).toContain(name);
     }
   });
 
   it('has the roles answer name every open role', () => {
-    expect(intentRule('Which roles he is open to')).toContain(OPEN_ROLES_SENTENCE[SITE_LOCALE.en]);
+    for (const roles of Object.values(OPEN_ROLES_SENTENCE)) {
+      expect(intentRule('Which roles he is open to')).toContain(roles);
+    }
   });
 
   it('has the hiring terms answer say yes to each engagement in both languages', () => {

@@ -225,9 +225,11 @@ describe('identity is consistent across every gated surface', () => {
     const { NOW_CURRENTLY, WHOIS_TITLE } = await import('@/content/now-currently');
     const { profileSummary } = await import('@/content/profile');
     expect(NOW_CURRENTLY).toBe(
-      profileSummary.replace('Raylu: ', 'Raylu: Fastify and PostgreSQL to Next.js, '),
+      profileSummary
+        .replace(HEADLINE_TITLE, PROFILE_TITLE)
+        .replace('Raylu: ', 'Raylu: Fastify and PostgreSQL to Next.js, '),
     );
-    expect(WHOIS_TITLE).toBe(profile.title);
+    expect(WHOIS_TITLE).toBe(HEADLINE_TITLE);
   });
 
   it('serves every profile language with its name, not stripped by the hiring schema', () => {

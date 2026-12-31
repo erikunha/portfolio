@@ -1,10 +1,10 @@
-# Erik Cunha · AI Engineer
+# Erik Cunha · Senior Full-Stack Engineer
 
-> AI Engineer. 8+ years of production software across AI-native SaaS,
-> fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular
-> frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.
+> Senior Full-Stack Engineer. 8+ years building software for payments, retail, banking and healthcare.
+> At Raylu he rebuilt four investor screens in React and Next.js and corrected a PostgreSQL
+> filter that showed one owner 14 matches instead of 74. He builds and evaluates LLM apps.
 > Brazil · UTC-3 · open to relocation · any timezone overlap. Currently at Raylu: AI deal
-> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith.
+> origination · private markets. TypeScript, React, Next.js, Node.js, Fastify, PostgreSQL, Angular, AWS, MongoDB, Python · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith.
 > Investor workflow screens for 50+ funds holding $500B+ in assets.
 
 ## Availability
@@ -14,9 +14,24 @@
 - Current role: working remotely for Raylu (New York, US)
 - Work scope: open to any arrangement: remote worldwide, hybrid or on-site
 - Current title: Senior Software Engineer
-- Open to roles: Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer
-- Focus: GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)
+- Open to roles: Full-Stack Engineer, Frontend Engineer, Backend Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer
+- Focus: Full-stack development, frontend (React and Next.js), backend (Node.js, Fastify and PostgreSQL) and applied AI (LLM evaluation, agents and MCP)
 - Contact: erikhenriquealvescunha@gmail.com | +5519997049125
+
+## Full-Stack Engineering
+
+Work across user interfaces, APIs and databases:
+
+- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed
+  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's
+  matches from 14 to the correct 74
+- Venturus: API cut from about 40s to under 2s by moving its data from MongoDB to
+  PostgreSQL through a Node.js ETL pipeline, with rewritten queries and indexes
+- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the
+  message id, and a push dispatcher with retry and backpressure per channel (Firebase Cloud
+  Messaging and Facebook Workplace)
+- Betsson: cashier platform behind 40M+ transactions a year across 15+ regulated
+  jurisdictions, deposit and withdrawal flows as async state machines with recovery paths
 
 ## AI Engineering
 
@@ -67,21 +82,6 @@ Builds LLM systems and the evaluation that decides whether they are safe to ship
 Keywords: LLM Systems · LLM Evaluation · LLM-as-Judge · Agents · Multi-Agent Orchestration ·
 Model Context Protocol (MCP) · RAG · Prompt-Injection Defense · Anthropic Claude ·
 Structured Output · Prompt Caching · Streaming LLM · LLM Cost Optimization
-
-## Full-Stack Engineering
-
-Backend and data work behind the frontends:
-
-- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed
-  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's
-  matches from 14 to the correct 74
-- Venturus: API cut from about 40s to under 2s by moving its data from MongoDB to
-  PostgreSQL through a Node.js ETL pipeline, with rewritten queries and indexes
-- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the
-  message id, and a push dispatcher with retry and backpressure per channel (Firebase Cloud
-  Messaging and Facebook Workplace)
-- Betsson: cashier platform behind 40M+ transactions a year across 15+ regulated
-  jurisdictions, deposit and withdrawal flows as async state machines with recovery paths
 
 ## Impact at Scale
 

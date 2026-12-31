@@ -44,7 +44,8 @@ const profileFields = ProfileSchema.parse({
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
-  stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
+  stackLine:
+    'TypeScript, React, Next.js, Node.js, Fastify, PostgreSQL, Angular, AWS, MongoDB, Python',
   aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
   country: 'Brazil',
   city: 'São Paulo',
@@ -105,8 +106,8 @@ export const profile: Profile = {
 };
 
 const META_FOCUS: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: `${YEARS_OF_EXPERIENCE_LABEL} of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React`,
-  [SITE_LOCALE.pt]: `mais de ${YEARS_OF_EXPERIENCE} anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React`,
+  [SITE_LOCALE.en]: `${YEARS_OF_EXPERIENCE_LABEL} in software. React, Node.js, PostgreSQL and applied AI`,
+  [SITE_LOCALE.pt]: `mais de ${YEARS_OF_EXPERIENCE} anos em software. React, Node.js, PostgreSQL e IA aplicada`,
 };
 
 const LOGISTICS_PT = `aberto a relocação${FACT_SEPARATOR}qualquer sobreposição de fuso`;
@@ -154,7 +155,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
     .join(FACT_SEPARATOR);
   const location = `${country} · ${profile.timezone} · ${availability}`;
   const tagline = `${title} · ${profile.technologyLine}`;
-  const summary = `${title}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
+  const summary = `${headline}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
   const metaDescription = `${headline}, ${META_FOCUS[locale]}. ${country}${FACT_SEPARATOR}${profile.timezone}${FACT_SEPARATOR}${availability.split(FACT_SEPARATOR)[0]}.`;
   return {
     title,

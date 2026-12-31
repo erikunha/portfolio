@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { chromium } from 'playwright';
 
-import { aiStack } from '@/content/display-labels';
+import { aiStack, engineeringAreas } from '@/content/display-labels';
 import { profilePresentation, profileStack } from '@/content/profile';
 import { OG_IMAGE_PATHS } from '@/content/seo';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -22,7 +22,7 @@ const BRAND_HEIGHT_PX = Math.round(
   (BRAND_WIDTH_PX * BRAND_ICON_CROP.height) / BRAND_ICON_CROP.width,
 );
 
-const SUBTITLE_BREAK = 4;
+const FEATURED_AI_TOPICS = 4;
 const OG_WIDTH_PX = 1200;
 const OG_HEIGHT_PX = 630;
 const JSON_INDENT = 2;
@@ -74,7 +74,7 @@ export function buildOgHtml(locale: SiteLocale = SITE_LOCALE.en): string {
   const ai = aiStack[locale];
   const mono400 = fontBase64('jetbrains-mono-400.woff2');
   const mono700 = fontBase64('jetbrains-mono-700.woff2');
-  const subtitles = [ai.slice(0, SUBTITLE_BREAK), ai.slice(SUBTITLE_BREAK)]
+  const subtitles = [engineeringAreas[locale], ai.slice(0, FEATURED_AI_TOPICS)]
     .map((items) => `<div class="subtitle">${items.join(' &bull; ')}</div>`)
     .join('\n    ');
   const tags = profileStack.core.map((item) => `<span class="tag">${item}</span>`).join('\n    ');
