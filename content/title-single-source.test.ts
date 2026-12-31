@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { NOW_CURRENTLY, WHOIS_TITLE } from './now-currently';
 import { profile } from './profile';
+import { HEADLINE_TITLE } from './profile-title';
 
 describe('title single source', () => {
-  it('whois title is the profile title', () => {
-    expect(WHOIS_TITLE).toBe(profile.title);
+  it('whois leads with the public headline', () => {
+    expect(WHOIS_TITLE).toBe(HEADLINE_TITLE);
   });
 
   it('now-currently starts with the profile title', () => {

@@ -371,7 +371,7 @@ test.describe('city picture under a finger', () => {
   test('lets a vertical swipe that starts on it scroll the page', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the swipe is sent through the DevTools protocol');
     const stage = await open(page, VIEWPORTS.PHONE);
-    await waitForPicture(page, stage);
+    await waitForCityFrame(page);
     const contact = await stage.locator('canvas').evaluateHandle((canvas) => {
       const first = { onCanvas: false };
       document.addEventListener(

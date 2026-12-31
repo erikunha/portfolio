@@ -3,6 +3,8 @@ import { SITE_LOCALE, type SiteLocale } from './site-locale';
 const OPEN_ROLES: Record<SiteLocale, readonly string[]> = {
   [SITE_LOCALE.en]: [
     'Full-Stack Engineer',
+    'Frontend Engineer',
+    'Backend Engineer',
     'AI Engineer',
     'Applied AI Engineer',
     'Forward Deployed Engineer',
@@ -11,6 +13,8 @@ const OPEN_ROLES: Record<SiteLocale, readonly string[]> = {
   ],
   [SITE_LOCALE.pt]: [
     'Engenheiro Full-Stack',
+    'Engenheiro Frontend',
+    'Engenheiro Backend',
     'Engenheiro de IA',
     'Engenheiro de IA Aplicada',
     'Forward Deployed Engineer',
@@ -21,6 +25,8 @@ const OPEN_ROLES: Record<SiteLocale, readonly string[]> = {
 
 export const OPEN_ROLE_TOKENS = [
   'full_stack_engineer',
+  'frontend_engineer',
+  'backend_engineer',
   'ai_engineer',
   'applied_ai_engineer',
   'forward_deployed_engineer',

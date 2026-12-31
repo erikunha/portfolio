@@ -15,6 +15,12 @@ describe('a title written into a sentence', () => {
     expect(atSentenceStart('MLOps Engineer')).toBe('MLOps engineer');
   });
 
+  it('handles each part of a hyphenated title without losing acronyms', () => {
+    expect(withinSentence('Senior Full-Stack Engineer')).toBe('senior full-stack engineer');
+    expect(atSentenceStart('Full-Stack Engineer')).toBe('Full-stack engineer');
+    expect(withinSentence('AI-Assisted DevOps')).toBe('AI-assisted DevOps');
+  });
+
   it('takes the article its first sound asks for', () => {
     expect(withArticle('senior software engineer')).toBe('a senior software engineer');
     expect(withArticle('AI engineer')).toBe('an AI engineer');

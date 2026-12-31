@@ -97,13 +97,13 @@ export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
 
   stack_primary: [
     'TypeScript',
-    'Python',
+    'React',
+    'Next.js',
     'Node.js',
     'Fastify',
     'PostgreSQL',
     'MongoDB',
-    'React',
-    'Next.js',
+    'Python',
     'Vercel AI SDK',
   ],
   stack_secondary: [
@@ -155,6 +155,9 @@ export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
     'Vue.js',
   ],
   domains: [
+    'Full-stack engineering',
+    'Frontend engineering',
+    'Backend engineering',
     'AI engineering',
     'GenAI',
     'LLM systems',

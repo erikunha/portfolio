@@ -2,6 +2,11 @@ import { profileStack } from './profile';
 import { CONFIDENTIAL_COMPANY } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
+export const engineeringAreas = {
+  [SITE_LOCALE.en]: ['FRONTEND', 'BACKEND', 'Applied AI'],
+  [SITE_LOCALE.pt]: ['FRONTEND', 'BACKEND', 'IA aplicada'],
+} as const;
+
 const CONFIDENTIAL_PT = 'Confidencial';
 
 const RECEIPT_METRIC_PT: Record<string, string> = {

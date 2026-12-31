@@ -28,7 +28,7 @@ import {
   YEARS_OF_EXPERIENCE,
   YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
-import { HEADLINE_TITLE, HEADLINE_TITLE_PT, PROFILE_TITLE } from '@/content/profile-title';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
 import { projectPresentation } from '@/content/projects';
 import { readingViews } from '@/content/reading-views';
 import { localizedSectionLabel, SECTION_ID, SECTION_REGISTRY } from '@/content/section-registry';
@@ -69,13 +69,13 @@ describe('derived strings render exactly what they rendered before', () => {
     expect(HIRING_PROFILE.yoe).toBe(8);
     expect(HIRING_PROFILE.stack_primary).toEqual([
       'TypeScript',
-      'Python',
+      'React',
+      'Next.js',
       'Node.js',
       'Fastify',
       'PostgreSQL',
       'MongoDB',
-      'React',
-      'Next.js',
+      'Python',
       'Vercel AI SDK',
     ]);
     expect(HIRING_PROFILE.receipts).toEqual({
@@ -104,7 +104,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.`,
+      `${HEADLINE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.`,
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');
@@ -114,16 +114,16 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the English profile exports', () => {
     expect(profileSummary).toBe(
-      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.`,
+      `${HEADLINE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.`,
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
     expect(profilePageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE}`);
     expect(profileMetaDescription).toBe(
-      `${HEADLINE_TITLE}, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.`,
+      `${HEADLINE_TITLE}, 8+ years in software. React, Node.js, PostgreSQL and applied AI. Brazil · UTC-3 · open to relocation.`,
     );
     expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE_PT}`);
     expect(profilePresentation[SITE_LOCALE.pt].metaDescription).toBe(
-      `${HEADLINE_TITLE_PT}, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.`,
+      `${HEADLINE_TITLE_PT}, mais de 8 anos em software. React, Node.js, PostgreSQL e IA aplicada. Brasil · UTC-3 · aberto a relocação.`,
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');

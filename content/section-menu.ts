@@ -1,3 +1,4 @@
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 type Localized = Record<SiteLocale, string>;
@@ -5,7 +6,10 @@ type Localized = Record<SiteLocale, string>;
 const line = (en: string, pt: string): Localized => ({ en, pt });
 
 export const SECTION_MENU_LINES: Readonly<Record<string, Localized>> = {
-  bio: line('AI Engineer, 8+ years. Now at Raylu.', 'Engenheiro de IA, 8+ anos. Hoje na Raylu.'),
+  bio: line(
+    `${HEADLINE_TITLE}, 8+ years. Now at Raylu.`,
+    `${HEADLINE_TITLE_PT}, 8+ anos. Hoje na Raylu.`,
+  ),
   'sec-shell': line(
     'Type help, or ask anything about Erik.',
     'Digite help ou pergunte qualquer coisa sobre o Erik.',

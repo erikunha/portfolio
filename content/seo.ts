@@ -327,6 +327,9 @@ export const websiteNode = {
 
 export const SITE_KEYWORDS: string[] = [
   profile.title,
+  profilePresentation[SITE_LOCALE.en].headline,
+  'Frontend Engineering',
+  'Backend Engineering',
   'AI Engineering',
   'LLM Systems',
   'LLM Evaluation',

@@ -413,6 +413,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `scripts/__tests__/staged-tests.test.ts` also checks an unrelated edit.
 
 97. A pause between touch and movement can turn a swipe into a long press.
+    Use `waitForCityFrame` to see when the canvas is ready for a swipe during
+    construction. A screenshot can take the whole wait to capture and decode.
     Send the first move with the initial contact. Check which element received
     the touch and whether the page scrolled. A swipe over a label can scroll
     the page without exercising the canvas.

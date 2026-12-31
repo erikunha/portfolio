@@ -47,24 +47,24 @@ const REMOVED_GROUPS = [
 
 const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
   en: [
+    'FRONTEND',
+    'BACKEND',
     'AI/LLM',
     'LANGUAGES',
-    'FRONTEND',
     'UI_KIT',
     'WEB_PLATFORM',
-    'BACKEND',
     'DATA',
     'QUALITY',
     'CLOUD',
     'CI_CD',
   ],
   pt: [
+    'FRONTEND',
+    'BACKEND',
     'IA/LLM',
     'LINGUAGENS',
-    'FRONTEND',
     'KIT_UI',
     'PLATAFORMA_WEB',
-    'BACKEND',
     'DADOS',
     'QUALIDADE',
     'NUVEM',

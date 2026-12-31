@@ -273,8 +273,8 @@ export function renderLlmsTxt(source: DiscoverySource): string {
   const sections = [
     headerSection(source),
     availabilitySection(source),
-    staticSection('AI Engineering', AI_ENGINEERING_LINES),
     staticSection('Full-Stack Engineering', FULL_STACK_LINES),
+    staticSection('AI Engineering', AI_ENGINEERING_LINES),
     staticSection('Impact at Scale', IMPACT_LINES),
     staticSection('Technical Skills', SKILLS_LINES),
     experienceSection(source),
@@ -357,11 +357,11 @@ export function renderAiCatalog(source: DiscoverySource): string {
         displayName: `${person} ${CATALOG_ENTRY.name}`,
         type: CATALOG_ENTRY.type,
         url: `${source.siteUrl}${LINK_PATH.profileApi}`,
-        description: `${CATALOG_ENTRY.descriptionLead} ${person}, ${source.title}: ${CATALOG_ENTRY.descriptionTail}`,
+        description: `${CATALOG_ENTRY.descriptionLead} ${person}, ${source.headline}: ${CATALOG_ENTRY.descriptionTail}`,
         representativeQueries: [
           `Who is ${person} and what is his engineering background?`,
           `What is ${person}'s technology stack and work history?`,
-          `Is ${person} available for ${withArticle(withinSentence(source.title))} role?`,
+          `Is ${person} available for ${withArticle(withinSentence(source.headline))} role?`,
         ],
       },
     ],

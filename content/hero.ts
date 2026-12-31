@@ -1,5 +1,5 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
-import { technologyLine } from './display-labels';
+import { engineeringAreas } from './display-labels';
 import { FACT_SEPARATOR } from './fact-separator';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
 import { perfReceipts } from './perf-receipts';
@@ -18,7 +18,7 @@ import { social } from './social';
 const EXTERNAL_PROTOCOL = 'https://';
 
 const LLM_JUDGE_AGREEMENT_FLOOR = '0.85';
-const LLM_JUDGE_LABELLED_CASES = 41;
+const LLM_JUDGE_LABELLED_CASES = 43;
 const MS_PER_SECOND = 1000;
 const SECONDS_FRACTION_DIGITS = 1;
 
@@ -117,5 +117,12 @@ export const heroTagline = (locale: SiteLocale): string => {
   const years =
     locale === SITE_LOCALE.pt ? `mais de ${YEARS_OF_EXPERIENCE} anos` : YEARS_OF_EXPERIENCE_LABEL;
   const title = locale === SITE_LOCALE.pt ? HEADLINE_TITLE_PT : HEADLINE_TITLE;
-  return [title, years, technologyLine(locale, FACT_SEPARATOR)].join(FACT_SEPARATOR);
+  const [frontend, backend, ai] = engineeringAreas[locale];
+  return [
+    title,
+    years,
+    `${frontend}: React, Next.js`,
+    `${backend}: Node.js, Fastify, PostgreSQL`,
+    `${ai}: ${locale === SITE_LOCALE.pt ? 'evals de LLM' : 'LLM evals'}`,
+  ].join(FACT_SEPARATOR);
 };

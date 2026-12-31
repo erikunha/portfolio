@@ -58,7 +58,7 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
 ];
 
 export const FULL_STACK_LINES: readonly string[] = [
-  'Backend and data work behind the frontends:',
+  'Work across user interfaces, APIs and databases:',
   '',
   '- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed',
   "  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's",
@@ -198,13 +198,13 @@ export const LINK_PATH = {
 } as const;
 
 export const SUMMARY_LEAD_LINES: readonly string[] = [
-  'of production software across AI-native SaaS,',
-  'fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular',
-  'frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.',
+  'building software for payments, retail, banking and healthcare.',
+  'At Raylu he rebuilt four investor screens in React and Next.js and corrected a PostgreSQL',
+  'filter that showed one owner 14 matches instead of 74. He builds and evaluates LLM apps.',
 ];
 
 export const AVAILABILITY_FOCUS =
-  'GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)';
+  'Full-stack development, frontend (React and Next.js), backend (Node.js, Fastify and PostgreSQL) and applied AI (LLM evaluation, agents and MCP)';
 
 export const MANIFEST_COMMENT =
   'Bespoke manifest. The shape of this file (schemaVersion, endpoints, profiles, mcp) is custom to erikunha.dev. There is no published .well-known/agent.json standard it conforms to, so `schemaVersion` is a self-versioning date, not a reference to an external schema. Same posture as the custom `@type: HiringProfile` contract in lib/hiring-profile.ts.';
@@ -212,7 +212,7 @@ export const MANIFEST_COMMENT =
 export const MANIFEST_SCHEMA_VERSION = '2026-05-21';
 
 export const MANIFEST_DESCRIPTION_TAIL =
-  'Lists endpoints for the hiring profile and experience questions.';
+  'Full-stack work across frontend, backend and applied AI. Lists endpoints for the hiring profile and experience questions.';
 
 export const MANIFEST_ASK = {
   name: 'ask',
