@@ -209,7 +209,9 @@ It does not report:
 
 The helper lists the boxes that cut text on purpose and gives a reason for each.
 
-The keyboard walk uses Tab (Alt+Tab in WebKit) to reach visible, enabled controls in the tab order. One visit covers a named radio group. The focus check reports a control that has zero opacity, unless it is a checkbox or a radio that its label draws, and a control that is hit at none of five points of each of its boxes. A layer that takes no pointer counts as a cover only when its background colour is opaque: an image, a gradient or an `inert` layer of that kind is not read.
+On each home page, the two zoom widths have separate tests. Both start at 320 with extra text spacing. The wider case also checks reflow and the menu at 640 before moving to 720.
+
+The keyboard walk uses Tab (Alt+Tab in WebKit) to reach visible, enabled controls in the tab order. One visit covers a named radio group. The camera can move again once focus leaves the city. The walk checks which tags are available while focus is among them, including tags that light up only on focus. The focus check reports a control that has zero opacity, unless it is a checkbox or a radio that its label draws, and a control that is hit at none of five points of each of its boxes. A layer that takes no pointer counts as a cover only when its background colour is opaque: an image, a gradient or an `inert` layer of that kind is not read.
 
 Accepted gaps:
 

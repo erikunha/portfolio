@@ -229,9 +229,26 @@ async function openFixture(page: Page, html: string): Promise<void> {
   );
 }
 
+type KeyboardWalk = {
+  visited: WeakSet<Element>;
+  enteredGroups: WeakSet<Element>;
+  observedTags: Set<HTMLElement>;
+  eligible: (node: HTMLElement) => boolean;
+};
+
 async function restartKeyboardWalk(page: Page): Promise<void> {
   await page.evaluate(() => {
-    delete (window as unknown as { visitedFocus?: WeakSet<Element> }).visitedFocus;
+    const store = window as unknown as { keyboardWalk: KeyboardWalk };
+    store.keyboardWalk = {
+      visited: new WeakSet(),
+      enteredGroups: new WeakSet(),
+      observedTags: new Set(),
+      eligible: (node) =>
+        node.tabIndex >= 0 &&
+        !node.matches(':disabled, [type="hidden"]') &&
+        !node.closest('[inert]') &&
+        node.checkVisibility({ visibilityProperty: true }),
+    };
     window.scrollTo({ top: 0, behavior: 'instant' });
     const start = document.createElement('span');
     start.tabIndex = -1;
@@ -244,10 +261,17 @@ async function restartKeyboardWalk(page: Page): Promise<void> {
 function visitFocused(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const node = document.activeElement;
-    const store = window as unknown as { visitedFocus?: WeakSet<Element> };
-    store.visitedFocus ??= new WeakSet();
-    if (!node || node === document.body || store.visitedFocus.has(node)) return false;
-    store.visitedFocus.add(node);
+    const { keyboardWalk } = window as unknown as { keyboardWalk: KeyboardWalk };
+    const { visited, enteredGroups, observedTags, eligible } = keyboardWalk;
+    if (!node || node === document.body || visited.has(node)) return false;
+    visited.add(node);
+    const group = node.closest('.city-tags');
+    if (group) {
+      enteredGroups.add(group);
+      for (const tag of group.querySelectorAll<HTMLElement>('.city-tag')) {
+        if (eligible(tag)) observedTags.add(tag);
+      }
+    }
     return true;
   });
 }
@@ -304,23 +328,23 @@ async function coveredFocusLabel(page: Page): Promise<string | null> {
 
 function unreachedTargets(page: Page): Promise<string[]> {
   return page.evaluate((textChars) => {
-    const { visitedFocus } = window as unknown as { visitedFocus: WeakSet<Element> };
+    const { keyboardWalk } = window as unknown as { keyboardWalk: KeyboardWalk };
+    const { visited, enteredGroups, observedTags, eligible } = keyboardWalk;
     const reached = (node: HTMLElement) =>
       node instanceof HTMLInputElement && node.type === 'radio' && node.name
-        ? [...document.getElementsByName(node.name)].some((peer) => visitedFocus.has(peer))
-        : visitedFocus.has(node);
+        ? [...document.getElementsByName(node.name)].some((peer) => visited.has(peer))
+        : visited.has(node);
     const candidates = document.querySelectorAll<HTMLElement>(
       'a[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]',
     );
-    return [...candidates]
-      .filter(
-        (node) =>
-          node.tabIndex >= 0 &&
-          !node.matches(':disabled, [type="hidden"]') &&
-          !node.closest('[inert]') &&
-          node.checkVisibility({ visibilityProperty: true }) &&
-          !reached(node),
-      )
+    return [...new Set([...candidates, ...observedTags])]
+      .filter((node) => {
+        if (observedTags.has(node)) return true;
+        const group = node.closest('.city-tags');
+        if (node.matches('.city-tag') && group && enteredGroups.has(group)) return false;
+        return eligible(node);
+      })
+      .filter((node) => !reached(node))
       .map((node) => {
         const text = (node.getAttribute('aria-label') ?? node.textContent ?? '').trim();
         const classes = [...node.classList].map((name) => `.${name}`).join('');
@@ -405,6 +429,41 @@ for (const { name, html, boxes } of VISIBLE_FOCUS) {
     expect(await coveredFocusLabel(page)).toBeNull();
   });
 }
+
+test('the keyboard walk checks each city tag while its group has focus', async ({ page }) => {
+  await openFixture(
+    page,
+    `<style>
+      .city-tag-quiet { opacity: 0; }
+      .city-tag-quiet:focus { opacity: 1; }
+      .city-tags:not(:focus-within) .earlier,
+      main:not([data-exited]) .later { visibility: hidden; }
+    </style>
+    <main>
+      <div class="city-tags">
+        <button class="city-tag city-tag-quiet earlier">Skipped</button>
+        <button class="city-tag earlier" id="removed">Removed</button>
+        <button class="city-tag">First</button>
+        <button class="city-tag city-tag-quiet">Reached</button>
+        <button class="city-tag earlier" disabled>Disabled</button>
+        <button class="city-tag later">Late</button>
+      </div>
+      <div class="city-tags"><button class="city-tag later">Unentered</button></div>
+      <button class="later">Outside</button>
+      <button onfocus="document.getElementById('removed').remove(); this.parentElement.setAttribute('data-exited', '')">Exit</button>
+    </main>`,
+  );
+
+  expect(await walkByKeyboard(page)).toEqual({
+    covered: [],
+    unreached: [
+      'button.city-tag.city-tag-quiet.earlier "Skipped"',
+      'button.city-tag.later "Unentered"',
+      'button.later "Outside"',
+      'button.city-tag.earlier "Removed"',
+    ],
+  });
+});
 
 test('the keyboard walk reports the controls behind a two control trap', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.ZOOM_200_SMALL);
@@ -549,8 +608,9 @@ test('no design system page cuts text at 320 with text spacing', async ({ page }
   }
 });
 
-for (const route of SWEPT_ROUTES) {
-  test(`${route} fits 320 with WCAG 1.4.12 text spacing and stays usable at 200% zoom`, async ({
+function checkZoom(route: (typeof SWEPT_ROUTES)[number], target?: (typeof ZOOM_VIEWPORTS)[number]) {
+  const sizeName = target ? ` at ${target.width}x${target.height}` : '';
+  test(`${route} fits 320 with WCAG 1.4.12 text spacing and stays usable at 200% zoom${sizeName}`, async ({
     page,
   }) => {
     test.slow();
@@ -575,9 +635,19 @@ for (const route of SWEPT_ROUTES) {
       await expect
         .soft(page.locator(`${MENU_TRIGGER}:visible`), `menu button at ${size}`)
         .toHaveCount(1);
+      if (target && viewport !== target) continue;
       const walk = await walkByKeyboard(page);
       expect.soft(walk.covered, `covered focus at ${size}`).toEqual([]);
       expect.soft(walk.unreached, `never reached by keyboard at ${size}`).toEqual([]);
+      if (target) break;
     }
   });
+}
+
+for (const route of SWEPT_ROUTES) {
+  if (PUBLIC_ROUTES.home.some((home) => home === route)) {
+    for (const viewport of ZOOM_VIEWPORTS) checkZoom(route, viewport);
+  } else {
+    checkZoom(route);
+  }
 }

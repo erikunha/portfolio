@@ -19,7 +19,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25, 91 |
 | something a visitor can see | 4, 5, 39, 69, 70 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69, 76, 79, 80, 82, 84, 87, 95 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90, 97 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71, 75, 81, 83, 84, 86, 88, 89, 90, 97, 98 |
 | a unit or policy test | 9, 47, 48, 55, 66, 72, 85, 93, 94, 96 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71, 72, 73, 74, 77, 78, 83, 92, 93 |
 
@@ -418,6 +418,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     Send the first move with the initial contact. Check which element received
     the touch and whether the page scrolled. A swipe over a label can scroll
     the page without exercising the canvas.
+
+98. When a moving view changes which controls accept Tab, check them while
+    focus is in that view. The city camera can reveal a tag after the visitor
+    has left. Run the “keyboard walk” cases in
+    `tests/e2e/layout/zoom-spacing-sweep.spec.ts` to check both a skipped tag
+    and a tag that appears later.
 
 ## Pre-push judgement list
 
