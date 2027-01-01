@@ -1,7 +1,4 @@
 minimumReleaseAge: 10080
-minimumReleaseAgeExclude:
-  - minimatch@11.0.25
-  - '@isaacs/nonrecursive-glob-match@1.1.13'
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - chromium-bidi@157.0.8090-0
